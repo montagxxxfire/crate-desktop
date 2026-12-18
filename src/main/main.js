@@ -86,6 +86,11 @@ app.whenReady().then(() => {
   host.init();
   const win = createWindow();
   if (SMOKE) require('./smoke').run(win);
+  else if (process.platform === 'darwin') {
+    win.webContents.once('did-finish-load', () => {
+      setTimeout(() => { if (!win.isDestroyed()) require('./bridge-install').offerOnLaunch(win).catch(console.error); }, 1500);
+    });
+  }
   app.on('activate', () => { if (!mainWindow) createWindow(); });
 });
 

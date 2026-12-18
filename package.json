@@ -15,7 +15,8 @@
     "check:folders": "node test/folder-flow.js",
     "dist:mac": "electron-builder --mac --arm64 --publish never && electron-builder --mac --x64 --publish never",
     "dist:linux": "electron-builder --linux --publish never",
-    "dist:win": "electron-builder --win --publish never"
+    "dist:win": "electron-builder --win --publish never",
+    "build:bridge": "bash scripts/build-bridge.sh"
   },
   "build": {
     "appId": "app.crate.desktop",
@@ -38,7 +39,16 @@
       "target": [
         "dmg"
       ],
-      "artifactName": "Crate-${version}-mac-${arch}.${ext}"
+      "artifactName": "Crate-${version}-mac-${arch}.${ext}",
+      "extraResources": [
+        {
+          "from": "dist-bridge",
+          "to": "bridge",
+          "filter": [
+            "**/*"
+          ]
+        }
+      ]
     },
     "dmg": {
       "title": "Crate ${version}",

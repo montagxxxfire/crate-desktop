@@ -14,6 +14,9 @@ push to `main`, from the Actions tab → the run → Artifacts).
   then drag Crate to Applications. It isn't notarized yet, so on macOS 15+ open
   it once, then System Settings → Privacy & Security → **Open Anyway**; on
   macOS 14 and earlier, right-click → **Open**.
+* The Mac app includes the **Crate Bridge** plugin (VST3 + AU). On first launch
+  Crate offers to install it into `~/Library/Audio/Plug-Ins`; later, use
+  Crate menu → **Install Crate Bridge Plugin…**. Then rescan plug-ins in Live.
 * **Windows:** the `.exe` installer. **Linux:** the `.AppImage`.
 
 Fonts are bundled, so Crate works offline (the plugin engine and the Bridge
@@ -51,6 +54,9 @@ Developer ID certificate and remove `identity: null`.
 | `src/preload/preload.js` | Exposes `window.claude.use()` to the page |
 | `app/` | The page: `crate.html` (imported) or `placeholder.html` |
 | `scripts/import-artifact.js` | Imports the artifact page and lists the APIs it calls |
+| `bridge/` | Crate Bridge plugin source, exactly as embedded in the page |
+| `scripts/build-bridge.sh` | Builds the plugin on macOS for bundling (`npm run build:bridge`) |
+| `src/main/bridge-install.js` | Installs the bundled plugin into the user's plug-in folders |
 | `docs/ARCHITECTURE.md` | How it fits together and the roadmap, including the Bridge |
 
 ## Notes

@@ -136,7 +136,9 @@ function buildTemplate(s, tpl, sender) {
 
 function appMenuTemplate(s, tpl, sender) {
   const first = { label: app.name, submenu: [
-    { role: 'about' }, { type: 'separator' }, { role: 'services' }, { type: 'separator' },
+    { role: 'about' }, { type: 'separator' },
+    { label: 'Install Crate Bridge Plugin…', click: () => require('./bridge-install').installFromMenu(s.win).catch(console.error) },
+    { type: 'separator' }, { role: 'services' }, { type: 'separator' },
     { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }
   ] };
   return [first, ...buildTemplate(s, tpl, sender)];

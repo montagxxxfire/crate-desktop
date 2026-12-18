@@ -38,8 +38,19 @@ jobs:
       - name: Smoke test (desktop API from inside the app)
         if: runner.os == 'macOS'
         run: npx electron . --smoke
+      - name: Build the Crate Bridge plugin (VST3 + AU, universal)
+        if: runner.os == 'macOS'
+        run: npm run build:bridge
       - name: Build
         run: npm run ${{ matrix.dist }}
+      - name: Check the Bridge is inside Crate.app
+        if: runner.os == 'macOS'
+        run: |
+          for a in dist/mac-arm64/Crate.app dist/mac/Crate.app; do
+            ls "$a/Contents/Resources/bridge/Crate Bridge.vst3" "$a/Contents/Resources/bridge/Crate Bridge.component" >/dev/null
+            codesign --verify --deep --strict "$a"
+            echo "$a: Bridge included, signature OK"
+          done
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - uses: actions/upload-artifact@v5
