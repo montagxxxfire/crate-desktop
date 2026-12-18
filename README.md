@@ -1,0 +1,33 @@
+# Crate (desktop)
+
+Crate is a sample browser and song sketchpad for music producers. This repo is
+the standalone desktop app. It's an Electron shell that runs the Crate page and
+gives it the same `claude.use("desktop")` API it had as an installed Claude
+artifact, so the page works unchanged on day one.
+
+## Run it
+
+```sh
+npm install
+npm run import -- ~/Downloads/index.html   # the Crate artifact's page → app/crate.html
+npm start
+```
+
+With no page imported yet, `npm start` opens a placeholder that checks the host.
+
+`npm run smoke` loads the page, exercises the desktop API from the renderer and
+exits non-zero on any mismatch. (On a headless Linux box: `xvfb-run -a npx electron . --smoke --no-sandbox`.)
+
+`npm run dist` builds installers with electron-builder.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `src/main/main.js` | App startup, window, the `crate://app/` protocol that serves `app/` |
+| `src/main/host.js` | IPC handlers behind the desktop API (fs, processes, menus, tray…) |
+| `src/main/window-options.js` | `window.setOptions` rules and persistence |
+| `src/preload/preload.js` | Exposes `window.claude.use()` to the page |
+| `app/` | The page: `crate.html` (imported) or `placeholder.html` |
+| `scripts/import-artifact.js` | Imports the artifact page and lists the APIs it calls |
+| `docs/ARCHITECTURE.md` | How it fits together and the roadmap, including the Bridge |
