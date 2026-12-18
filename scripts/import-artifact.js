@@ -7,8 +7,17 @@ const path = require('node:path');
 
 const src = process.argv[2];
 if (!src) { console.error('usage: npm run import -- path/to/index.html'); process.exit(1); }
-const html = fs.readFileSync(src, 'utf8');
+let html = fs.readFileSync(src, 'utf8');
 if (!/^\s*<!DOCTYPE html>/i.test(html)) { console.error(`${src} does not look like an HTML page`); process.exit(1); }
+
+// Offline: swap Google Fonts for the copies bundled in app/fonts.
+const before = html;
+html = html
+  .replace(/<link[^>]*rel="preconnect"[^>]*fonts\.(googleapis|gstatic)\.com[^>]*>\s*/g, '')
+  .replace(/<link[^>]*href="https:\/\/fonts\.googleapis\.com\/[^"]*"[^>]*>/g, '<link href="fonts/fonts.css" rel="stylesheet">');
+if (html !== before) console.log('Google Fonts → bundled app/fonts/fonts.css');
+const remote = [...new Set([...html.matchAll(/<(?:link|script|img)[^>]+(?:href|src)="(https?:[^"]+)"/g)].map(m => m[1]))];
+if (remote.length) console.log(`still loads from the internet:\n  ${remote.join('\n  ')}`);
 const dest = path.join(__dirname, '..', 'app', 'crate.html');
 fs.writeFileSync(dest, html);
 

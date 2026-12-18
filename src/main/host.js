@@ -359,6 +359,8 @@ function init() {
     if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/png')) throw err('EINVAL', 'icon must be a PNG data: URL');
     const img = nativeImage.createFromDataURL(dataUrl);
     if (img.isEmpty()) throw err('EINVAL', 'icon could not be read');
+    // Installed builds carry a proper icon (build/icon.png); keep it.
+    if (app.isPackaged) return { written: false };
     const { win } = state(e);
     if (process.platform === 'darwin' && app.dock) app.dock.setIcon(img); else win.setIcon(img);
     try { fs.mkdirSync(path.dirname(iconPath), { recursive: true }); fs.writeFileSync(iconPath, img.toPNG()); } catch {}

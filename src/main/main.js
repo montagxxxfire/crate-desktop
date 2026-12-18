@@ -48,7 +48,7 @@ function createWindow() {
   });
   win.__crateApplied = saved;
   const icon = host.savedIcon();
-  if (icon && process.platform !== 'darwin') win.setIcon(icon);
+  if (icon && !app.isPackaged && process.platform !== 'darwin') win.setIcon(icon);
 
   host.attach(win, { recreate: () => {
     const b = win.getBounds();

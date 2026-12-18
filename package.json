@@ -12,33 +12,78 @@
     "smoke": "electron . --smoke",
     "dist": "electron-builder",
     "check:page": "node test/run-page.js",
-    "check:folders": "node test/folder-flow.js"
+    "check:folders": "node test/folder-flow.js",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux",
+    "dist:win": "electron-builder --win"
   },
   "build": {
     "appId": "app.crate.desktop",
     "productName": "Crate",
+    "copyright": "Crate",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
     "files": [
       "src/**",
       "app/**",
       "package.json"
     ],
+    "afterPack": "build/after-pack.js",
     "mac": {
-      "category": "public.app-category.music"
+      "category": "public.app-category.music",
+      "icon": "build/icon.png",
+      "identity": null,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Crate-${version}-mac-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "Crate ${version}",
+      "contents": [
+        {
+          "x": 150,
+          "y": 190
+        },
+        {
+          "x": 390,
+          "y": 190,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ],
+      "window": {
+        "width": 540,
+        "height": 380
+      }
     },
     "linux": {
       "target": [
         "AppImage"
       ],
-      "category": "Audio"
+      "category": "Audio",
+      "icon": "build/icon.png",
+      "artifactName": "Crate-${version}-linux-${arch}.${ext}"
     },
     "win": {
       "target": [
         "nsis"
-      ]
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "Crate-${version}-win-${arch}.${ext}"
     }
   },
   "devDependencies": {
     "electron": "^33.0.0",
     "electron-builder": "^25.1.8"
-  }
+  },
+  "author": "Crate"
 }

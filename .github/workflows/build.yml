@@ -1,0 +1,74 @@
+name: Build installers
+
+# Every push to main builds installers you can download from the run's page
+# (Actions tab → the run → Artifacts). Pushing a tag like v0.1.0 also
+# publishes them as a GitHub Release.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            dist: dist:mac
+            files: dist/*.dmg
+          - os: windows-latest
+            dist: dist:win
+            files: dist/*.exe
+          - os: ubuntu-latest
+            dist: dist:linux
+            files: dist/*.AppImage
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Smoke test (desktop API from inside the app)
+        if: runner.os == 'macOS'
+        run: npx electron . --smoke
+      - name: Build
+        run: npm run ${{ matrix.dist }} -- --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Crate-${{ runner.os }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" out/* \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "Crate ${GITHUB_REF_NAME}" \
+            --notes-file - <<'NOTES'
+          **Mac:** download the .dmg for your chip (`arm64` = Apple Silicon M1–M4, `x64` = Intel), open it and drag Crate to Applications.
+          Crate isn't notarized by Apple yet, so macOS blocks the first launch:
+          - macOS 15 Sequoia and later: open Crate once, click Done, then go to System Settings → Privacy & Security, scroll down and click **Open Anyway**.
+          - macOS 14 and earlier: right-click Crate in Applications and choose **Open**.
+
+          **Windows:** run the .exe installer (SmartScreen: More info → Run anyway). **Linux:** make the AppImage executable and run it.
+          NOTES

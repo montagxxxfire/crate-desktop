@@ -5,7 +5,21 @@ the standalone desktop app. It's an Electron shell that runs the Crate page and
 gives it the same `claude.use("desktop")` API it had as an installed Claude
 artifact, so the page works unchanged on day one.
 
-## Run it
+## Install
+
+Download the latest installer from the repo's **Releases** page (or, for any
+push to `main`, from the Actions tab → the run → Artifacts).
+
+* **Mac:** the `.dmg` for your chip (`arm64` = Apple Silicon, `x64` = Intel),
+  then drag Crate to Applications. It isn't notarized yet, so on macOS 15+ open
+  it once, then System Settings → Privacy & Security → **Open Anyway**; on
+  macOS 14 and earlier, right-click → **Open**.
+* **Windows:** the `.exe` installer. **Linux:** the `.AppImage`.
+
+Fonts are bundled, so Crate works offline (the plugin engine and the Bridge
+download their tools the first time they're set up).
+
+## Run it from source
 
 ```sh
 npm install
@@ -22,7 +36,10 @@ exits non-zero on any mismatch. (On a headless Linux box: `xvfb-run -a npx elect
 (launch, console errors, screenshot; add a folder, scan, audition, restart and
 check the library persisted). Run them under `xvfb-run -a` on headless Linux.
 
-`npm run dist` builds installers with electron-builder.
+`npm run dist:mac` / `dist:win` / `dist:linux` build installers with electron-builder
+(a `.dmg` can only be built on a Mac; CI does all three, see `.github/workflows/build.yml`).
+Mac builds are ad-hoc signed by `build/after-pack.js`; for notarized builds, add a
+Developer ID certificate and remove `identity: null`.
 
 ## Layout
 
