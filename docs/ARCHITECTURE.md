@@ -40,7 +40,28 @@ audio). It owns:
 * Ableton Link (tempo, phase, start/stop),
 * the audio device, when Crate plays through it instead of Web Audio.
 
+## What the page already does natively (found on import)
+
+* **Plugins:** creates a private Python venv under `~/Music/Crate/.engine` and
+  uses Spotify's `pedalboard` to scan and render VST3/AU plugins.
+* **Ableton Link:** runs `crate_link.py` from the same venv.
+* **Crate Bridge v0:** the page embeds JUCE sources for a VST3/AU plugin and a
+  `build.sh` (macOS only: Xcode CLT, CMake, JUCE from GitHub), built from
+  Preferences → DAW & Ableton and installed to `~/Library/Audio/Plug-Ins`.
+  Crate and the plugin talk through files in `~/Music/Crate/.bridge`
+  (`crate.json`, `host.json`, `now.json` + `clip-*.wav`, `match.json`,
+  `chords-req.json`/`chords-res.json`, `used.json`), polled every 300 ms.
+
+All of this runs as-is in the Electron shell, because it only needs `fs` and
+`childProcess`. Phases 3 and 4 replace the Python and file-polling parts.
+
 ## Phase 4: Crate Bridge (DAW plugin)
+
+Starting point is the existing v0 plugin. The redesign moves it onto the
+engine's socket protocol (no file polling, no WAV-per-clip handoff), adds
+Windows (VST3) builds, and ships prebuilt, signed binaries instead of
+compiling on the user's machine.
+
 
 A VST3/AU/AAX plugin (JUCE, sharing code with crate-engine) that runs inside
 Ableton Live, Logic Pro and Pro Tools. It connects to the running Crate app

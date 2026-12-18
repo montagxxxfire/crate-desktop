@@ -10,15 +10,32 @@
     "import": "node scripts/import-artifact.js",
     "test": "node --test test/",
     "smoke": "electron . --smoke",
-    "dist": "electron-builder"
+    "dist": "electron-builder",
+    "check:page": "node test/run-page.js",
+    "check:folders": "node test/folder-flow.js"
   },
   "build": {
     "appId": "app.crate.desktop",
     "productName": "Crate",
-    "files": ["src/**", "app/**", "package.json"],
-    "mac": { "category": "public.app-category.music" },
-    "linux": { "target": ["AppImage"], "category": "Audio" },
-    "win": { "target": ["nsis"] }
+    "files": [
+      "src/**",
+      "app/**",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.music"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Audio"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    }
   },
   "devDependencies": {
     "electron": "^33.0.0",

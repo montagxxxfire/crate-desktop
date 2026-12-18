@@ -18,6 +18,10 @@ With no page imported yet, `npm start` opens a placeholder that checks the host.
 `npm run smoke` loads the page, exercises the desktop API from the renderer and
 exits non-zero on any mismatch. (On a headless Linux box: `xvfb-run -a npx electron . --smoke --no-sandbox`.)
 
+`npm run check:page` and `npm run check:folders` drive the real page with Playwright
+(launch, console errors, screenshot; add a folder, scan, audition, restart and
+check the library persisted). Run them under `xvfb-run -a` on headless Linux.
+
 `npm run dist` builds installers with electron-builder.
 
 ## Layout
@@ -31,3 +35,12 @@ exits non-zero on any mismatch. (On a headless Linux box: `xvfb-run -a npx elect
 | `app/` | The page: `crate.html` (imported) or `placeholder.html` |
 | `scripts/import-artifact.js` | Imports the artifact page and lists the APIs it calls |
 | `docs/ARCHITECTURE.md` | How it fits together and the roadmap, including the Bridge |
+
+## Notes
+
+* Crate keeps its settings and library index in `localStorage`, which in this
+  app lives in Electron's user-data folder. Settings from the copy installed
+  through Claude don't carry over, but everything Crate writes to disk
+  (`~/Music/Crate`: renders, projects, the plugin engine, the Bridge) is shared.
+* The plugin engine and the Bridge build are macOS-only today; see
+  `docs/ARCHITECTURE.md`.
