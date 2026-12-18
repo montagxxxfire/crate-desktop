@@ -1,0 +1,163 @@
+#pragma once
+#include <JuceHeader.h>
+
+// A sound sent from Crate: decoded audio plus how to play it.
+struct BridgeClip : public juce::ReferenceCountedObject
+{
+    using Ptr = juce::ReferenceCountedObjectPtr<BridgeClip>;
+    juce::AudioBuffer<float> audio;
+    juce::String name, key, file;
+    bool loop = false;
+    double beats = 0.0;   // length in beats (loops only)
+    int seq = 0;
+    double rate = 1.0;    // playback speed when not locked to the DAW (pitch for one-shots)
+    int tag = 0;          // which tool made it (studio::Tag), 0 for a file
+    bool keepPhase = false;
+};
+
+// What MIDI notes from the DAW play: one sound across the keyboard, slices from C3 up, or a drum kit (General MIDI).
+struct CrateSampler : public juce::ReferenceCountedObject
+{
+    using Ptr = juce::ReferenceCountedObjectPtr<CrateSampler>;
+    enum Mode { Chromatic = 0, Slices = 1, Kit = 2 };
+    juce::OwnedArray<juce::AudioBuffer<float>> zones;
+    juce::String name;
+    int root = 60;
+    int mode = Chromatic;
+};
+
+class CrateBridgeProcessor : public juce::AudioProcessor, private juce::Timer
+{
+public:
+    CrateBridgeProcessor();
+    ~CrateBridgeProcessor() override;
+
+    void prepareToPlay (double sampleRate, int samplesPerBlock) override;
+    void releaseResources() override {}
+    bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
+    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override { return true; }
+    const juce::String getName() const override { return "Crate Bridge"; }
+    bool acceptsMidi() const override { return true; }
+    bool producesMidi() const override { return false; }
+    bool isMidiEffect() const override { return false; }
+    double getTailLengthSeconds() const override { return 0.0; }
+    int getNumPrograms() override { return 1; }
+    int getCurrentProgram() override { return 0; }
+    void setCurrentProgram (int) override {}
+    const juce::String getProgramName (int) override { return {}; }
+    void changeProgramName (int, const juce::String&) override {}
+    void getStateInformation (juce::MemoryBlock& destData) override;
+    void setStateInformation (const void* data, int sizeInBytes) override;
+
+    // shared with the editor (message thread)
+    juce::AudioParameterFloat* gain = nullptr;
+    juce::AudioParameterBool* syncToHost = nullptr;
+    BridgeClip::Ptr getShownClip() const { return shown; }
+    bool isCrateConnected() const;
+    double getHostBpm() const { return hostBpm.load(); }
+    bool isHostPlaying() const { return hostPlaying.load(); }
+    bool isSounding() const { return sounding.load(); }
+    juce::File exportForDrag();          // copies the current sound to Music/Crate Exports/Bridge
+    void stopSound();
+    static juce::File bridgeDir();
+    // the library Crate shares, for the in-plugin browser
+    const juce::var& getLibrary() const { return library; }
+    int getLibraryVersion() const { return libVersion; }
+    // loops at normal (0), half (1) or double (2) time; shared with Crate
+    int getTimeMode() const { return timeMode.load(); }
+    void setTimeMode (int m) { timeMode = juce::jlimit (0, 2, m); timeModeT = juce::Time::currentTimeMillis(); }
+    static double timeFactorOf (int m) { return m == 1 ? 2.0 : m == 2 ? 0.5 : 1.0; }
+    // a clip dropped on the window: Crate ranks your library by how well each sound goes with it
+    void requestMatch (const juce::File& clip);
+    int getMatchVersion() const { return matchVersion; }
+    juce::StringArray matchPaths;
+    juce::String matchName;
+    // sounds dragged into the DAW count as used in Crate's "Never used"
+    void noteUsed (const juce::StringArray& files);
+    juce::String getProjectKey() const { return projectKey; }
+    void auditionFile (const juce::var& sound, double semis);
+    void prefetch (const juce::var& sound, double semis);   // decode in the background so the next click plays at once
+    float getPlayFrac() const { return playFrac.load(); }    // where the playing loop is, 0..1
+    juce::String getLastCommandFile() const { return lastCommandFile; }
+    // the session key as a root (0-11, or -1) and mode
+    bool sessionKey (int& root, bool& major) const;
+    // the tools in the plugin (Pattern, Chop, Stack) render a loop and play it here
+    void playRendered (juce::AudioBuffer<float>&& audio, const juce::String& name, bool loop, double beats, int tag = 0);
+    int currentTag() const;                    // the tool whose loop is sounding, or 0
+    // the sampler your DAW's MIDI plays
+    void setSampler (CrateSampler::Ptr s, int owner);
+    void samplerFromSound (const juce::var& sound);
+    juce::String getSamplerName() const { return samplerShown != nullptr ? samplerShown->name : juce::String(); }
+    int getSamplerMode() const { return samplerShown != nullptr ? samplerShown->mode : 0; }
+    int samplerOwner = 0;                      // 0 follows the browser, otherwise the tool that set it
+    std::atomic<int> lastNote { -1 };
+    // the session key: from Live (Crate Key device) or Crate
+    juce::String getSessionKey (juce::String* source = nullptr) const;
+    bool matchKey = true;
+    std::atomic<int> timeMode { 0 };
+    juce::int64 timeModeT = 0;
+    int matchVersion = 0, matchSeq = -1;
+    juce::String lastMatchStamp;
+    juce::String dismissedKey;
+    bool readSound (const juce::File& f, juce::AudioBuffer<float>& out);   // stereo, at the plugin's sample rate
+    double renderBpm() const;
+    double renderRate() const { return sr; }
+
+private:
+    void timerCallback() override;
+    void readCommand();
+    void writeHostState();
+    BridgeClip::Ptr loadClip (const juce::var& cmd);
+    BridgeClip::Ptr makeAudition (const juce::var& sound, double semis);
+    // decoded sounds, so auditioning is instant the second time (and the first, when prefetched)
+    juce::CriticalSection cacheLock;
+    juce::HashMap<juce::String, BridgeClip::Ptr> cache;
+    juce::StringArray cacheOrder;
+    juce::ThreadPool loader { 1 };
+    std::atomic<float> playFrac { 0.0f };
+    juce::String lastCommandFile;
+
+    double sr = 44100.0;
+    juce::AudioFormatManager formats;
+
+    juce::SpinLock swapLock;
+    BridgeClip::Ptr pending, playing, shown;
+    juce::Array<BridgeClip::Ptr> keepAlive;   // released on the message thread, never the audio thread
+    std::atomic<bool> pendingStop { false }, pendingStart { false };
+
+    // audio-thread state
+    double readPos = 0.0;
+    bool freeRunning = false;
+
+    std::atomic<double> hostBpm { 0.0 }, hostPpq { 0.0 };
+    std::atomic<bool> hostPlaying { false }, sounding { false };
+    juce::Time lastCommandTime, lastCrateBeat;
+    int lastSeq = -1;
+    juce::int64 lastNowMod = 0;
+    juce::String instanceId;
+    juce::var library;
+    int libVersion = 0;
+    juce::int64 lastLibMod = 0, lastCrateMod = 0;
+    juce::String projectKey, liveKey;
+    juce::int64 liveT = 0, lastLiveMod = 0;
+    void readLibrary();
+    void renderClip (juce::AudioBuffer<float>&, double bpm, double ppq, bool havePpq, bool hostIsPlaying, bool wasPlaying, bool fresh, int oldN, bool oldLoop);
+
+    // sampler (audio thread)
+    struct SVoice { bool on = false, rel = false; const juce::AudioBuffer<float>* buf = nullptr; double pos = 0.0, rate = 1.0; float gain = 0.0f, env = 0.0f, attInc = 1.0f, relCoef = 0.999f; int note = -1, zone = -1; juce::uint32 age = 0; };
+    SVoice voices[16];
+    juce::uint32 voiceAge = 0;
+    CrateSampler::Ptr pendingSampler, activeSampler, samplerShown;
+    juce::Array<CrateSampler::Ptr> samplerKeep;
+    std::atomic<bool> samplerSwap { false };
+    void renderSampler (juce::AudioBuffer<float>&, const juce::MidiBuffer&);
+    void renderVoice (SVoice&, juce::AudioBuffer<float>&, int from, int to, float g);
+    void noteOn (int note, float vel);
+    void noteOff (int note);
+    int tick = 0;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (CrateBridgeProcessor)
+};
