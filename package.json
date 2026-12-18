@@ -13,9 +13,9 @@
     "dist": "electron-builder",
     "check:page": "node test/run-page.js",
     "check:folders": "node test/folder-flow.js",
-    "dist:mac": "electron-builder --mac",
-    "dist:linux": "electron-builder --linux",
-    "dist:win": "electron-builder --win"
+    "dist:mac": "electron-builder --mac --arm64 --publish never && electron-builder --mac --x64 --publish never",
+    "dist:linux": "electron-builder --linux --publish never",
+    "dist:win": "electron-builder --win --publish never"
   },
   "build": {
     "appId": "app.crate.desktop",
@@ -36,13 +36,7 @@
       "icon": "build/icon.png",
       "identity": null,
       "target": [
-        {
-          "target": "dmg",
-          "arch": [
-            "arm64",
-            "x64"
-          ]
-        }
+        "dmg"
       ],
       "artifactName": "Crate-${version}-mac-${arch}.${ext}"
     },
