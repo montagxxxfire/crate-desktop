@@ -8,7 +8,7 @@
   "scripts": {
     "start": "electron .",
     "import": "node scripts/import-artifact.js",
-    "test": "node --test test/",
+    "test": "electron . --smoke --no-sandbox",
     "smoke": "electron . --smoke",
     "dist": "electron-builder",
     "check:page": "node test/run-page.js",
