@@ -26,6 +26,16 @@ struct CrateSampler : public juce::ReferenceCountedObject
     int mode = Chromatic;
 };
 
+// notes a tool sends out as MIDI, looped in time with the DAW (for an instrument plugin on another track)
+struct MidiLoop : public juce::ReferenceCountedObject
+{
+    using Ptr = juce::ReferenceCountedObjectPtr<MidiLoop>;
+    struct N { int pitch = 60; double start = 0.0, len = 1.0; float vel = 0.8f; };
+    std::vector<N> notes;
+    double beats = 16.0;
+    juce::String name;
+};
+
 class CrateBridgeProcessor : public juce::AudioProcessor, private juce::Timer
 {
 public:
@@ -41,7 +51,7 @@ public:
     bool hasEditor() const override { return true; }
     const juce::String getName() const override { return "Crate Bridge"; }
     bool acceptsMidi() const override { return true; }
-    bool producesMidi() const override { return false; }
+    bool producesMidi() const override { return true; }
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 0.0; }
     int getNumPrograms() override { return 1; }
@@ -97,6 +107,12 @@ public:
     // the session key: from Live (Crate Key device) or Crate
     juce::String getSessionKey (juce::String* source = nullptr) const;
     bool matchKey = true;
+    bool followDaw = true;
+    // MIDI out: a tool's notes, played while the DAW plays (route them to an instrument on another track)
+    void setMidiOut (MidiLoop::Ptr m);
+    void disarm (int tag) { const juce::SpinLock::ScopedLockType lock (swapLock); if (armed != nullptr && armed->tag == tag) armed = nullptr; }
+    MidiLoop::Ptr midiOutShown() const { return midiShown; }                     // tool loops start and stop with the DAW's transport
+    juce::String manualKey;                    // a key chosen in the plugin ("A minor"); empty follows Live or Crate
     std::atomic<int> timeMode { 0 };
     juce::int64 timeModeT = 0;
     int matchVersion = 0, matchSeq = -1;
@@ -124,7 +140,7 @@ private:
     juce::AudioFormatManager formats;
 
     juce::SpinLock swapLock;
-    BridgeClip::Ptr pending, playing, shown;
+    BridgeClip::Ptr pending, playing, shown, armed;   // armed: the last tool loop, started again when the DAW plays
     juce::Array<BridgeClip::Ptr> keepAlive;   // released on the message thread, never the audio thread
     std::atomic<bool> pendingStop { false }, pendingStart { false };
 
@@ -153,6 +169,11 @@ private:
     CrateSampler::Ptr pendingSampler, activeSampler, samplerShown;
     juce::Array<CrateSampler::Ptr> samplerKeep;
     std::atomic<bool> samplerSwap { false };
+    MidiLoop::Ptr midiPending, midiLoop, midiShown;
+    juce::Array<MidiLoop::Ptr> midiKeep;
+    std::atomic<bool> midiSwap { false };
+    bool midiActive[128] = {};
+    void renderMidiOut (juce::MidiBuffer& out, int numSamples, double bpm, double ppq, bool havePpq, bool hostIsPlaying);
     void renderSampler (juce::AudioBuffer<float>&, const juce::MidiBuffer&);
     void renderVoice (SVoice&, juce::AudioBuffer<float>&, int from, int to, float g);
     void noteOn (int note, float vel);

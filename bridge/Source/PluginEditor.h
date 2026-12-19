@@ -71,6 +71,9 @@ private:
     void rebuildOptions();
     void rebuildSubChips();
     void showTab (int t);
+    void rebuildSources();
+    void step (int d);
+    bool keyPressed (const juce::KeyPress&) override;
     void updateOffer();
     void syncWithCrate();
 
@@ -93,7 +96,10 @@ private:
     juce::TextEditor search;
     juce::OwnedArray<Chip> instChips, subChips, kindChips;
     Chip favBtn { "Favourites", juce::Colour (0xfff5c84b) };
-    juce::ComboBox genreBox, vibeBox, keyBox, bpmBox, sortBox;
+    juce::ComboBox genreBox, vibeBox, keyBox, bpmBox, sortBox, keyPick, srcBox;
+    juce::StringArray srcPaths;   // the folder each srcBox item stands for (item id - 2)
+    juce::TextButton prevBtn, nextBtn;
+    juce::ToggleButton dawBtn { "Tools follow DAW play" };
     juce::ListBox list { "Sounds", this };
     juce::Array<int> filtered, picked;
     int anchor = -1;

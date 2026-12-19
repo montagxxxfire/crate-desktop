@@ -54,7 +54,7 @@ void CrateBridgeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
     hostBpm = bpm; hostPpq = ppq; hostPlaying = hostIsPlaying;
 
     // pick up a new sound, a stop or a new sampler, without blocking
-    bool fresh = false, oldLoop = false;
+    bool fresh = false, oldLoop = false, midiChanged = false;
     int oldN = 0;
     {
         const juce::SpinLock::ScopedTryLockType lock (swapLock);
@@ -67,6 +67,9 @@ void CrateBridgeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
                 playing = pending;
                 fresh = true;
             }
+            // the DAW started: bring back the last tool loop (stopped or not), when tools follow the DAW
+            if (followDaw && hostIsPlaying && ! wasPlaying && armed != nullptr && (playing == nullptr || ! playing->loop)) { oldN = 0; oldLoop = false; playing = armed; fresh = true; }
+            if (midiSwap.exchange (false)) { midiLoop = midiPending; midiChanged = true; }
             if (samplerSwap.exchange (false))
             {
                 for (auto& v : voices) v.on = false;
@@ -78,6 +81,51 @@ void CrateBridgeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
     renderClip (buffer, bpm, ppq, havePpq, hostIsPlaying, wasPlaying, fresh, oldN, oldLoop);
     renderSampler (buffer, midi);
     midi.clear();
+    if (midiChanged) for (int k = 0; k < 128; ++k) if (midiActive[k]) { midi.addEvent (juce::MidiMessage::noteOff (1, k), 0); midiActive[k] = false; }
+    renderMidiOut (midi, buffer.getNumSamples(), bpm, ppq, havePpq, hostIsPlaying);
+}
+
+void CrateBridgeProcessor::renderMidiOut (juce::MidiBuffer& out, int numSamples, double bpm, double ppq, bool havePpq, bool hostIsPlaying)
+{
+    MidiLoop* m = midiLoop.get();
+    const bool run = m != nullptr && hostIsPlaying && havePpq && bpm > 0.0 && m->beats > 0.0;
+    if (! run)
+    {   // stopped: nothing left hanging
+        for (int k = 0; k < 128; ++k) if (midiActive[k]) { out.addEvent (juce::MidiMessage::noteOff (1, k), 0); midiActive[k] = false; }
+        return;
+    }
+    const double spb = 60.0 / bpm * sr, p0 = ppq, p1 = ppq + numSamples / spb, L = m->beats;
+    auto at = [&] (double t) { return juce::jlimit (0, numSamples - 1, (int) std::floor ((t - p0) * spb)); };
+    const auto k0 = (juce::int64) std::floor (p0 / L) - 1, k1 = (juce::int64) std::floor (p1 / L);
+    // note-offs first, so a note that ends where another starts retriggers cleanly
+    for (auto k = k0; k <= k1; ++k)
+        for (auto& n : m->notes)
+        {
+            const double off = (double) k * L + n.start + n.len;
+            if (off >= p0 && off < p1 && midiActive[n.pitch]) { out.addEvent (juce::MidiMessage::noteOff (1, n.pitch), at (off)); midiActive[n.pitch] = false; }
+        }
+    for (auto k = k0; k <= k1; ++k)
+        for (auto& n : m->notes)
+        {
+            const double on = (double) k * L + n.start;
+            if (on >= p0 && on < p1)
+            {
+                if (midiActive[n.pitch]) out.addEvent (juce::MidiMessage::noteOff (1, n.pitch), at (on));
+                out.addEvent (juce::MidiMessage::noteOn (1, n.pitch, juce::jlimit (0.05f, 1.0f, n.vel)), at (on));
+                midiActive[n.pitch] = true;
+            }
+        }
+}
+
+void CrateBridgeProcessor::setMidiOut (MidiLoop::Ptr m)
+{
+    if (m != nullptr) for (auto& n : m->notes) n.pitch = juce::jlimit (0, 127, n.pitch);
+    midiShown = m;
+    if (m != nullptr) midiKeep.add (m);
+    while (midiKeep.size() > 16) midiKeep.remove (0);
+    const juce::SpinLock::ScopedLockType lock (swapLock);
+    midiPending = m;
+    midiSwap = true;
 }
 
 void CrateBridgeProcessor::renderClip (juce::AudioBuffer<float>& buffer, double bpm, double ppq, bool havePpq, bool hostIsPlaying, bool wasPlaying, bool fresh, int oldN, bool oldLoop)
@@ -110,6 +158,11 @@ void CrateBridgeProcessor::renderClip (juce::AudioBuffer<float>& buffer, double 
             freeRunning = true;
         }
         if (clip->loop && wasPlaying && ! hostIsPlaying) freeRunning = false;   // the DAW stopped: stop the loop too
+        if (clip->loop && clip->tag != 0 && followDaw && hostIsPlaying && ! wasPlaying)
+        {   // the DAW started: the tool loop starts with it, from the bar
+            freeRunning = true;
+            readPos = (havePpq && clip->beats > 0.0) ? std::fmod (juce::jmax (0.0, ppq), clip->beats) / clip->beats * (double) n : 0.0;
+        }
         if (! freeRunning) { sounding = false; return; }
         rate = clip->rate;
     }
@@ -251,6 +304,11 @@ void CrateBridgeProcessor::samplerFromSound (const juce::var& sound)
 
 juce::String CrateBridgeProcessor::getSessionKey (juce::String* source) const
 {
+    if (manualKey.isNotEmpty())
+    {
+        if (source != nullptr) *source = "you";
+        return manualKey;
+    }
     if (liveKey.isNotEmpty() && juce::Time::currentTimeMillis() - liveT < 8000)
     {
         if (source != nullptr) *source = "Ableton Live";
@@ -552,7 +610,12 @@ bool CrateBridgeProcessor::isCrateConnected() const
     return beat.existsAsFile() && (juce::Time::getCurrentTime() - beat.getLastModificationTime()).inSeconds() < 4.0;
 }
 
-void CrateBridgeProcessor::stopSound() { pendingStop = true; }
+void CrateBridgeProcessor::stopSound()
+{
+    pendingStop = true;
+    // a stop while the DAW plays means "not this loop": it won't come back on the next play
+    if (hostPlaying.load()) { const juce::SpinLock::ScopedLockType lock (swapLock); armed = nullptr; }
+}
 
 juce::File CrateBridgeProcessor::exportForDrag()
 {
@@ -616,6 +679,7 @@ void CrateBridgeProcessor::playRendered (juce::AudioBuffer<float>&& audio, const
     keepAlive.add (clip);
     shown = clip;
     const juce::SpinLock::ScopedLockType lock (swapLock);
+    if (loop && tag != 0) armed = clip;
     pending = clip;
     pendingStart = true;
 }
@@ -627,6 +691,8 @@ void CrateBridgeProcessor::getStateInformation (juce::MemoryBlock& destData)
     s.writeBool (syncToHost->get());
     s.writeBool (matchKey);
     s.writeString (dismissedKey);
+    s.writeString (manualKey);
+    s.writeBool (followDaw);
 }
 
 void CrateBridgeProcessor::setStateInformation (const void* data, int sizeInBytes)
@@ -638,6 +704,8 @@ void CrateBridgeProcessor::setStateInformation (const void* data, int sizeInByte
         *syncToHost = s.readBool();
         if (! s.isExhausted()) matchKey = s.readBool();
         if (! s.isExhausted()) dismissedKey = s.readString();
+        if (! s.isExhausted()) manualKey = s.readString();
+        if (! s.isExhausted()) followDaw = s.readBool();
     }
 }
 

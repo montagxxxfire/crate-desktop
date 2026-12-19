@@ -171,6 +171,23 @@ CrateBridgeEditor::CrateBridgeEditor (CrateBridgeProcessor& p) : AudioProcessorE
     matchKey.setToggleState (proc.matchKey, juce::dontSendNotification);
     matchKey.setTooltip ("Sounds you audition, and the tools, follow the session key (from Live's Crate Key device, or Crate). Loops keep their length.");
     matchKey.onClick = [this] { proc.matchKey = matchKey.getToggleState(); updateOffer(); };
+    // pick the key to follow yourself, or leave it on Auto (Live's Crate Key device, then Crate)
+    addAndMakeVisible (keyPick);
+    keyPick.setTooltip ("The key sounds and tools follow. Auto uses Live's Crate Key device, or Crate's key");
+    keyPick.addItem ("Auto key", 1);
+    for (int i = 0; i < 12; ++i) { keyPick.addItem (juce::String (keyNames[i]) + " minor", 100 + i * 2); keyPick.addItem (juce::String (keyNames[i]) + " major", 101 + i * 2); }
+    {
+        int sel = 1;
+        for (int i = 0; i < 12; ++i) for (int m = 0; m < 2; ++m) if (proc.manualKey == juce::String (keyNames[i]) + (m ? " major" : " minor")) sel = 100 + i * 2 + m;
+        keyPick.setSelectedId (sel, juce::dontSendNotification);
+    }
+    keyPick.onChange = [this]
+    {
+        const int id = keyPick.getSelectedId();
+        proc.manualKey = id >= 100 ? juce::String (keyNames[(id - 100) / 2]) + ((id - 100) % 2 ? " major" : " minor") : juce::String();
+        if (proc.manualKey.isNotEmpty()) { proc.matchKey = true; matchKey.setToggleState (true, juce::dontSendNotification); }
+        updateOffer();
+    };
     stop.onClick = [this] { proc.stopSound(); playingRow = -1; list.repaint(); };
     addAndMakeVisible (tmBtn);
     tmBtn.setTooltip ("Loops at normal, half or double time. Crate follows this too.");
@@ -228,11 +245,28 @@ CrateBridgeEditor::CrateBridgeEditor (CrateBridgeProcessor& p) : AudioProcessorE
     sortBox.setSelectedId (1, juce::dontSendNotification);
     rebuildOptions();
 
+    srcBox.setTooltip ("Look inside one source folder, or one folder inside it");
+    addAndMakeVisible (srcBox);
+    srcBox.onChange = [this] { refilter(); };
+    rebuildSources();
+    prevBtn.setButtonText (juce::String::fromUTF8 ("\xe2\x97\x80"));
+    nextBtn.setButtonText (juce::String::fromUTF8 ("\xe2\x96\xb6"));
+    prevBtn.setTooltip ("Previous sound in the list (or the Up arrow)");
+    nextBtn.setTooltip ("Next sound in the list (or the Down arrow). Pattern and Sampler pick it up too");
+    prevBtn.onClick = [this] { step (-1); };
+    nextBtn.onClick = [this] { step (1); };
+    dawBtn.setToggleState (proc.followDaw, juce::dontSendNotification);
+    dawBtn.setTooltip ("A loop made in Pattern, Sampler, Stack, Chords or Kit starts and stops with your DAW, the way Crate's arrangement does");
+    dawBtn.onClick = [this] { proc.followDaw = dawBtn.getToggleState(); };
+    for (juce::Component* c : { (juce::Component*) &prevBtn, (juce::Component*) &nextBtn, (juce::Component*) &dawBtn }) addAndMakeVisible (c);
+    setWantsKeyboardFocus (true);
+
     list.setRowHeight (54);
+    list.setWantsKeyboardFocus (false);
     list.setOutlineThickness (0);
     addAndMakeVisible (list);
 
-    const char* tabNames[] = { "Browse", "Pattern", "Chop", "Stack", "Chords", "Kit", "Sketch" };
+    const char* tabNames[] = { "Browse", "Pattern", "Sampler", "Stack", "Chords", "Kit", "Sketch" };
     for (int i = 0; i < 7; ++i)
     {
         auto* b = tabs.add (new juce::TextButton (tabNames[i]));
@@ -290,6 +324,7 @@ double CrateBridgeEditor::semisFor (const juce::var& s) const
 
 void CrateBridgeEditor::rowPressed (int row, const juce::ModifierKeys& mods)
 {
+    grabKeyboardFocus();
     const int idx = libIndexAt (row);
     if (idx < 0) return;
     if (mods.isCommandDown()) { if (picked.contains (idx)) picked.removeFirstMatchingValue (idx); else picked.add (idx); anchor = row; }
@@ -373,8 +408,11 @@ void CrateBridgeEditor::play (int row)
     playingRow = row;
     if (proc.samplerOwner == 0) proc.samplerFromSound (*s);   // your DAW's MIDI plays what you pick
 
-    // a pattern that's playing carries on with the new sound
-    if (pattern.isFollowing() && proc.currentTag() == studio::tagPattern) { pattern.setSound (*s); list.repaint(); return; }
+    // Pattern and Sampler use what you pick (unless locked); a pattern or sampler that's playing carries on with the new sound
+    pattern.onSelection (*s);
+    chop.onSelection (*s);
+    if ((pattern.isFollowing() && proc.currentTag() == studio::tagPattern && ! studio::isLoop (*s))
+        || (chop.isFollowing() && proc.currentTag() == studio::tagChop)) { list.repaint(); return; }
 
     const double semis = semisFor (*s);
     const bool loop = s->getProperty ("k", "") == juce::var ("loop");
@@ -407,7 +445,7 @@ void CrateBridgeEditor::updateOffer()
     offerShown = key.isNotEmpty() && ! proc.matchKey && key != proc.dismissedKey;
     offerText.setText ("Your session is in " + key + " (from " + src + "). Play sounds in that key?", juce::dontSendNotification);
     for (juce::Component* c : { (juce::Component*) &offerText, (juce::Component*) &offerYes, (juce::Component*) &offerNo }) c->setVisible (offerShown);
-    matchKey.setButtonText (key.isNotEmpty() ? "Follow " + key + (src == "Ableton Live" ? " (Live)" : "") : juce::String ("Follow the session key"));
+    matchKey.setButtonText (key.isNotEmpty() ? "Follow " + key + (src == "Ableton Live" ? " (Live)" : src == "Crate" ? " (Crate)" : "") : juce::String ("Follow the session key"));
     resized();
 }
 
@@ -417,7 +455,7 @@ void CrateBridgeEditor::showTab (int t)
     for (int i = 0; i < tabs.size(); ++i) tabs[i]->setToggleState (i == t, juce::dontSendNotification);
     const bool browse = t == 0;
     for (juce::Component* c : { (juce::Component*) &search, (juce::Component*) &list, (juce::Component*) &favBtn, (juce::Component*) &genreBox, (juce::Component*) &vibeBox,
-                                (juce::Component*) &keyBox, (juce::Component*) &bpmBox, (juce::Component*) &sortBox }) c->setVisible (browse);
+                                (juce::Component*) &keyBox, (juce::Component*) &bpmBox, (juce::Component*) &sortBox, (juce::Component*) &srcBox }) c->setVisible (browse);
     for (auto* b : instChips) b->setVisible (browse);
     for (auto* b : kindChips) b->setVisible (browse);
     for (auto* b : subChips) b->setVisible (browse);
@@ -441,6 +479,8 @@ void CrateBridgeEditor::rebuildOptions()
         {
             const auto g = s.getProperty ("g", "").toString();
             if (g.isNotEmpty() && g != "Unsorted" && ! gs.contains (g)) gs.add (g);
+            juce::StringArray more; more.addTokens (s.getProperty ("gs", "").toString(), "|", "");
+            for (auto& x : more) if (x.isNotEmpty() && x != "Unsorted" && ! gs.contains (x)) gs.add (x);
             juce::StringArray v; v.addTokens (s.getProperty ("vb", "").toString(), " ,", "");
             for (auto& x : v) if (x.trim().isNotEmpty() && ! vs.contains (x)) vs.add (x);
         }
@@ -453,13 +493,84 @@ void CrateBridgeEditor::rebuildOptions()
     for (int i = 0; i < vibeBox.getNumItems(); ++i) if (vs[i] == v0) vibeBox.setSelectedId (i + 2, juce::dontSendNotification);
 }
 
+// source folders (from Crate) and the folders inside them, two levels down, for digging
+void CrateBridgeEditor::rebuildSources()
+{
+    const juce::String keep = srcBox.getSelectedId() > 1 && srcBox.getSelectedId() - 2 < srcPaths.size() ? srcPaths[srcBox.getSelectedId() - 2] : juce::String();
+    srcBox.clear (juce::dontSendNotification);
+    srcPaths.clearQuick();
+    srcBox.addItem ("All folders", 1);
+    const auto* arr = proc.getLibrary().getProperty ("sounds", juce::var()).getArray();
+    juce::StringArray roots;
+    if (const auto* rs = proc.getLibrary().getProperty ("roots", juce::var()).getArray())
+        for (auto& r : *rs) { auto p = r.toString().trimCharactersAtEnd ("/"); if (p.isNotEmpty()) roots.addIfNotAlreadyThere (p); }
+    if (arr == nullptr) { srcBox.setSelectedId (1, juce::dontSendNotification); return; }
+    if (roots.isEmpty())
+    {   // an older library.json: the folders that hold the sounds
+        for (auto& s : *arr) { const auto p = juce::File (s.getProperty ("p", "").toString()).getParentDirectory().getParentDirectory().getFullPathName(); if (p.length() > 1) roots.addIfNotAlreadyThere (p); if (roots.size() > 40) break; }
+    }
+    roots.sort (true);
+    // count the sounds under each folder, one and two levels below a source
+    juce::HashMap<juce::String, int> counts;
+    for (auto& s : *arr)
+    {
+        const auto p = s.getProperty ("p", "").toString();
+        for (auto& r : roots)
+        {
+            if (! p.startsWith (r + "/")) continue;
+            counts.set (r, counts[r] + 1);
+            juce::StringArray parts; parts.addTokens (p.substring (r.length() + 1), "/", "");
+            if (parts.size() > 1) { const auto a = r + "/" + parts[0]; counts.set (a, counts[a] + 1); }
+            if (parts.size() > 2) { const auto b = r + "/" + parts[0] + "/" + parts[1]; counts.set (b, counts[b] + 1); }
+            break;
+        }
+    }
+    juce::StringArray all;
+    for (juce::HashMap<juce::String, int>::Iterator it (counts); it.next();) all.add (it.getKey());
+    all.sort (true);
+    int id = 2, sel = 1;
+    for (auto& r : roots)
+    {
+        if (counts[r] == 0) continue;
+        srcBox.addItem (juce::File (r).getFileName() + "  (" + juce::String (counts[r]) + ")", id); srcPaths.add (r); if (r == keep) sel = id; ++id;
+        for (auto& a : all)
+        {
+            if (! a.startsWith (r + "/")) continue;
+            const int depth = juce::StringArray::fromTokens (a.substring (r.length() + 1), "/", "").size();
+            srcBox.addItem (juce::String::repeatedString ("    ", depth) + juce::File (a).getFileName() + "  (" + juce::String (counts[a]) + ")", id);
+            srcPaths.add (a); if (a == keep) sel = id; ++id;
+        }
+    }
+    srcBox.setSelectedId (sel, juce::dontSendNotification);
+}
+
+// the next or previous sound in the list: selected and heard (and picked up by Pattern and Sampler)
+void CrateBridgeEditor::step (int d)
+{
+    if (filtered.isEmpty()) return;
+    int row = playingRow >= 0 ? playingRow : anchor;
+    row = row < 0 ? (d > 0 ? 0 : filtered.size() - 1) : juce::jlimit (0, filtered.size() - 1, row + d);
+    if (row == playingRow && proc.isSounding()) return;
+    picked.clearQuick(); picked.add (libIndexAt (row)); anchor = row;
+    list.scrollToEnsureRowIsOnscreen (row);
+    play (row);
+}
+
+bool CrateBridgeEditor::keyPressed (const juce::KeyPress& k)
+{
+    if (search.hasKeyboardFocus (false) && (k == juce::KeyPress::leftKey || k == juce::KeyPress::rightKey)) return false;
+    if (k == juce::KeyPress::downKey || k == juce::KeyPress::rightKey) { step (1); return true; }
+    if (k == juce::KeyPress::upKey || k == juce::KeyPress::leftKey) { step (-1); return true; }
+    return false;
+}
+
 // type chips for the chosen instrument, or quick types across instruments
 void CrateBridgeEditor::rebuildSubChips()
 {
     subChips.clear();
     const auto* arr = proc.getLibrary().getProperty ("sounds", juce::var()).getArray();
     if (arr == nullptr) { resized(); return; }
-    auto count = [&] (const juce::String& i, const juce::String& sb) { int n = 0; for (auto& s : *arr) if (s.getProperty ("i", "").toString() == i && s.getProperty ("s", "").toString() == sb) ++n; return n; };
+    auto count = [&] (const juce::String& i, const juce::String& sb) { int n = 0; for (auto& s : *arr) if (s.getProperty ("i", "").toString() == i && (s.getProperty ("s", "").toString() == sb || ("|" + s.getProperty ("ss", "").toString() + "|").contains ("|" + sb + "|"))) ++n; return n; };
     if (inst == "All")
     {
         for (auto& q : quick)
@@ -475,7 +586,12 @@ void CrateBridgeEditor::rebuildSubChips()
     else
     {
         juce::StringArray subs;
-        for (auto& s : *arr) if (s.getProperty ("i", "").toString() == inst) { const auto sb = s.getProperty ("s", "").toString(); if (sb.isNotEmpty() && ! subs.contains (sb)) subs.add (sb); }
+        for (auto& s : *arr) if (s.getProperty ("i", "").toString() == inst)
+        {
+            const auto sb = s.getProperty ("s", "").toString(); if (sb.isNotEmpty() && ! subs.contains (sb)) subs.add (sb);
+            juce::StringArray more; more.addTokens (s.getProperty ("ss", "").toString(), "|", "");
+            for (auto& x : more) if (x.isNotEmpty() && ! subs.contains (x)) subs.add (x);
+        }
         subs.sort (true);
         if (! subs.isEmpty())
         {
@@ -506,6 +622,8 @@ void CrateBridgeEditor::refilter()
         words.addTokens (search.getText().toLowerCase(), " ,", "");
         words.removeEmptyStrings();
         const auto genre = genreBox.getSelectedId() > 1 ? genreBox.getText() : juce::String();
+        const int si = srcBox.getSelectedId() - 2;
+        const juce::String srcDir = si >= 0 && si < srcPaths.size() ? srcPaths[si] + "/" : juce::String();
         const auto vibe = vibeBox.getSelectedId() > 1 ? vibeBox.getText() : juce::String();
         const int keySel = keyBox.getSelectedId(), bpmSel = bpmBox.getSelectedId();
         const double hostBpm = proc.renderBpm();
@@ -513,11 +631,12 @@ void CrateBridgeEditor::refilter()
         {
             const auto& s = arr->getReference (i);
             if (inst != "All" && s.getProperty ("i", "").toString() != inst) continue;
-            if (sub != "All" && s.getProperty ("s", "").toString() != sub) continue;
+            if (sub != "All" && s.getProperty ("s", "").toString() != sub && ! ("|" + s.getProperty ("ss", "").toString() + "|").contains ("|" + sub + "|")) continue;
+            if (srcDir.isNotEmpty() && ! s.getProperty ("p", "").toString().startsWith (srcDir)) continue;
             const bool loop = s.getProperty ("k", "") == juce::var ("loop");
             if ((kind == 1 && ! loop) || (kind == 2 && loop)) continue;
             if (favOnly && ! (bool) s.getProperty ("f", false)) continue;
-            if (genre.isNotEmpty() && ! s.getProperty ("g", "").toString().equalsIgnoreCase (genre)) continue;
+            if (genre.isNotEmpty() && ! s.getProperty ("g", "").toString().equalsIgnoreCase (genre) && ! ("|" + s.getProperty ("gs", "").toString().toLowerCase() + "|").contains ("|" + genre.toLowerCase() + "|")) continue;
             if (vibe.isNotEmpty() && ! s.getProperty ("vb", "").toString().containsIgnoreCase (vibe)) continue;
             const auto key = s.getProperty ("key", "").toString();
             if (keySel == 2)
@@ -620,7 +739,7 @@ void CrateBridgeEditor::paint (juce::Graphics& g)
     juce::String src;
     const auto sk = proc.getSessionKey (&src);
     if (sk.isNotEmpty()) status << "  -  " << sk << (src == "Ableton Live" ? " (Live)" : "");
-    auto st = getLocalBounds().reduced (16).removeFromTop (30).withTrimmedLeft (190);
+    auto st = getLocalBounds().reduced (16).removeFromTop (30).withTrimmedLeft (190).withTrimmedRight (270);
     g.setColour (on ? green : muted);
     g.fillEllipse ((float) st.getX(), (float) st.getCentreY() - 4.0f, 8.0f, 8.0f);
     g.setFont (juce::FontOptions (12.0f));
@@ -646,18 +765,28 @@ void CrateBridgeEditor::paint (juce::Graphics& g)
 void CrateBridgeEditor::resized()
 {
     auto r = getLocalBounds().reduced (16);
-    r.removeFromTop (40);
+    {
+        auto hdr = r.removeFromTop (30);
+        nextBtn.setBounds (hdr.removeFromRight (34).reduced (0, 2));
+        hdr.removeFromRight (4);
+        prevBtn.setBounds (hdr.removeFromRight (34).reduced (0, 2));
+        hdr.removeFromRight (10);
+        dawBtn.setBounds (hdr.removeFromRight (176));
+    }
+    r.removeFromTop (10);
     strip.setBounds (r.removeFromTop (62));
     r.removeFromTop (10);
     auto row = r.removeFromTop (28);
     stop.setBounds (row.removeFromRight (70));
     row.removeFromRight (10);
     volLabel.setBounds (row.removeFromLeft (52));
-    volume.setBounds (row.removeFromLeft (juce::jmax (80, row.getWidth() - 512)));
+    volume.setBounds (row.removeFromLeft (juce::jmax (80, row.getWidth() - 642)));
     row.removeFromLeft (8);
     sync.setBounds (row.removeFromLeft (180));
     tmBtn.setBounds (row.removeFromLeft (84).reduced (0, 1));
     row.removeFromLeft (8);
+    keyPick.setBounds (row.removeFromRight (124).reduced (0, 1));
+    row.removeFromRight (6);
     matchKey.setBounds (row);
     if (offerShown)
     {
@@ -698,6 +827,7 @@ void CrateBridgeEditor::resized()
     x = r.getX(); y += chipH + gap + 4;
     for (auto* b : kindChips) place (*b, b->idealWidth());
     place (favBtn, favBtn.idealWidth());
+    place (srcBox, 190);
     place (genreBox, 130);
     place (vibeBox, 110);
     place (keyBox, 170);
@@ -751,13 +881,13 @@ void CrateBridgeEditor::timerCallback()
     {   // Crate changed the loop tempo mode
         if (shownTm != proc.getTimeMode()) { shownTm = proc.getTimeMode(); updateTimeBtn(); }
     }
-    if (seenLibVersion != proc.getLibraryVersion()) { seenLibVersion = proc.getLibraryVersion(); rebuildOptions(); rebuildSubChips(); refilter(); repaint(); }
+    if (seenLibVersion != proc.getLibraryVersion()) { seenLibVersion = proc.getLibraryVersion(); rebuildOptions(); rebuildSources(); rebuildSubChips(); refilter(); repaint(); }
     syncWithCrate();
     if (tab == 6) sketch.refreshFromLibrary();
     chords.refreshFromLibrary();
     {   // the session key moved: tools that follow it catch up
         const auto k = proc.getSessionKey() + (proc.matchKey ? "+" : "-");
-        if (k != lastKeySeen) { lastKeySeen = k; pattern.sessionKeyChanged(); stack.sessionKeyChanged(); }
+        if (k != lastKeySeen) { lastKeySeen = k; pattern.sessionKeyChanged(); stack.sessionKeyChanged(); chop.sessionKeyChanged(); }
     }
     {
         juce::String src;
@@ -770,6 +900,8 @@ void CrateBridgeEditor::timerCallback()
     if (tag == studio::tagPattern) pattern.showStep (proc.getPlayFrac());
     else pattern.showStep (-1.0f);
     sketch.showPlayhead (tag == studio::tagSketch ? proc.getPlayFrac() : -1.0f);
+    if (tab == 2) chop.showPlayhead (tag == studio::tagChop ? proc.getPlayFrac() : -1.0f);
+    if (dawBtn.getToggleState() != proc.followDaw) dawBtn.setToggleState (proc.followDaw, juce::dontSendNotification);
     strip.repaint();
     repaint (getLocalBounds().removeFromTop (60));
 }

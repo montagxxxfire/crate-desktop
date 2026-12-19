@@ -303,4 +303,56 @@ inline void generateBeat (const GenreProfile& g, Rng& rng, bool out[kNumVoices][
     }
 }
 
+
+// ---- Break row: PocketKit's synth breaks (same patterns as Crate). Each 16th of the bar plays one slice of the
+// break (slice = which step of the original break), so re-ordering slices chops it up.
+inline const char* breakName (int bi) { static const char* n[4] = { "Amen", "Funky", "Think", "Boogie" }; return n[((bi % 4) + 4) % 4]; }
+// hits in one slice: up to 4 (voice, velocity) pairs
+inline int breakHits (int bi, int slice, int* voice, float* vel)
+{
+    static const char* d[4][4] = {
+        { "x.x.......xx....", "....X..x.x..X..x", "x.x.x.x.x.x.x.x.", "................" },
+        { "x.x...x...x..x..", "....X..g.g..X.g.", "xgxgxg.gxgxgxgxg", "......x........." },
+        { "x..x....x.x.....", "....X.g.....X.g.", "x.x.x.x.x.x.x.x.", "..x.......x....." },
+        { "x.....x.x.x.....", "....X..g...gX..g", "xgxgxgxgxgxgxg.g", "..............x." } };
+    static const int vs[4] = { Kick, Snare, ClosedHat, OpenHat };
+    if (slice < 0 || slice > 15) return 0;
+    int n = 0;
+    for (int r = 0; r < 4; ++r)
+    {
+        const char c = d[((bi % 4) + 4) % 4][r][slice];
+        const float v = c == 'X' ? 1.0f : c == 'x' ? 0.8f : c == 'g' ? 0.32f : 0.0f;
+        if (v > 0.0f) { voice[n] = vs[r]; vel[n] = v; ++n; }
+    }
+    return n;
+}
+// the break's own drum sounds: a dusty, slightly crushed kit, varied by seed
+inline void breakKit (uint64_t seed, VoiceParams out[kNumVoices])
+{
+    Rng rng (0xB4EA4B00ull ^ (seed * 0x9E3779B97F4A7C15ull));
+    for (int v = 0; v < kNumVoices; ++v) { out[v] = VoiceParams(); out[v].level = 0.7f; }
+    auto mk = [&] (int v, float lv, Range t, Range d, Range tn, Range pu, Range gr)
+    { auto& p = out[v]; p.level = lv; p.tune = rng.in (t); p.decay = rng.in (d); p.tone = rng.in (tn); p.pan = 0.0f; p.punch = rng.in (pu); p.grit = rng.in (gr); };
+    mk (Kick, 0.95f, { -1, 3 }, { 0.45f, 0.75f }, { 0.45f, 0.7f }, { 0.45f, 0.7f }, { 0.25f, 0.45f });
+    mk (Snare, 0.9f, { 1, 5 }, { 0.8f, 1.2f }, { 0.6f, 0.85f }, { 0.45f, 0.7f }, { 0.25f, 0.45f });
+    mk (ClosedHat, 0.55f, { -2, 2 }, { 1.3f, 2.0f }, { 0.45f, 0.7f }, { 0.4f, 0.6f }, { 0.3f, 0.5f });
+    mk (OpenHat, 0.5f, { -2, 2 }, { 0.6f, 1.0f }, { 0.45f, 0.7f }, { 0.4f, 0.6f }, { 0.3f, 0.5f });
+}
+// re-order slices: repeats, jumps ahead, snare stabs and kick/hat fills; 'amount' 0..1 is how chopped
+inline void chopBreak (Rng& rng, float amount, int out[kNumSteps])
+{
+    for (int s = 0; s < kNumSteps; ++s) out[s] = s;
+    for (int s = 1; s < kNumSteps; ++s)
+    {
+        if (rng.next01() >= amount * 0.4f) continue;
+        switch (rng.below (4))
+        {
+            case 0: out[s] = out[s - 1]; break;
+            case 1: out[s] = (s + 4 * (1 + rng.below (3))) % 16; break;
+            case 2: out[s] = rng.below (2) ? 4 : 12; break;
+            default: out[s] = s % 2 == 0 ? 0 : 2; break;
+        }
+    }
+}
+
 } // namespace pk
