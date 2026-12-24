@@ -7,8 +7,7 @@ artifact, so the page works unchanged on day one.
 
 ## Install
 
-Download the latest installer from the repo's **Releases** page (or, for any
-push to `main`, from the Actions tab → the run → Artifacts).
+Download the latest installer from the repo's **Releases** page.
 
 * **Mac:** the `.dmg` for your chip (`arm64` = Apple Silicon, `x64` = Intel),
   then drag Crate to Applications. It isn't notarized yet, so on macOS 15+ open
