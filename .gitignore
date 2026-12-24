@@ -4,3 +4,5 @@ dist/
 .bridge-build/
 dist-bridge/
 shot.png
+.pocketkit-build/
+dist-pocketkit/

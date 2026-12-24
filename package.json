@@ -1,7 +1,7 @@
 {
   "name": "crate-desktop",
   "productName": "Crate",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Crate: sample browser and song sketchpad for music producers, as a standalone desktop app.",
   "main": "src/main/main.js",
   "private": true,
@@ -16,7 +16,8 @@
     "dist:mac": "electron-builder --mac --arm64 --publish never && electron-builder --mac --x64 --publish never",
     "dist:linux": "electron-builder --linux --publish never",
     "dist:win": "electron-builder --win --publish never",
-    "build:bridge": "bash scripts/build-bridge.sh"
+    "build:bridge": "bash scripts/build-bridge.sh",
+    "build:pocketkit": "bash scripts/build-pocketkit.sh"
   },
   "build": {
     "appId": "app.crate.desktop",
@@ -44,6 +45,13 @@
         {
           "from": "dist-bridge",
           "to": "bridge",
+          "filter": [
+            "**/*"
+          ]
+        },
+        {
+          "from": "dist-pocketkit",
+          "to": "pocketkit",
           "filter": [
             "**/*"
           ]

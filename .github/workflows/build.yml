@@ -72,15 +72,19 @@ jobs:
       - name: Build the Crate Bridge plugin (VST3 + AU, universal)
         if: runner.os == 'macOS'
         run: npm run build:bridge
+      - name: Build the PocketKit plugin (VST3 + AU, universal)
+        if: runner.os == 'macOS'
+        run: npm run build:pocketkit
       - name: Build
         run: npm run ${{ matrix.dist }}
-      - name: Check the Bridge is inside Crate.app
+      - name: Check the Bridge and PocketKit are inside Crate.app
         if: runner.os == 'macOS'
         run: |
           for a in dist/mac-arm64/Crate.app dist/mac/Crate.app; do
             ls "$a/Contents/Resources/bridge/Crate Bridge.vst3" "$a/Contents/Resources/bridge/Crate Bridge.component" >/dev/null
+            ls "$a/Contents/Resources/pocketkit/PocketKit.vst3" "$a/Contents/Resources/pocketkit/PocketKit.component" >/dev/null
             codesign --verify --deep --strict "$a"
-            echo "$a: Bridge included, signature OK"
+            echo "$a: Bridge and PocketKit included, signature OK"
           done
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'

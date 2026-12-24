@@ -4,6 +4,7 @@
 // `use("desktop")` resolves the desktop API; every other name resolves null.
 
 const { contextBridge, ipcRenderer } = require('electron');
+require('./plugins-panel');
 
 let seq = 0;
 const nextId = (p) => `${p}${Date.now().toString(36)}${(++seq).toString(36)}`;

@@ -21,6 +21,19 @@ Download the latest installer from the repo's **Releases** page.
 Fonts are bundled, so Crate works offline (the plugin engine and the Bridge
 download their tools the first time they're set up).
 
+## Plug-ins
+
+Crate.app carries two plug-ins (VST3 + AU, universal), built in CI:
+
+* **PocketKit** (`pocketkit/`): drum machine with a sound map and kick and snare designers.
+* **Crate Bridge** (`bridge/`): plays Crate's sounds in Ableton Live.
+
+Install, update or remove them in **Preferences → Plugins → Crate's plug-ins**
+(or Crate menu → Plug-ins…). That block is added by the desktop app
+(`src/preload/plugins-panel.js`), so importing a new page doesn't remove it.
+`pocketkit/` and `bridge/` are exact copies of their sources; PocketKit includes
+`../bridge/Source` for the shared drum engine.
+
 ## Updates
 
 Every push to `main` with a new version in `package.json` makes GitHub Actions

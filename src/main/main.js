@@ -84,6 +84,7 @@ app.whenReady().then(() => {
     return net.fetch(pathToFileURL(file).toString());
   });
   host.init();
+  require('./plugins').init();
   const win = createWindow();
   if (SMOKE) require('./smoke').run(win);
   else if (process.platform === 'darwin') {

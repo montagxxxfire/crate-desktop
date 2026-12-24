@@ -1,0 +1,60 @@
+# PocketKit: a drum machine plugin (VST3, and AU on the Mac) with a sound map and kick and snare designers.
+# Shares its drum engine, genres, Drum Rack export and colours with the Crate Bridge (../bridge/Source).
+cmake_minimum_required(VERSION 3.22)
+project(PocketKit VERSION 1.0.0 LANGUAGES C CXX)
+if(APPLE)
+    enable_language(OBJC OBJCXX)
+endif()
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release)
+endif()
+
+set(JUCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/JUCE" CACHE PATH "Where JUCE is")
+option(POCKETKIT_TESTS "Build the checks" OFF)
+add_subdirectory("${JUCE_DIR}" JUCE)
+
+set(FORMATS VST3)
+if(APPLE)
+    list(APPEND FORMATS AU)
+endif()
+juce_add_plugin(PocketKit
+    COMPANY_NAME "Crate"
+    BUNDLE_ID "com.crate.pocketkit"
+    PLUGIN_MANUFACTURER_CODE Crte
+    PLUGIN_CODE Pktk
+    FORMATS ${FORMATS}
+    PRODUCT_NAME "PocketKit"
+    DESCRIPTION "Drum machine with a sound map"
+    IS_SYNTH TRUE
+    NEEDS_MIDI_INPUT TRUE
+    NEEDS_MIDI_OUTPUT FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+    COPY_PLUGIN_AFTER_BUILD FALSE
+    VST3_CATEGORIES Instrument Drum
+    AU_MAIN_TYPE kAudioUnitType_MusicDevice)
+juce_generate_juce_header(PocketKit)
+juce_add_binary_data(PocketKitData SOURCES Assets/Inter-Regular.ttf Assets/Inter-SemiBold.ttf Assets/Sora-Bold.ttf)
+set_target_properties(PocketKitData PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+target_sources(PocketKit PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/Library.cpp)
+target_include_directories(PocketKit PUBLIC Source ../bridge/Source)
+target_compile_definitions(PocketKit PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_VST3_EMULATE_MIDI_CC_WITH_PARAMETERS=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
+if(UNIX AND NOT APPLE)
+    # these only add extras on Linux; without them fewer system packages are needed to build
+    target_compile_definitions(PocketKit PUBLIC JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0 JUCE_USE_XCURSOR=0 JUCE_USE_XINPUT=0)
+endif()
+target_link_libraries(PocketKit
+    PRIVATE PocketKitData juce::juce_audio_processors juce::juce_audio_formats juce::juce_dsp juce::juce_gui_basics
+    PUBLIC juce::juce_recommended_config_flags)
+
+if(POCKETKIT_TESTS)
+    juce_add_console_app(PocketKitTests PRODUCT_NAME "PocketKitTests")
+    juce_generate_juce_header(PocketKitTests)
+    target_sources(PocketKitTests PRIVATE Tests/Main.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/Library.cpp)
+    target_include_directories(PocketKitTests PRIVATE Source ../bridge/Source)
+    target_compile_definitions(PocketKitTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_PLUGINHOST_VST3=1 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0 JUCE_USE_XCURSOR=0 JUCE_USE_XINPUT=0
+        JucePlugin_Name="PocketKit" JucePlugin_IsSynth=1 JucePlugin_WantsMidiInput=1 JucePlugin_ProducesMidiOutput=0 JucePlugin_IsMidiEffect=0)
+    target_link_libraries(PocketKitTests PRIVATE PocketKitData juce::juce_audio_processors juce::juce_audio_formats juce::juce_dsp juce::juce_gui_basics juce::juce_recommended_config_flags)
+endif()
