@@ -22,6 +22,24 @@ push to `main`, from the Actions tab → the run → Artifacts).
 Fonts are bundled, so Crate works offline (the plugin engine and the Bridge
 download their tools the first time they're set up).
 
+## Updates
+
+Every push to `main` with a new version in `package.json` makes GitHub Actions
+publish the release `v<version>` with the installers and `SHA256SUMS.txt`.
+
+Crate (0.1.6 and later) checks for a newer release on launch and every 6 hours,
+and has **Check for Updates…** in the Crate menu. On a Mac it downloads the .dmg
+for the right chip, checks its checksum, swaps the new Crate.app in place of the
+old one and reopens it.
+
+The repository is private, so Crate needs a read-only token once
+(Crate menu → **GitHub Access Token…**):
+
+1. On GitHub: Settings → Developer settings → Fine-grained tokens → Generate new token.
+2. Repository access: **Only select repositories** → `crate-desktop`.
+3. Permissions → Repository permissions → **Contents: Read-only**.
+4. Generate, copy, paste into Crate. It's kept encrypted with the Mac keychain.
+
 ## Run it from source
 
 ```sh

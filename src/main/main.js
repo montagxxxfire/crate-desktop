@@ -91,6 +91,7 @@ app.whenReady().then(() => {
       setTimeout(() => { if (!win.isDestroyed()) require('./bridge-install').offerOnLaunch(win).catch(console.error); }, 1500);
     });
   }
+  if (!SMOKE) require('./updater').start();
   app.on('activate', () => { if (!mainWindow) createWindow(); });
 });
 
