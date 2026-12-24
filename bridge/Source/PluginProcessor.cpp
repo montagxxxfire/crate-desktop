@@ -13,6 +13,8 @@ CrateBridgeProcessor::CrateBridgeProcessor()
 {
     addParameter (gain = new juce::AudioParameterFloat (juce::ParameterID { "gain", 1 }, "Volume", 0.0f, 1.5f, 1.0f));
     addParameter (syncToHost = new juce::AudioParameterBool (juce::ParameterID { "sync", 1 }, "Sync loops to DAW", true));
+    for (int i = 0; i < bfx::NM; ++i)
+        addParameter (macro[i] = new juce::AudioParameterFloat (juce::ParameterID { "macro" + juce::String (i + 1), 1 }, "Macro " + juce::String (i + 1), 0.0f, 1.0f, 0.0f));
     formats.registerBasicFormats();
     instanceId = juce::Uuid().toString().substring (0, 8);
     bridgeDir().createDirectory();
@@ -27,8 +29,9 @@ bool CrateBridgeProcessor::isBusesLayoutSupported (const BusesLayout& layouts) c
     return out == juce::AudioChannelSet::stereo() || out == juce::AudioChannelSet::mono();
 }
 
-void CrateBridgeProcessor::prepareToPlay (double sampleRate, int)
+void CrateBridgeProcessor::prepareToPlay (double sampleRate, int block)
 {
+    fxEngine.prepare (sampleRate, juce::jmax (512, block));
     if (std::abs (sampleRate - sr) > 0.5)
         lastSeq = -1;   // reload the current sound at the new rate
     sr = sampleRate;
@@ -61,6 +64,7 @@ void CrateBridgeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
         if (lock.isLocked())
         {
             if (pendingStop.exchange (false)) { playing = nullptr; freeRunning = false; }
+            if (stopAllReq.exchange (false)) { playing = nullptr; freeRunning = false; for (auto& v : voices) v.on = false; heldN = 0; midiLoop = nullptr; midiChanged = true; fxEngine.reset(); }
             if (pendingStart.exchange (false))
             {
                 if (playing != nullptr) { oldN = playing->audio.getNumSamples(); oldLoop = playing->loop; }
@@ -80,6 +84,11 @@ void CrateBridgeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
 
     renderClip (buffer, bpm, ppq, havePpq, hostIsPlaying, wasPlaying, fresh, oldN, oldLoop);
     renderSampler (buffer, midi);
+    {
+        float mv[bfx::NM];
+        for (int i = 0; i < bfx::NM; ++i) mv[i] = macro[i] != nullptr ? macro[i]->get() : 0.0f;
+        fxEngine.process (buffer, fx, mv, bpm > 0.0 ? bpm : 120.0);
+    }
     midi.clear();
     if (midiChanged) for (int k = 0; k < 128; ++k) if (midiActive[k]) { midi.addEvent (juce::MidiMessage::noteOff (1, k), 0); midiActive[k] = false; }
     renderMidiOut (midi, buffer.getNumSamples(), bpm, ppq, havePpq, hostIsPlaying);
@@ -219,24 +228,33 @@ void CrateBridgeProcessor::renderVoice (SVoice& v, juce::AudioBuffer<float>& out
 {
     const auto& b = *v.buf;
     const int n = b.getNumSamples(), inCh = b.getNumChannels(), outCh = out.getNumChannels();
+    const double fadeN = juce::jmax (16.0, 0.003 * sr);   // 3 ms: a sample end that cuts mid-wave doesn't click
     for (int i = from; i < to; ++i)
     {
+        if (v.loopOn && v.pos >= v.lb && v.lb > v.la + 32.0) v.pos = v.la + std::fmod (v.pos - v.la, v.lb - v.la);
         const int idx = (int) v.pos;
-        if (idx >= n - 1) { v.on = false; return; }
+        if (idx >= n - 1 || (! v.loopOn && v.pos >= v.endPos)) { v.on = false; return; }
         if (v.rel) { v.env *= v.relCoef; if (v.env < 1.0e-4f) { v.on = false; return; } }
-        else if (v.env < 1.0f) v.env = juce::jmin (1.0f, v.env + v.attInc);
-        const float fr = (float) (v.pos - idx), amp = v.gain * v.env * g;
+        else if (v.stage == 0) { v.env += v.attInc; if (v.env >= 1.0f) { v.env = 1.0f; v.stage = 1; } }
+        else if (v.stage == 1) { v.env -= v.decInc; if (v.env <= v.sus) { v.env = v.sus; v.stage = 2; } }
+        float edge = 1.0f;
+        if (! v.loopOn && v.endPos - v.pos < fadeN) edge = (float) juce::jmax (0.0, (v.endPos - v.pos) / fadeN);
+        const float fr = (float) (v.pos - idx), amp = v.gain * v.env * g * edge;
         for (int c = 0; c < outCh; ++c)
         {
             const float* x = b.getReadPointer (juce::jmin (c, inCh - 1));
             out.addSample (c, i, (x[idx] + (x[idx + 1] - x[idx]) * fr) * amp);
         }
+        if (v.glide > 0.0) v.rate = v.target + (v.rate - v.target) * v.glide;
         v.pos += v.rate;
     }
 }
 
 void CrateBridgeProcessor::noteOn (int note, float vel)
 {
+    // learn the key from what's played: recent notes weigh more
+    for (auto& w : pcWeight) w = w.load() * 0.985f;
+    pcWeight[note % 12] = pcWeight[note % 12].load() + vel;
     auto* snd = activeSampler.get();
     if (snd == nullptr || snd->zones.isEmpty()) return;
     int zone = -1;
@@ -251,17 +269,54 @@ void CrateBridgeProcessor::noteOn (int note, float vel)
                 if (v.on && v.zone == pk::OpenHat) { v.rel = true; v.relCoef = (float) std::exp (-6.9 / (0.015 * sr)); }
     }
     if (zone < 0 || zone >= snd->zones.size() || snd->zones[zone]->getNumSamples() < 2) return;
+    const bool chrom = snd->mode == CrateSampler::Chromatic;
+    const int maxV = juce::jlimit (1, 16, smpVoices.load());
+    const double glideT = smpGlide.load();
+    const double gcoef = glideT > 0.0005 ? std::exp (-1.0 / (glideT * sr / 4.6)) : 0.0;
+    if (chrom) { if (heldN < 16) heldStack[heldN++] = note; }
 
+    // mono: one voice; with legato a held note slides to the new pitch without restarting
+    if (chrom && maxV == 1)
+        for (auto& v : voices)
+            if (v.on && ! v.rel && v.zone == zone)
+            {
+                if (smpLegato.load() && gcoef > 0.0) { v.target = rate; v.glide = gcoef; v.note = note; lastNote = note; return; }
+                if (smpLegato.load()) { v.rate = v.target = rate; v.note = note; lastNote = note; return; }
+            }
+    double fromRate = -1.0;
+    if (chrom && maxV == 1) for (auto& v : voices) if (v.on) { fromRate = v.rate; v.rel = true; v.relCoef = (float) std::exp (-6.9 / (0.004 * sr)); }
+
+    int active = 0;
+    for (auto& v : voices) if (v.on && ! v.rel) ++active;
+    while (active >= maxV)
+    {   // too many voices: the oldest one fades out fast
+        SVoice* old = nullptr;
+        for (auto& v : voices) if (v.on && ! v.rel && (old == nullptr || v.age < old->age)) old = &v;
+        if (old == nullptr) break;
+        old->rel = true; old->relCoef = (float) std::exp (-6.9 / (0.004 * sr)); --active;
+    }
     SVoice* pick = nullptr;
     for (auto& v : voices) if (! v.on) { pick = &v; break; }
     if (pick == nullptr) { pick = &voices[0]; for (auto& v : voices) if (v.age < pick->age) pick = &v; }
     *pick = SVoice();
+    const int len = snd->zones[zone]->getNumSamples();
     pick->on = true;
     pick->buf = snd->zones[zone];
-    pick->rate = rate;
+    pick->target = rate;
+    pick->rate = (fromRate > 0.0 && gcoef > 0.0) ? fromRate : rate;
+    pick->glide = gcoef;
     pick->gain = 0.25f + 0.75f * vel;
-    pick->attInc = (float) (1.0 / (0.002 * sr));
-    pick->relCoef = (float) std::exp (-6.9 / ((snd->mode == CrateSampler::Chromatic ? 0.12 : 0.05) * sr));
+    pick->mode = chrom ? smpPlay.load() : 0;
+    pick->pos = chrom ? juce::jlimit (0.0, (double) len - 2.0, smpStart.load() * (double) len) : 0.0;
+    pick->endPos = (double) len - 1.0;
+    pick->loopOn = chrom && pick->mode == 2;
+    pick->la = juce::jlimit (0.0, (double) len - 2.0, smpLoopA.load() * (double) len);
+    pick->lb = juce::jlimit (pick->la + 1.0, (double) len - 1.0, smpLoopB.load() * (double) len);
+    const double A = chrom ? juce::jmax (0.001, (double) smpA.load()) : 0.001;
+    pick->attInc = (float) (1.0 / (A * sr));
+    pick->sus = chrom ? juce::jlimit (0.0f, 1.0f, smpS.load()) : 1.0f;
+    pick->decInc = (float) ((1.0 - pick->sus) / (juce::jmax (0.005, (double) smpD.load()) * sr));
+    pick->relCoef = (float) std::exp (-6.9 / ((chrom ? juce::jmax (0.01, (double) smpR.load()) : 0.05) * sr));
     pick->note = note;
     pick->zone = zone;
     pick->age = ++voiceAge;
@@ -272,8 +327,21 @@ void CrateBridgeProcessor::noteOff (int note)
 {
     auto* snd = activeSampler.get();
     if (snd == nullptr || snd->mode != CrateSampler::Chromatic) return;   // slices and drums play through, like an MPC
+    for (int k = 0; k < heldN; ++k) if (heldStack[k] == note) { for (int j = k; j < heldN - 1; ++j) heldStack[j] = heldStack[j + 1]; --heldN; break; }
+    if (smpVoices.load() == 1 && smpLegato.load() && heldN > 0)
+    {   // mono legato: let go of the top note and it slides back to the one still held
+        const int back = heldStack[heldN - 1];
+        for (auto& v : voices)
+            if (v.on && ! v.rel && v.note == note)
+            {
+                v.target = std::pow (2.0, (back - snd->root) / 12.0);
+                if (v.glide <= 0.0) v.rate = v.target;
+                v.note = back;
+            }
+        return;
+    }
     for (auto& v : voices)
-        if (v.on && v.note == note) v.rel = true;
+        if (v.on && v.note == note && v.mode != 0) v.rel = true;   // one-shot notes play to the end
 }
 
 void CrateBridgeProcessor::setSampler (CrateSampler::Ptr s, int owner)
@@ -308,6 +376,11 @@ juce::String CrateBridgeProcessor::getSessionKey (juce::String* source) const
     {
         if (source != nullptr) *source = "you";
         return manualKey;
+    }
+    if (keyFromMidi.load() && midiKey.isNotEmpty())
+    {
+        if (source != nullptr) *source = "your MIDI";
+        return midiKey;
     }
     if (liveKey.isNotEmpty() && juce::Time::currentTimeMillis() - liveT < 8000)
     {
@@ -591,6 +664,7 @@ bool CrateBridgeProcessor::sessionKey (int& root, bool& major) const
 void CrateBridgeProcessor::timerCallback()
 {
     readCommand();
+    if (++tick % 50 == 0) updateMidiKey();
     if (tick % 12 == 0) readLibrary();
 
     if (++tick % 9 == 0) writeHostState();
@@ -610,6 +684,78 @@ bool CrateBridgeProcessor::isCrateConnected() const
     return beat.existsAsFile() && (juce::Time::getCurrentTime() - beat.getLastModificationTime()).inSeconds() < 4.0;
 }
 
+void CrateBridgeProcessor::stopAll()
+{
+    stopAllReq = true;
+    pendingStop = true;
+    const juce::SpinLock::ScopedLockType lock (swapLock);
+    armed = nullptr;
+    midiShown = nullptr;
+}
+
+void CrateBridgeProcessor::updateMidiKey()
+{   // Krumhansl-Schmuckler: the key whose profile best matches the notes played
+    static const float maj[12] = { 6.35f, 2.23f, 3.48f, 2.33f, 4.38f, 4.09f, 2.52f, 5.19f, 2.39f, 3.66f, 2.29f, 2.88f };
+    static const float mi[12] = { 6.33f, 2.68f, 3.52f, 5.38f, 2.60f, 3.53f, 2.54f, 4.75f, 3.98f, 2.69f, 3.34f, 3.17f };
+    float w[12], tot = 0.0f;
+    for (int i = 0; i < 12; ++i) { w[i] = pcWeight[i].load(); tot += w[i]; }
+    if (tot < 6.0f) return;   // not enough played yet
+    auto corr = [&] (const float* prof, int root)
+    {
+        float mx = 0, my = 0; for (int i = 0; i < 12; ++i) { mx += w[i]; my += prof[i]; } mx /= 12; my /= 12;
+        float sxy = 0, sxx = 0, syy = 0;
+        for (int i = 0; i < 12; ++i) { const float x = w[(i + root) % 12] - mx, y = prof[i] - my; sxy += x * y; sxx += x * x; syy += y * y; }
+        return sxy / std::sqrt (sxx * syy + 1.0e-9f);
+    };
+    const char* const names[] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
+    float best = -2.0f; juce::String k;
+    for (int r = 0; r < 12; ++r)
+    {
+        const float a1 = corr (maj, r), a2 = corr (mi, r);
+        if (a1 > best) { best = a1; k = juce::String (names[r]) + " major"; }
+        if (a2 > best) { best = a2; k = juce::String (names[r]) + " minor"; }
+    }
+    if (best > 0.55f) midiKey = k;
+}
+
+void CrateBridgeProcessor::printAudio (juce::AudioBuffer<float>& b, bool loop)
+{
+    const int n = b.getNumSamples();
+    if (n <= 0) return;
+    if (b.getNumChannels() < 2) { juce::AudioBuffer<float> t (2, n); t.copyFrom (0, 0, b, 0, 0, n); t.copyFrom (1, 0, b, 0, 0, n); b = std::move (t); }
+    b.applyGain (gain->get());
+    bool anyFx = false;
+    for (auto& s : fx.slots) if (s.type.load() != bfx::None && s.on.load()) anyFx = true;
+    if (anyFx && ! fx.bypass.load())
+    {   // run the chain offline; a loop goes round twice so its tail wraps into the start
+        bfx::Engine e;
+        e.prepare (sr, 4096);
+        float mv[bfx::NM];
+        for (int i = 0; i < bfx::NM; ++i) mv[i] = macro[i] != nullptr ? macro[i]->get() : 0.0f;
+        const double bpm = hostBpm.load() > 0.0 ? hostBpm.load() : 120.0;
+        const int passes = loop ? 2 : 1, tail = loop ? 0 : (int) (sr * 2.0);
+        juce::AudioBuffer<float> w (2, n * passes + tail);
+        w.clear();
+        for (int p = 0; p < passes; ++p) for (int c = 0; c < 2; ++c) w.copyFrom (c, p * n, b, c, 0, n);
+        for (int at = 0; at < w.getNumSamples(); at += 4096)
+        {
+            const int len = juce::jmin (4096, w.getNumSamples() - at);
+            juce::AudioBuffer<float> blk (w.getArrayOfWritePointers(), 2, at, len);
+            e.process (blk, fx, mv, bpm);
+        }
+        if (loop) { for (int c = 0; c < 2; ++c) b.copyFrom (c, 0, w, c, n, n); }
+        else
+        {   // keep the effect tail, trimmed where it falls silent
+            int end = w.getNumSamples();
+            while (end > n && w.getMagnitude (end - 1, 1) < 1.0e-4f) --end;
+            b.setSize (2, end, false, false, true);
+            for (int c = 0; c < 2; ++c) b.copyFrom (c, 0, w, c, 0, end);
+        }
+    }
+    const float m = b.getMagnitude (0, b.getNumSamples());
+    if (m > 0.999f) b.applyGain (0.999f / m);
+}
+
 void CrateBridgeProcessor::stopSound()
 {
     pendingStop = true;
@@ -626,17 +772,22 @@ juce::File CrateBridgeProcessor::exportForDrag()
     auto safe = juce::File::createLegalFileName (clip->name.isNotEmpty() ? clip->name : juce::String ("Crate sound"));
     auto dest = dir.getNonexistentChildFile (safe, ".wav", false);
     juce::File src (clip->file);
-    if (src.existsAsFile())
+    bool anyFx = false;
+    for (auto& s : fx.slots) if (s.type.load() != bfx::None && s.on.load()) anyFx = true;
+    // untouched files go out as they are; with the plugin's volume or effects in play, what you hear is printed
+    if (src.existsAsFile() && ! anyFx && std::abs (gain->get() - 1.0f) < 0.01f)
         return src.copyFileTo (dest) ? dest : juce::File();
-    // made in the plugin: write what is playing
     if (clip->audio.getNumSamples() == 0) return {};
+    juce::AudioBuffer<float> printed;
+    printed.makeCopyOf (clip->audio);
+    printAudio (printed, clip->loop);
     std::unique_ptr<juce::FileOutputStream> stream (dest.createOutputStream());
     if (stream == nullptr) return {};
     juce::WavAudioFormat wavFormat;
-    std::unique_ptr<juce::AudioFormatWriter> writer (wavFormat.createWriterFor (stream.get(), sr, (unsigned int) clip->audio.getNumChannels(), 24, {}, 0));
+    std::unique_ptr<juce::AudioFormatWriter> writer (wavFormat.createWriterFor (stream.get(), sr, (unsigned int) printed.getNumChannels(), 32, {}, 0));
     if (writer == nullptr) return {};
     stream.release();   // the writer owns it now
-    writer->writeFromAudioSampleBuffer (clip->audio, 0, clip->audio.getNumSamples());
+    writer->writeFromAudioSampleBuffer (printed, 0, printed.getNumSamples());
     writer.reset();
     return dest;
 }
@@ -693,6 +844,12 @@ void CrateBridgeProcessor::getStateInformation (juce::MemoryBlock& destData)
     s.writeString (dismissedKey);
     s.writeString (manualKey);
     s.writeBool (followDaw);
+    // v2: effects, macros and the sampler's settings
+    juce::DynamicObject::Ptr o = new juce::DynamicObject();
+    o->setProperty ("fx", fx.toVar());
+    o->setProperty ("smp", juce::Array<juce::var> { smpPlay.load(), smpVoices.load(), smpA.load(), smpD.load(), smpS.load(), smpR.load(), smpGlide.load(), smpStart.load(), smpLoopA.load(), smpLoopB.load(), smpLegato.load() });
+    o->setProperty ("kmidi", keyFromMidi.load());
+    s.writeString (juce::JSON::toString (juce::var (o.get()), true));
 }
 
 void CrateBridgeProcessor::setStateInformation (const void* data, int sizeInBytes)
@@ -706,6 +863,19 @@ void CrateBridgeProcessor::setStateInformation (const void* data, int sizeInByte
         if (! s.isExhausted()) dismissedKey = s.readString();
         if (! s.isExhausted()) manualKey = s.readString();
         if (! s.isExhausted()) followDaw = s.readBool();
+        if (! s.isExhausted())
+        {
+            const auto v = juce::JSON::parse (s.readString());
+            fx.fromVar (v.getProperty ("fx", juce::var()));
+            if (auto* a = v.getProperty ("smp", juce::var()).getArray())
+                if (a->size() >= 11)
+                {
+                    smpPlay = (int) a->getReference (0); smpVoices = (int) a->getReference (1); smpA = (float) (double) a->getReference (2); smpD = (float) (double) a->getReference (3);
+                    smpS = (float) (double) a->getReference (4); smpR = (float) (double) a->getReference (5); smpGlide = (float) (double) a->getReference (6); smpStart = (float) (double) a->getReference (7);
+                    smpLoopA = (float) (double) a->getReference (8); smpLoopB = (float) (double) a->getReference (9); smpLegato = (bool) a->getReference (10);
+                }
+            keyFromMidi = (bool) v.getProperty ("kmidi", false);
+        }
     }
 }
 

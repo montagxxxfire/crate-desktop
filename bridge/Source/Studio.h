@@ -893,6 +893,7 @@ namespace studio
             midiBtn.onClick = [this] { toMidi(); };
             addAndMakeVisible (dragOut);
             dragOut.setTooltip ("Drag what the sampler plays into your DAW as audio");
+            initPlayControls();
 
             const char* modes[] = { "Unchopped", "Chopped" };
             for (int i = 0; i < 2; ++i)
@@ -1024,6 +1025,13 @@ namespace studio
             r.setTop (y + 8);
             y = flow (r, { { modeChips[0], modeChips[0]->idealWidth() }, { modeChips[1], modeChips[1]->idealWidth() }, { &toneLbl, 40 }, { &tone, 130 }, { &levelLbl, 44 }, { &level, 120 } }, 28);
             r.setTop (y + 8);
+            {   // how MIDI notes play it, like Simpler
+                int x = r.getX(); y = r.getY();
+                auto put = [&] (juce::Component& c, int w) { if (x + w > r.getRight()) { x = r.getX(); y += 30; } c.setBounds (x, y, w, 26); x += w + 6; };
+                put (playMode, 110); put (voicesBox, 96); put (legatoBtn, 80);
+                for (int i = 0; i < pcSl.size(); ++i) { put (*pcLb[i], 52); put (*pcSl[i], 86); }
+                r.setTop (y + 34);
+            }
             for (auto* c : cutChips) c->setVisible (chopped);
             sliceBtn.setVisible (chopped);
             for (auto* b : presets) b->setVisible (chopped);
@@ -1218,7 +1226,13 @@ namespace studio
             auto dir = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("Crate Exports").getChildFile ("Bridge");
             dir.createDirectory();
             auto f = dir.getNonexistentChildFile (juce::File::createLegalFileName (last.name + " " + juce::String ((int) std::round (last.bpm)) + " BPM"), ".wav", false);
-            return adg::writeWav (f, last.audio, proc.renderRate()) ? f : juce::File();
+            // exactly what plays: same samples, the plugin's volume and effects printed in, 32-bit float so nothing is lost
+            juce::AudioBuffer<float> b;
+            b.makeCopyOf (last.audio);
+            // a loop at whole beats is tagged with its tempo; anything else goes out as a one-shot, so the DAW doesn't warp (and smear) it
+            const bool wholeBeats = loopSrc && last.beats > 0.0 && std::abs (last.beats - std::round (last.beats)) < 0.01;
+            proc.printAudio (b, wholeBeats);
+            return adg::writeWav (f, b, proc.renderRate(), wholeBeats ? last.beats : 0.0, last.bpm, ! wholeBeats) ? f : juce::File();
         }
         void toMidi (bool refresh = false)
         {
@@ -1302,6 +1316,48 @@ namespace studio
         juce::TextButton useSel { "Use selected" }, playBtn { "Play" }, sliceBtn { "16 slices" }, midiBtn { "Play from MIDI" };
         PitchStepper pitch;
         juce::Slider tone, level;
+        // Simpler-style note playback: one-shot / gate / loop, envelope, voices and glide (stored in the processor)
+        juce::ComboBox playMode, voicesBox;
+        juce::ToggleButton legatoBtn { "Legato" };
+        juce::OwnedArray<juce::Slider> pcSl;
+        juce::OwnedArray<juce::Label> pcLb;
+        void initPlayControls()
+        {
+            addAndMakeVisible (playMode);
+            playMode.addItem ("One-shot", 1); playMode.addItem ("Gate", 2); playMode.addItem ("Loop", 3);
+            playMode.setSelectedId (proc.smpPlay.load() + 1, juce::dontSendNotification);
+            playMode.setTooltip ("One-shot: each note plays the whole sound. Gate: it stops when you let go. Loop: it loops between Loop start and Loop end while held");
+            playMode.onChange = [this] { proc.smpPlay = playMode.getSelectedId() - 1; };
+            addAndMakeVisible (voicesBox);
+            const int vs[] = { 1, 2, 4, 6, 8, 16 };
+            for (int v : vs) voicesBox.addItem (v == 1 ? juce::String ("Mono") : juce::String (v) + " voices", v);
+            voicesBox.setSelectedId (proc.smpVoices.load(), juce::dontSendNotification);
+            voicesBox.setTooltip ("How many notes can sound at once. Mono plays one at a time and can glide");
+            voicesBox.onChange = [this] { proc.smpVoices = voicesBox.getSelectedId(); };
+            addAndMakeVisible (legatoBtn);
+            legatoBtn.setToggleState (proc.smpLegato.load(), juce::dontSendNotification);
+            legatoBtn.setTooltip ("In Mono: a new note slides from the held one without restarting the sound");
+            legatoBtn.onClick = [this] { proc.smpLegato = legatoBtn.getToggleState(); };
+            struct D { const char* n; std::atomic<float>* a; double lo, hi; const char* tip; };
+            const D ds[] = { { "Attack", &proc.smpA, 0.001, 2.0, "Fade-in time" }, { "Decay", &proc.smpD, 0.005, 4.0, "Time to fall to Sustain" }, { "Sustain", &proc.smpS, 0.0, 1.0, "Level while held" },
+                             { "Release", &proc.smpR, 0.01, 4.0, "Fade-out after you let go" }, { "Glide", &proc.smpGlide, 0.0, 1.0, "Portamento: time to slide between notes (Mono)" },
+                             { "Start", &proc.smpStart, 0.0, 0.95, "Where in the sound a note starts" }, { "Loop A", &proc.smpLoopA, 0.0, 0.98, "Loop start (Loop mode)" }, { "Loop B", &proc.smpLoopB, 0.02, 1.0, "Loop end (Loop mode)" } };
+            for (const auto& d : ds)
+            {
+                auto* l = pcLb.add (new juce::Label ({}, d.n));
+                l->setFont (juce::FontOptions (11.0f, juce::Font::bold));
+                l->setColour (juce::Label::textColourId, muted);
+                addAndMakeVisible (l);
+                auto* s = pcSl.add (new juce::Slider());
+                setupSlider (*s, d.lo, d.hi, d.a->load());
+                s->setRange (d.lo, d.hi, 0.0);
+                if (d.hi > 1.5) s->setSkewFactorFromMidPoint (0.25);
+                s->setTooltip (d.tip);
+                auto* at = d.a;
+                s->onValueChange = [s, at] { *at = (float) s->getValue(); };
+                addAndMakeVisible (s);
+            }
+        }
         juce::Label toneLbl { {}, "TONE" }, levelLbl { {}, "LEVEL" };
         juce::OwnedArray<Chip> modeChips, cutChips, presets;
         DragOut dragOut { "Drag audio", [this] { return audioFile(); } };
@@ -1336,6 +1392,10 @@ namespace studio
             for (int i = 0; i < n; ++i) genreBox.addItem (st[i].name, i + 2);
             genreBox.setSelectedId (1, juce::dontSendNotification);
             genreBox.onChange = [this] { repaint(); };
+            addAndMakeVisible (dragMix);
+            dragMix.setTooltip ("Drag the whole stack into your DAW as one file, with the plugin's effects printed in");
+            addAndMakeVisible (dragStems);
+            dragStems.setTooltip ("Drag every layer into your DAW as its own file. In Live, hold Cmd (Ctrl) as you drop to put each on its own track");
             addAndMakeVisible (layersBox);
             for (int i = 3; i <= 8; ++i) layersBox.addItem (juce::String (i) + " layers", i);
             layersBox.setSelectedId (6, juce::dontSendNotification);
@@ -1344,7 +1404,7 @@ namespace studio
             const char* va[] = { "Best match", "Balanced", "Surprise me" };
             for (int i = 0; i < 3; ++i) { auto* c = variation.add (new Chip (va[i])); c->onClick = [this, i] { setSeg (variation, i); }; addAndMakeVisible (c); }
             setSeg (energy, 1); setSeg (variation, 1);
-            for (auto* name : { "Drums", "Percussion", "Bass", "Keys", "Synth", "Pads", "Vox", "FX" })
+            for (auto* name : { "Drums", "Percussion", "Bass", "Keys", "Synth", "Pads", "Strings", "Horns", "Vox", "FX" })
             {
                 auto* c = instAdd.add (new Chip (juce::String ("+ ") + name, instColour (name)));
                 const juce::String inst (name);
@@ -1389,7 +1449,7 @@ namespace studio
         {
             auto r = getLocalBounds();
             r.removeFromTop (30);
-            int y = flow (r, { { &buildBtn, 80 }, { &buildSel, 150 }, { &addSel, 110 }, { &playBtn, 70 }, { &clearBtn, 66 }, { &sketchBtn, 86 } });
+            int y = flow (r, { { &buildBtn, 80 }, { &buildSel, 150 }, { &addSel, 110 }, { &playBtn, 70 }, { &clearBtn, 66 }, { &sketchBtn, 86 }, { &dragMix, 110 }, { &dragStems, 100 } });
             r.setTop (y + 10);
             optLabel = r.removeFromTop (16);
             r.removeFromTop (4);
@@ -1696,6 +1756,14 @@ namespace studio
         void render()
         {
             if (layers.isEmpty()) { proc.stopSound(); return; }
+            double beats = 4.0;
+            auto out = mixLayers (-1, beats);
+            limit (out);
+            emit (std::move (out), "Stack", beats, tagStack, cyan);
+        }
+        // all audible layers (only < 0), or just one, at the DAW's tempo
+        juce::AudioBuffer<float> mixLayers (int only, double& beatsOut)
+        {
             const double bpm = proc.renderBpm(), sr = proc.renderRate(), beat = 60.0 / bpm * sr;
             double beats = 4.0;
             for (auto* L : layers) if (L->loop) beats = juce::jmax (beats, L->beats / L->tm);
@@ -1704,8 +1772,10 @@ namespace studio
             juce::AudioBuffer<float> out (2, len);
             out.clear();
             const bool solo = anySolo();
-            for (auto* L : layers)
+            for (int li = 0; li < layers.size(); ++li)
             {
+                auto* L = layers[li];
+                if (only >= 0 && li != only) continue;
                 if (L->mute_ || (solo && ! L->solo_)) continue;
                 if (L->gen >= 0 && std::abs (L->genBpm - bpm) > 0.01) { renderGen (*L); L->fitLen = -1; }
                 const float g = (float) L->vol.getValue() * 0.7f;
@@ -1725,9 +1795,49 @@ namespace studio
                     for (int at = 0; at < len; at += every) addSegment (out, hitBuf, at, 0, juce::jmin (hitBuf.getNumSamples(), juce::jmin (every, len - at)), g);
                 }
             }
-            limit (out);
-            emit (std::move (out), "Stack", beats, tagStack, cyan);
+            beatsOut = beats;
+            return out;
         }
+        static juce::File exportDir()
+        {
+            auto d = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("Crate Exports").getChildFile ("Bridge");
+            d.createDirectory();
+            return d;
+        }
+        // the whole stack as one file, printed through the plugin's effects
+        juce::File mixFile()
+        {
+            if (layers.isEmpty()) return {};
+            double beats = 4.0;
+            auto out = mixLayers (-1, beats);
+            limit (out);
+            proc.printAudio (out, true);
+            auto f = exportDir().getNonexistentChildFile (juce::File::createLegalFileName ("Stack " + juce::String ((int) std::round (proc.renderBpm())) + " BPM"), ".wav", false);
+            return adg::writeWav (f, out, proc.renderRate(), beats, proc.renderBpm()) ? f : juce::File();
+        }
+        // one file per layer, each at the level it has in the mix (drop them with Cmd/Ctrl held in Live to get a track each)
+        juce::StringArray stemFiles()
+        {
+            juce::StringArray files;
+            if (layers.isEmpty()) return files;
+            double beats = 4.0;
+            auto all = mixLayers (-1, beats);
+            const float m = all.getMagnitude (0, all.getNumSamples()), k = m > 0.98f ? 0.98f / m : 1.0f;
+            const auto stamp = juce::Time::getCurrentTime().formatted ("%H%M%S");
+            for (int i = 0; i < layers.size(); ++i)
+            {
+                auto* L = layers[i];
+                if (L->mute_ || (anySolo() && ! L->solo_)) continue;
+                double b2 = beats;
+                auto one = mixLayers (i, b2);
+                one.applyGain (k * proc.gain->get());
+                auto f = exportDir().getChildFile (juce::File::createLegalFileName (juce::String (i + 1).paddedLeft ('0', 2) + " " + L->name + " " + juce::String ((int) std::round (proc.renderBpm())) + " BPM " + stamp) + ".wav");
+                if (adg::writeWav (f, one, proc.renderRate(), beats, proc.renderBpm())) files.add (f.getFullPathName());
+            }
+            return files;
+        }
+        DragOut dragMix { "Drag printed", [this] { return mixFile(); } };
+        DragOut dragStems { "Drag stems", [this] { return stemFiles(); } };
         juce::OwnedArray<Layer> layers;
         juce::OwnedArray<Chip> instAdd, genAdd, energy, variation;
         juce::ComboBox genreBox, layersBox;
@@ -3536,5 +3646,230 @@ namespace studio
         juce::int64 lastMod = 0;
         juce::Rectangle<int> crateInfo;
         juce::TextButton playBtn { "Play sketch" }, barsBtn { "8 bars" }, crateBtn { "Add Crate's sketch" }, clearBtn { "Clear" };
+    };
+
+    /* ======================================================================
+       FX: a chain of effects on everything the Bridge plays, with 8 macros
+       (Macro 1-8 are plugin parameters: automate them in your DAW)
+       ====================================================================== */
+    class FxTool : public Tool, private juce::Timer
+    {
+    public:
+        FxTool (CrateBridgeProcessor& p, std::function<juce::var()> sel) : Tool (p, std::move (sel))
+        {
+            sketchBtn.setVisible (false);
+            addAndMakeVisible (presetBox);
+            presetBox.setTooltip ("Ready-made chains, with macros set up for them");
+            fillPresets();
+            presetBox.onChange = [this] { const int i = presetBox.getSelectedId() - 1; const auto& P = bfx::presets(); if (i >= 0 && i < (int) P.size()) { bfx::loadPreset (proc.fx, P[(size_t) i]); resetMacros(); syncFromState(); } };
+            for (auto* b : { &prevBtn, &nextBtn }) addAndMakeVisible (b);
+            prevBtn.onClick = [this] { stepPreset (-1); };
+            nextBtn.onClick = [this] { stepPreset (1); };
+            addAndMakeVisible (bypass);
+            bypass.onClick = [this] { proc.fx.bypass = bypass.getToggleState(); };
+            addAndMakeVisible (clearAll);
+            clearAll.onClick = [this] { proc.fx.clearAll(); syncFromState(); };
+            addAndMakeVisible (addBtn);
+            addBtn.onClick = [this] { const int s = proc.fx.firstFree(); if (s >= 0) { proc.fx.slots[s].type = bfx::Filter; proc.fx.presetName = "Custom"; syncFromState(); } };
+            for (int s = 0; s < bfx::NS; ++s)
+            {
+                auto* r = rows.add (new Row());
+                for (int t = 0; t < bfx::NumTypes; ++t) r->type.addItem (bfx::typeName (t), t + 1);
+                r->type.onChange = [this, s] { proc.fx.slots[s].type = rows[s]->type.getSelectedId() - 1; proc.fx.presetName = "Custom"; syncFromState(); };
+                r->on.onClick = [this, s] { proc.fx.slots[s].on = rows[s]->on.getToggleState(); };
+                r->del.onClick = [this, s] { proc.fx.clearSlot (s); syncFromState(); };
+                r->del.setTooltip ("Remove this effect");
+                for (int k = 0; k < 5; ++k)
+                {
+                    auto& sl = r->p[k];
+                    setupSlider (sl, 0.0, 1.0, 0.5);
+                    sl.setRange (0.0, 1.0, 0.0);
+                    sl.onValueChange = [this, s, k]
+                    {
+                        const float v = (float) rows[s]->p[k].getValue();
+                        if (k < 4) proc.fx.slots[s].p[k] = v; else proc.fx.slots[s].mix = v;
+                        if (learn >= 0) { proc.fx.mapTo (learn, s, k < 4 ? k : 5, learnFrom, v); }
+                    };
+                    sl.onDragStart = [this, s, k] { learnFrom = (float) rows[s]->p[k].getValue(); };
+                    sl.onDragEnd = [this] { if (learn >= 0) { macroBtn[learn]->setToggleState (false, juce::dontSendNotification); learn = -1; repaint(); } };
+                    addChildComponent (sl);
+                    addChildComponent (r->lb[k]);
+                    r->lb[k].setFont (juce::FontOptions (10.5f));
+                    r->lb[k].setColour (juce::Label::textColourId, muted);
+                }
+                for (juce::Component* c : { (juce::Component*) &r->type, (juce::Component*) &r->on, (juce::Component*) &r->del }) addChildComponent (c);
+            }
+            for (int m = 0; m < bfx::NM; ++m)
+            {
+                auto* k = knobs.add (new juce::Slider());
+                k->setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+                k->setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+                k->setRange (0.0, 1.0, 0.0);
+                k->onDragStart = [this, m] { if (proc.macro[m] != nullptr) proc.macro[m]->beginChangeGesture(); };
+                k->onDragEnd = [this, m] { if (proc.macro[m] != nullptr) proc.macro[m]->endChangeGesture(); };
+                k->onValueChange = [this, m] { if (proc.macro[m] != nullptr) proc.macro[m]->setValueNotifyingHost ((float) knobs[m]->getValue()); };
+                k->setTooltip ("Macro " + juce::String (m + 1) + ": automate it in your DAW");
+                addAndMakeVisible (k);
+                auto* n = names.add (new juce::Label());
+                n->setEditable (true);
+                n->setJustificationType (juce::Justification::centred);
+                n->setFont (juce::FontOptions (11.0f, juce::Font::bold));
+                n->onTextChange = [this, m] { proc.fx.macroName[m] = names[m]->getText(); };
+                addAndMakeVisible (n);
+                auto* b = macroBtn.add (new juce::TextButton ("Map"));
+                b->setClickingTogglesState (true);
+                b->setTooltip ("Then move any effect control: this macro takes it over, from where it was to where you leave it");
+                b->onClick = [this, m] { learn = macroBtn[m]->getToggleState() ? m : -1; for (int i = 0; i < macroBtn.size(); ++i) if (i != m) macroBtn[i]->setToggleState (false, juce::dontSendNotification); repaint(); };
+                addAndMakeVisible (b);
+                auto* c = macroClr.add (new juce::TextButton ("x"));
+                c->setTooltip ("Clear this macro");
+                c->onClick = [this, m] { proc.fx.clearMacro (m); syncFromState(); };
+                addAndMakeVisible (c);
+            }
+            addAndMakeVisible (clearMacros);
+            clearMacros.onClick = [this] { for (int m = 0; m < bfx::NM; ++m) proc.fx.clearMacro (m); syncFromState(); };
+            syncFromState();
+            startTimerHz (15);
+        }
+        void paint (juce::Graphics& g) override
+        {
+            title (g, getLocalBounds(), "Effects", "On everything the Bridge plays: sounds, tools and the sampler. Drag-outs print them in. Macro 1-8 are plugin parameters you can automate.");
+            label (g, chainLbl, "Chain");
+            label (g, macroLbl, learn >= 0 ? "Macros - now move an effect control to map Macro " + juce::String (learn + 1) : juce::String ("Macros"));
+            for (int s = 0; s < rows.size(); ++s)
+                if (rows[s]->type.isVisible())
+                {
+                    g.setColour (panel);
+                    g.fillRoundedRectangle (rows[s]->area.toFloat(), 10.0f);
+                    // a little picture of what the macros do to this effect
+                    int n = 0;
+                    for (int m = 0; m < bfx::NM; ++m) for (auto& t : proc.fx.maps[m]) if (t.slot.load() == s) ++n;
+                    if (n > 0) { g.setColour (gold.withAlpha (0.8f)); { auto ar = rows[s]->area; g.drawText (juce::String (n) + " macro" + (n > 1 ? "s" : ""), ar.removeFromRight (110).withTrimmedRight (40).withHeight (36), juce::Justification::centredRight, false); } }
+                }
+        }
+        void resized() override
+        {
+            auto r = getLocalBounds();
+            r.removeFromTop (62);
+            int y = flow (r, { { &presetBox, 220 }, { &prevBtn, 30 }, { &nextBtn, 30 }, { &bypass, 90 }, { &clearAll, 80 } });
+            r.setTop (y + 10);
+            macroLbl = r.removeFromTop (16);
+            {
+                auto mr = r.removeFromTop (96);
+                const int w = mr.getWidth() / bfx::NM;
+                for (int m = 0; m < bfx::NM; ++m)
+                {
+                    auto c = mr.removeFromLeft (w).reduced (3, 0);
+                    names[m]->setBounds (c.removeFromTop (18));
+                    knobs[m]->setBounds (c.removeFromTop (46).reduced (juce::jmax (0, (c.getWidth() - 46) / 2), 0));
+                    auto br = c.removeFromTop (22);
+                    macroClr[m]->setBounds (br.removeFromRight (22));
+                    macroBtn[m]->setBounds (br.reduced (1, 0));
+                }
+            }
+            clearMacros.setBounds (r.removeFromTop (26).removeFromRight (120));
+            r.removeFromTop (8);
+            chainLbl = r.removeFromTop (16);
+            r.removeFromTop (4);
+            for (int s = 0; s < rows.size(); ++s)
+            {
+                auto* row = rows[s];
+                if (! row->type.isVisible()) continue;
+                auto a = r.removeFromTop (58);
+                r.removeFromTop (6);
+                row->area = a;
+                auto top = a.reduced (8, 6).removeFromTop (24);
+                row->type.setBounds (top.removeFromLeft (170));
+                top.removeFromLeft (6);
+                row->on.setBounds (top.removeFromLeft (54));
+                row->del.setBounds (top.removeFromRight (28));
+                auto bot = a.reduced (8, 6).removeFromBottom (20);
+                const int w = bot.getWidth() / 5;
+                for (int k = 0; k < 5; ++k)
+                {
+                    auto c = bot.removeFromLeft (w);
+                    row->lb[k].setBounds (c.removeFromLeft (juce::jmin (70, c.getWidth() / 2)));
+                    row->p[k].setBounds (c.reduced (2, 2));
+                }
+            }
+            addBtn.setBounds (r.removeFromTop (28).removeFromLeft (140));
+        }
+    private:
+        struct Row { juce::ComboBox type; juce::ToggleButton on { "On" }; juce::TextButton del { "x" }; juce::Slider p[5]; juce::Label lb[5]; juce::Rectangle<int> area; };
+        juce::OwnedArray<Row> rows;
+        juce::OwnedArray<juce::Slider> knobs;
+        juce::OwnedArray<juce::Label> names;
+        juce::OwnedArray<juce::TextButton> macroBtn, macroClr;
+        juce::ComboBox presetBox;
+        juce::TextButton prevBtn { "<" }, nextBtn { ">" }, clearAll { "Clear all" }, addBtn { "+ Add effect" }, clearMacros { "Clear all macros" };
+        juce::ToggleButton bypass { "Bypass" };
+        juce::Rectangle<int> chainLbl, macroLbl;
+        int learn = -1; float learnFrom = 0.0f;
+
+        void fillPresets()
+        {
+            presetBox.clear (juce::dontSendNotification);
+            juce::String cat;
+            const auto& P = bfx::presets();
+            for (int i = 0; i < (int) P.size(); ++i)
+            {
+                if (cat != P[(size_t) i].cat) { cat = P[(size_t) i].cat; presetBox.addSectionHeading (cat); }
+                presetBox.addItem (P[(size_t) i].name, i + 1);
+            }
+        }
+        void stepPreset (int d)
+        {
+            const int n = (int) bfx::presets().size();
+            int id = presetBox.getSelectedId();
+            id = id <= 0 ? (d > 0 ? 1 : n) : ((id - 1 + d + n) % n) + 1;
+            presetBox.setSelectedId (id, juce::sendNotificationSync);
+        }
+        void resetMacros() { for (int m = 0; m < bfx::NM; ++m) if (proc.macro[m] != nullptr) proc.macro[m]->setValueNotifyingHost (0.0f); }
+        void syncFromState()
+        {
+            auto& st = proc.fx;
+            bool shownEmpty = false;
+            for (int s = 0; s < rows.size(); ++s)
+            {
+                auto* r = rows[s];
+                const int t = st.slots[s].type.load();
+                const bool show = t != bfx::None;
+                r->type.setSelectedId (t + 1, juce::dontSendNotification);
+                r->on.setToggleState (st.slots[s].on.load(), juce::dontSendNotification);
+                for (juce::Component* c : { (juce::Component*) &r->type, (juce::Component*) &r->on, (juce::Component*) &r->del }) c->setVisible (show);
+                for (int k = 0; k < 5; ++k)
+                {
+                    const juce::String nm = k < 4 ? juce::String (bfx::paramName (t, k)) : (bfx::usesMix (t) ? juce::String ("Mix") : juce::String());
+                    const bool vis = show && nm.isNotEmpty();
+                    r->p[k].setVisible (vis); r->lb[k].setVisible (vis);
+                    r->lb[k].setText (nm, juce::dontSendNotification);
+                    r->p[k].setValue (k < 4 ? st.slots[s].p[k].load() : st.slots[s].mix.load(), juce::dontSendNotification);
+                }
+                juce::ignoreUnused (shownEmpty);
+            }
+            addBtn.setVisible (st.firstFree() >= 0);
+            bypass.setToggleState (st.bypass.load(), juce::dontSendNotification);
+            for (int m = 0; m < bfx::NM; ++m)
+            {
+                names[m]->setText (st.macroName[m].isNotEmpty() ? st.macroName[m] : "Macro " + juce::String (m + 1), juce::dontSendNotification);
+                int n = 0; for (auto& t : st.maps[m]) if (t.slot.load() >= 0) ++n;
+                knobs[m]->setAlpha (n > 0 ? 1.0f : 0.45f);
+            }
+            int id = 0; const auto& P = bfx::presets();
+            for (int i = 0; i < (int) P.size(); ++i) if (st.presetName == P[(size_t) i].name) id = i + 1;
+            presetBox.setSelectedId (id, juce::dontSendNotification);
+            if (id == 0) presetBox.setText (st.presetName, juce::dontSendNotification);
+            resized();
+            repaint();
+        }
+        void timerCallback() override
+        {   // knobs follow DAW automation
+            for (int m = 0; m < bfx::NM; ++m)
+                if (proc.macro[m] != nullptr && ! knobs[m]->isMouseButtonDown())
+                {
+                    const double v = proc.macro[m]->get();
+                    if (std::abs (knobs[m]->getValue() - v) > 1.0e-4) knobs[m]->setValue (v, juce::dontSendNotification);
+                }
+        }
     };
 }

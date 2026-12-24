@@ -3,7 +3,7 @@
 namespace
 {
     using namespace look;
-    const char* const instruments[] = { "All", "Drums", "Percussion", "Bass", "Synth", "Keys", "Pads", "Vox", "FX", "Foley" };
+    const char* const instruments[] = { "All", "Drums", "Percussion", "Bass", "Synth", "Keys", "Pads", "Strings", "Horns", "Vox", "FX", "Foley" };
     // quick types across instruments, as in Crate's browser
     const char* const quick[][3] = { { "FX", "Riser", "Risers" }, { "FX", "Impact", "Impacts" }, { "FX", "Downlifter", "Downlifters" }, { "FX", "Sub drop", "Sub drops" },
                                      { "FX", "Whoosh", "Whooshes" }, { "FX", "Reverse", "Reverses" }, { "FX", "Transition", "Transitions" }, { "FX", "Glitch & stutter", "Glitches" },
@@ -154,7 +154,7 @@ void SoundRow::mouseDrag (const juce::MouseEvent& e)
 }
 
 /* ---------- the window ---------- */
-CrateBridgeEditor::CrateBridgeEditor (CrateBridgeProcessor& p) : AudioProcessorEditor (p), proc (p), strip (p)
+CrateBridgeEditor::CrateBridgeEditor (CrateBridgeProcessor& p) : AudioProcessorEditor (p), selectedSound (p.uiSelected), proc (p), strip (p)
 {
     setLookAndFeel (&look);
     addAndMakeVisible (strip);
@@ -173,22 +173,27 @@ CrateBridgeEditor::CrateBridgeEditor (CrateBridgeProcessor& p) : AudioProcessorE
     matchKey.onClick = [this] { proc.matchKey = matchKey.getToggleState(); updateOffer(); };
     // pick the key to follow yourself, or leave it on Auto (Live's Crate Key device, then Crate)
     addAndMakeVisible (keyPick);
-    keyPick.setTooltip ("The key sounds and tools follow. Auto uses Live's Crate Key device, or Crate's key");
+    keyPick.setTooltip ("The key sounds and tools follow. Auto uses Live's Crate Key device, or Crate's key. Key of my MIDI learns it from the notes you play into the Bridge (Logic, FL, Bitwig...)");
     keyPick.addItem ("Auto key", 1);
+    keyPick.addItem ("Key of my MIDI", 2);
     for (int i = 0; i < 12; ++i) { keyPick.addItem (juce::String (keyNames[i]) + " minor", 100 + i * 2); keyPick.addItem (juce::String (keyNames[i]) + " major", 101 + i * 2); }
     {
         int sel = 1;
         for (int i = 0; i < 12; ++i) for (int m = 0; m < 2; ++m) if (proc.manualKey == juce::String (keyNames[i]) + (m ? " major" : " minor")) sel = 100 + i * 2 + m;
+        if (proc.keyFromMidi.load()) sel = 2;
         keyPick.setSelectedId (sel, juce::dontSendNotification);
     }
     keyPick.onChange = [this]
     {
         const int id = keyPick.getSelectedId();
+        proc.keyFromMidi = id == 2;   // for Logic and other DAWs that don't share their key: learn it from the notes you play
         proc.manualKey = id >= 100 ? juce::String (keyNames[(id - 100) / 2]) + ((id - 100) % 2 ? " major" : " minor") : juce::String();
         if (proc.manualKey.isNotEmpty()) { proc.matchKey = true; matchKey.setToggleState (true, juce::dontSendNotification); }
         updateOffer();
     };
-    stop.onClick = [this] { proc.stopSound(); playingRow = -1; list.repaint(); };
+    stop.setButtonText ("Stop all");
+    stop.setTooltip ("Stop everything the Bridge is playing: the loop, sampler notes and MIDI out");
+    stop.onClick = [this] { proc.stopAll(); playingRow = -1; list.repaint(); };
     addAndMakeVisible (tmBtn);
     tmBtn.setTooltip ("Loops at normal, half or double time. Crate follows this too.");
     tmBtn.onClick = [this]
@@ -266,8 +271,8 @@ CrateBridgeEditor::CrateBridgeEditor (CrateBridgeProcessor& p) : AudioProcessorE
     list.setOutlineThickness (0);
     addAndMakeVisible (list);
 
-    const char* tabNames[] = { "Browse", "Pattern", "Sampler", "Stack", "Chords", "Kit", "Sketch" };
-    for (int i = 0; i < 7; ++i)
+    const char* tabNames[] = { "Browse", "Pattern", "Sampler", "Stack", "Chords", "Kit", "Sketch", "FX" };
+    for (int i = 0; i < 8; ++i)
     {
         auto* b = tabs.add (new juce::TextButton (tabNames[i]));
         b->setColour (juce::TextButton::buttonColourId, juce::Colours::transparentBlack);
@@ -277,10 +282,14 @@ CrateBridgeEditor::CrateBridgeEditor (CrateBridgeProcessor& p) : AudioProcessorE
         b->onClick = [this, i] { showTab (i); };
         addAndMakeVisible (b);
     }
-    for (juce::Component* c : { (juce::Component*) &pattern, (juce::Component*) &chop, (juce::Component*) &stack, (juce::Component*) &chords, (juce::Component*) &kit, (juce::Component*) &sketch })
+    for (juce::Component* c : { (juce::Component*) &pattern, (juce::Component*) &chop, (juce::Component*) &stack, (juce::Component*) &chords, (juce::Component*) &kit, (juce::Component*) &sketch, (juce::Component*) &fxTool })
         tools.add (c);
     for (auto* t : tools) addChildComponent (t);
-    auto toSketch = [this] (const studio::SketchClip& c) { sketch.addClip (c); tabs[6]->setButtonText ("Sketch +"); juce::Timer::callAfterDelay (1200, [sp = juce::Component::SafePointer<CrateBridgeEditor> (this)] { if (sp != nullptr) sp->tabs[6]->setButtonText ("Sketch"); }); };
+    auto toSketch = [sk = &sketch, ed = juce::Component::SafePointer<CrateBridgeEditor> (this)] (const studio::SketchClip& c)
+    {   // no raw editor pointer: the tools outlive the window
+        sk->addClip (c);
+        if (ed != nullptr) { ed->tabs[6]->setButtonText ("Sketch +"); juce::Timer::callAfterDelay (1200, [ed] { if (ed != nullptr) ed->tabs[6]->setButtonText ("Sketch"); }); }
+    };
     pattern.toSketch = toSketch;
     chop.toSketch = toSketch;
     stack.toSketch = toSketch;

@@ -36,6 +36,26 @@ private:
     bool selected = false, dragged = false, hover = false;
 };
 
+// the tools, owned by the processor so they outlive the window
+struct ToolSet
+{
+    explicit ToolSet (CrateBridgeProcessor& p)
+        : pattern (p, [pp = &p] { return pp->uiSelected; }), chop (p, [pp = &p] { return pp->uiSelected; }), stack (p, [pp = &p] { return pp->uiSelected; }),
+          chords (p, [pp = &p] { return pp->uiSelected; }), kit (p, [pp = &p] { return pp->uiSelected; }), sketch (p, [pp = &p] { return pp->uiSelected; }), fx (p, [pp = &p] { return pp->uiSelected; }) {}
+    studio::PatternTool pattern;
+    studio::ChopTool chop;
+    studio::StackTool stack;
+    studio::ChordsTool chords;
+    studio::KitTool kit;
+    studio::SketchTool sketch;
+    studio::FxTool fx;
+};
+inline ToolSet& toolsOf (CrateBridgeProcessor& p)
+{
+    if (p.toolSet == nullptr) p.toolSet = std::make_shared<ToolSet> (p);
+    return *static_cast<ToolSet*> (p.toolSet.get());
+}
+
 class CrateBridgeEditor : public juce::AudioProcessorEditor, private juce::Timer, private juce::ListBoxModel, public juce::FileDragAndDropTarget
 {
 public:
@@ -46,7 +66,7 @@ public:
     void fileDragExit (const juce::StringArray&) override { dropHover = false; repaint(); }
     explicit CrateBridgeEditor (CrateBridgeProcessor&);
     void paintOverChildren (juce::Graphics&) override;
-    ~CrateBridgeEditor() override { stopTimer(); setLookAndFeel (nullptr); }
+    ~CrateBridgeEditor() override { stopTimer(); for (auto* t : tools) removeChildComponent (t); setLookAndFeel (nullptr); }
     void paint (juce::Graphics&) override;
     void resized() override;
 
@@ -58,7 +78,7 @@ public:
     bool isPicked (int row) const { return picked.contains (libIndexAt (row)); }
     juce::String keyFor (const juce::var& s) const;
     int playingRow = -1;
-    juce::var selectedSound;
+    juce::var& selectedSound;   // the processor's, so the tools see it after the window closes
 
 private:
     void timerCallback() override;
@@ -110,12 +130,14 @@ private:
     int tab = 0;
     juce::Rectangle<int> filterLabel;
     juce::OwnedArray<juce::TextButton> tabs;
-    studio::PatternTool pattern { proc, [this] { return selectedSound; } };
-    studio::ChopTool chop { proc, [this] { return selectedSound; } };
-    studio::StackTool stack { proc, [this] { return selectedSound; } };
-    studio::ChordsTool chords { proc, [this] { return selectedSound; } };
-    studio::KitTool kit { proc, [this] { return selectedSound; } };
-    studio::SketchTool sketch { proc, [this] { return selectedSound; } };
+    ToolSet& ts { toolsOf (proc) };
+    studio::PatternTool& pattern { ts.pattern };
+    studio::ChopTool& chop { ts.chop };
+    studio::StackTool& stack { ts.stack };
+    studio::ChordsTool& chords { ts.chords };
+    studio::KitTool& kit { ts.kit };
+    studio::SketchTool& sketch { ts.sketch };
+    studio::FxTool& fxTool { ts.fx };
     juce::Array<juce::Component*> tools;
     juce::TooltipWindow tips { this, 600 };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (CrateBridgeEditor)

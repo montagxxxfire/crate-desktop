@@ -1,5 +1,6 @@
 #pragma once
 #include <JuceHeader.h>
+#include "BridgeFx.h"
 
 // A sound sent from Crate: decoded audio plus how to play it.
 struct BridgeClip : public juce::ReferenceCountedObject
@@ -121,6 +122,21 @@ public:
     bool readSound (const juce::File& f, juce::AudioBuffer<float>& out);   // stereo, at the plugin's sample rate
     double renderBpm() const;
     double renderRate() const { return sr; }
+    // effects on everything the plugin plays, and 8 automatable macros that drive them
+    bfx::State fx;
+    juce::AudioParameterFloat* macro[bfx::NM] = {};
+    // what a finished file should sound like: the plugin's volume and effects printed in, never clipping
+    void printAudio (juce::AudioBuffer<float>& b, bool loop);
+    // the sampler, like Simpler: how a note plays (0 one-shot, 1 gate, 2 loop), envelope, voices and glide
+    std::atomic<int> smpPlay { 1 }, smpVoices { 16 };
+    std::atomic<float> smpA { 0.002f }, smpD { 0.3f }, smpS { 1.0f }, smpR { 0.12f }, smpGlide { 0.0f }, smpStart { 0.0f }, smpLoopA { 0.0f }, smpLoopB { 1.0f };
+    std::atomic<bool> smpLegato { true };
+    void stopAll();                    // the loop, every sampler voice and the MIDI out, at once
+    // the key of what you play: learned from the MIDI coming in (for DAWs like Logic that don't share their key)
+    std::atomic<bool> keyFromMidi { false };
+    juce::String getMidiKey() const { return midiKey; }
+    // the tools (Pattern, Sampler, Stack, Chords, Kit, Sketch, FX) live here, so closing the window keeps them playing and editable
+    juce::var uiSelected;   // the sound picked in the browser
 
 private:
     void timerCallback() override;
@@ -163,7 +179,13 @@ private:
     void renderClip (juce::AudioBuffer<float>&, double bpm, double ppq, bool havePpq, bool hostIsPlaying, bool wasPlaying, bool fresh, int oldN, bool oldLoop);
 
     // sampler (audio thread)
-    struct SVoice { bool on = false, rel = false; const juce::AudioBuffer<float>* buf = nullptr; double pos = 0.0, rate = 1.0; float gain = 0.0f, env = 0.0f, attInc = 1.0f, relCoef = 0.999f; int note = -1, zone = -1; juce::uint32 age = 0; };
+    struct SVoice { bool on = false, rel = false; const juce::AudioBuffer<float>* buf = nullptr; double pos = 0.0, rate = 1.0, target = 1.0, glide = 0.0, endPos = 0.0, la = 0.0, lb = 0.0; float gain = 0.0f, env = 0.0f, attInc = 1.0f, decInc = 0.0f, sus = 1.0f, relCoef = 0.999f; int note = -1, zone = -1, stage = 0, mode = 1; bool loopOn = false; juce::uint32 age = 0; };
+    int heldStack[16] = {}; int heldN = 0;
+    std::atomic<float> pcWeight[12] {};
+    juce::String midiKey;
+    bfx::Engine fxEngine;
+    std::atomic<bool> stopAllReq { false };
+    void updateMidiKey();
     SVoice voices[16];
     juce::uint32 voiceAge = 0;
     CrateSampler::Ptr pendingSampler, activeSampler, samplerShown;
@@ -180,5 +202,7 @@ private:
     void noteOff (int note);
     int tick = 0;
 
+public:
+    std::shared_ptr<void> toolSet;   // last member: destroyed first, while everything the tools use still exists
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (CrateBridgeProcessor)
 };

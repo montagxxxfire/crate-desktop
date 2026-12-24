@@ -216,12 +216,28 @@ namespace adg
         return true;
     }
 
-    inline bool writeWav (const juce::File& f, const juce::AudioBuffer<float>& b, double rate)
+    // beats/bpm: an ACID chunk, so the DAW knows the loop's length and tempo and doesn't guess (Live warps it right);
+    // oneShot: marked as a one-shot, so the DAW plays it as it is, without warping
+    inline bool writeWav (const juce::File& f, const juce::AudioBuffer<float>& b, double rate, double beats = 0.0, double bpm = 0.0, bool oneShot = false)
     {
         f.deleteFile();
         std::unique_ptr<juce::OutputStream> stream (new juce::FileOutputStream (f));
         juce::WavAudioFormat wav;
-        std::unique_ptr<juce::AudioFormatWriter> w (wav.createWriterFor (stream.get(), rate, (unsigned int) b.getNumChannels(), 24, {}, 0));
+        juce::StringPairArray meta;
+        if (oneShot || (beats > 0.0 && bpm > 0.0))
+        {
+            meta.set (juce::WavAudioFormat::acidizerFlag, "1");
+            meta.set (juce::WavAudioFormat::acidOneShot, oneShot ? "1" : "0");
+            meta.set (juce::WavAudioFormat::acidStretch, oneShot ? "0" : "1");
+            if (! oneShot)
+            {
+                meta.set (juce::WavAudioFormat::acidBeats, juce::String (juce::roundToInt (beats)));
+                meta.set (juce::WavAudioFormat::acidTempo, juce::String (bpm, 3));
+                meta.set (juce::WavAudioFormat::acidNumerator, "4");
+                meta.set (juce::WavAudioFormat::acidDenominator, "4");
+            }
+        }
+        std::unique_ptr<juce::AudioFormatWriter> w (wav.createWriterFor (stream.get(), rate, (unsigned int) b.getNumChannels(), 32, meta, 0));   // 32-bit float: no rounding, no clipping
         if (w == nullptr) return false;
         stream.release();
         return w->writeFromAudioSampleBuffer (b, 0, b.getNumSamples());

@@ -16,6 +16,8 @@ namespace look
         if (i == "Synth") return juce::Colour (0xff3ec7e0);
         if (i == "Keys") return juce::Colour (0xfff5c84b);
         if (i == "Pads") return juce::Colour (0xff6fa8ff);
+        if (i == "Strings") return juce::Colour (0xffe98b5c);
+        if (i == "Horns") return juce::Colour (0xfff0b84a);
         if (i == "Vox") return juce::Colour (0xffd58cff);
         if (i == "FX") return juce::Colour (0xffff7ad1);
         if (i == "Foley") return juce::Colour (0xff9bd26a);
