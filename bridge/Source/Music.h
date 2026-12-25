@@ -373,10 +373,13 @@ inline void makeFill (int type, int len, float intensity, uint32_t seed, FStep* 
 /* ---------- time-stretch and pitch-shift (WSOLA), for loops ---------- */
 // Stretches x (length n) to outLen samples without changing pitch. Overlap-add of windowed grains,
 // each nudged to where it best lines up with the last one, so drums stay tight and tones stay smooth.
-inline std::vector<float> timeStretch (const float* x, int n, int outLen, double sr)
+// guide: the signal grains are lined up on (pass the same mono mix for every channel, so left and right stay locked together)
+inline std::vector<float> timeStretch (const float* x, int n, int outLen, double sr, const float* guide = nullptr)
 {
     std::vector<float> y ((size_t) std::max (1, outLen), 0.0f);
     if (n < 64 || outLen < 64) { for (int i = 0; i < outLen && i < n; ++i) y[(size_t) i] = x[i]; return y; }
+    if (std::abs (outLen - n) <= 1) { for (int i = 0; i < outLen; ++i) y[(size_t) i] = x[std::min (i, n - 1)]; return y; }   // nothing to stretch: leave it untouched
+    const float* g = guide != nullptr ? guide : x;
     const int N = std::max (256, (int) (sr * 0.046)) & ~1, H = N / 2, tol = std::max (32, (int) (sr * 0.008));
     std::vector<float> win ((size_t) N), norm ((size_t) outLen + N, 0.0f), acc ((size_t) outLen + N, 0.0f);
     for (int i = 0; i < N; ++i) win[(size_t) i] = 0.5f - 0.5f * std::cos ((float) kTwoPi * i / (float) N);
@@ -394,7 +397,7 @@ inline std::vector<float> timeStretch (const float* x, int n, int outLen, double
                 const int c0 = src + d;
                 if (c0 < 0 || c0 + N >= n || nat + N >= n) continue;
                 float c = 0.0f;
-                for (int k = 0; k < N; k += 8) c += x[c0 + k] * x[nat + k];
+                for (int k = 0; k < N; k += 8) c += g[c0 + k] * g[nat + k];
                 if (c > bestC) { bestC = c; best = c0; }
             }
             src = best;
@@ -412,13 +415,39 @@ inline std::vector<float> timeStretch (const float* x, int n, int outLen, double
     return y;
 }
 
+inline std::vector<float> pitchShift (const float* x, int n, double semis, double sr, const float* guide);
+// The same for a whole multichannel buffer: every channel uses the same grains, so the stereo image doesn't smear.
+template <class Buf> inline std::vector<float> monoGuide (const Buf& b)
+{
+    const int n = b.getNumSamples(), nc = b.getNumChannels();
+    std::vector<float> m ((size_t) n, 0.0f);
+    for (int c = 0; c < nc; ++c) { const float* x = b.getReadPointer (c); for (int i = 0; i < n; ++i) m[(size_t) i] += x[i] / (float) nc; }
+    return m;
+}
+template <class Buf> inline void stretchBuffer (Buf& b, int outLen, double sr)
+{
+    const int n = b.getNumSamples(), nc = b.getNumChannels();
+    if (n == 0 || std::abs (outLen - n) <= 1) return;
+    const auto g = monoGuide (b);
+    Buf t (nc, outLen);
+    for (int c = 0; c < nc; ++c) { const auto y = timeStretch (b.getReadPointer (c), n, outLen, sr, g.data()); t.copyFrom (c, 0, y.data(), std::min (outLen, (int) y.size())); }
+    b = std::move (t);
+}
+template <class Buf> inline void pitchBuffer (Buf& b, double semis, double sr)
+{
+    if (std::abs (semis) < 0.01 || b.getNumSamples() == 0) return;
+    const int n = b.getNumSamples();
+    const auto g = monoGuide (b);
+    for (int c = 0; c < b.getNumChannels(); ++c) { const auto y = pitchShift (b.getReadPointer (c), n, semis, sr, g.data()); b.copyFrom (c, 0, y.data(), std::min (n, (int) y.size())); }
+}
+
 // Moves x by semis without changing its length: stretch, then resample back.
-inline std::vector<float> pitchShift (const float* x, int n, double semis, double sr)
+inline std::vector<float> pitchShift (const float* x, int n, double semis, double sr, const float* guide)
 {
     if (std::abs (semis) < 0.01) return std::vector<float> (x, x + n);
     const double r = std::pow (2.0, semis / 12.0);
     const int mid = (int) std::round (n * r);
-    auto s = timeStretch (x, n, mid, sr);
+    auto s = timeStretch (x, n, mid, sr, guide);
     std::vector<float> y ((size_t) n);
     for (int i = 0; i < n; ++i)
     {

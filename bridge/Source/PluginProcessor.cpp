@@ -18,10 +18,18 @@ CrateBridgeProcessor::CrateBridgeProcessor()
     formats.registerBasicFormats();
     instanceId = juce::Uuid().toString().substring (0, 8);
     bridgeDir().createDirectory();
+    // open with sounds straight away: Crate's list if it's there, otherwise the last good copy this plugin kept
+    for (auto f : { bridgeDir().getChildFile ("library.json"), libCache() })
+        if (f.existsAsFile())
+        {
+            auto v = juce::JSON::parse (f.loadFileAsString());
+            if (auto* a = v.getProperty ("sounds", juce::var()).getArray())
+                if (a->size() > 0) { library = v; ++libVersion; if (f == bridgeDir().getChildFile ("library.json")) lastLibMod = f.getLastModificationTime().toMilliseconds(); break; }
+        }
     startTimer (20);
 }
 
-CrateBridgeProcessor::~CrateBridgeProcessor() { stopTimer(); loader.removeAllJobs (true, 2000); }
+CrateBridgeProcessor::~CrateBridgeProcessor() { *alive = false; stopTimer(); auditioner.removeAllJobs (true, 2000); loader.removeAllJobs (true, 2000); }
 
 bool CrateBridgeProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
@@ -83,6 +91,7 @@ void CrateBridgeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
     }
 
     renderClip (buffer, bpm, ppq, havePpq, hostIsPlaying, wasPlaying, fresh, oldN, oldLoop);
+    keyState.processNextMidiBuffer (midi, 0, buffer.getNumSamples(), true);   // clicks on the window's keyboard join the DAW's notes
     renderSampler (buffer, midi);
     {
         float mv[bfx::NM];
@@ -488,17 +497,43 @@ void CrateBridgeProcessor::writeHostState()
     bridgeDir().getChildFile ("host.json").replaceWithText (juce::JSON::toString (juce::var (o.get()), true));
 }
 
+void CrateBridgeProcessor::takeLibrary (const juce::var& v, juce::int64 mod)
+{
+    auto* a = v.getProperty ("sounds", juce::var()).getArray();
+    if (! v.isObject() || a == nullptr) return;   // caught Crate mid-write: try again next time (lastLibMod stays put)
+    lastLibMod = mod;
+    // an empty list while we already have sounds is Crate still starting up: keep what we have
+    auto* had = library.getProperty ("sounds", juce::var()).getArray();
+    if (a->isEmpty() && had != nullptr && ! had->isEmpty()) return;
+    library = v;
+    ++libVersion;
+    if (! a->isEmpty())
+    {
+        libCache().getParentDirectory().createDirectory();
+        juce::File src = bridgeDir().getChildFile ("library.json");
+        src.copyFileTo (libCache());
+    }
+}
+
 void CrateBridgeProcessor::readLibrary()
 {
     auto lib = bridgeDir().getChildFile ("library.json");
     if (lib.existsAsFile())
     {
         const auto mod = lib.getLastModificationTime().toMilliseconds();
-        if (mod != lastLibMod)
-        {
-            lastLibMod = mod;
-            auto v = juce::JSON::parse (lib.loadFileAsString());
-            if (v.isObject()) { library = v; ++libVersion; }
+        if (mod != lastLibMod && ! libParsing.load())
+        {   // a big library is parsed off the UI thread, so the window never stalls
+            libParsing = true;
+            loader.addJob ([this, lib, mod, live = alive]
+            {
+                auto v = juce::JSON::parse (lib.loadFileAsString());
+                juce::MessageManager::callAsync ([this, v, mod, live]
+                {
+                    if (! live->load()) return;
+                    takeLibrary (v, mod);
+                    libParsing = false;
+                });
+            });
         }
     }
     auto beat = bridgeDir().getChildFile ("crate.json");
@@ -606,24 +641,14 @@ BridgeClip::Ptr CrateBridgeProcessor::makeAudition (const juce::var& sound, doub
     {   // half or double time: stretch the loop without changing its pitch, so it spans twice (or half) the beats
         const double f = timeFactorOf (tm);
         const int n = clip->audio.getNumSamples(), outLen = juce::jmax (1, (int) std::round (n * f));
-        juce::AudioBuffer<float> t (clip->audio.getNumChannels(), outLen);
-        for (int c = 0; c < clip->audio.getNumChannels(); ++c)
-        {
-            auto y = mus::timeStretch (clip->audio.getReadPointer (c), n, outLen, sr);
-            t.copyFrom (c, 0, y.data(), juce::jmin (outLen, (int) y.size()));
-        }
-        clip->audio = std::move (t);
+        mus::stretchBuffer (clip->audio, outLen, sr);
         clip->beats *= f;
     }
     if (st != 0)
     {
         if (clip->loop)
         {   // loops keep their length (and so their groove) and move in pitch only
-            for (int c = 0; c < clip->audio.getNumChannels(); ++c)
-            {
-                auto y = mus::pitchShift (clip->audio.getReadPointer (c), clip->audio.getNumSamples(), st, sr);
-                clip->audio.copyFrom (c, 0, y.data(), (int) y.size());
-            }
+            mus::pitchBuffer (clip->audio, st, sr);   // left and right stay locked together
         }
         else clip->rate = std::pow (2.0, st / 12.0);
     }
@@ -634,16 +659,35 @@ BridgeClip::Ptr CrateBridgeProcessor::makeAudition (const juce::var& sound, doub
     return clip;
 }
 
+void CrateBridgeProcessor::startClip (BridgeClip::Ptr clip)
+{
+    keepAlive.add (clip);
+    shown = clip;
+    const juce::SpinLock::ScopedLockType lock (swapLock);
+    pending = clip;
+    pendingStart = true;
+}
+
 void CrateBridgeProcessor::auditionFile (const juce::var& sound, double semis)
 {
-    if (auto clip = makeAudition (sound, semis))
+    // already loaded: play now. Otherwise load on a worker thread so the window keeps moving, and only the last click plays
+    const int my = ++auditionSeq;
     {
-        keepAlive.add (clip);
-        shown = clip;
-        const juce::SpinLock::ScopedLockType lock (swapLock);
-        pending = clip;
-        pendingStart = true;
+        const auto path = sound.getProperty ("p", "").toString();
+        const int tm = sound.getProperty ("k", "") == juce::var ("loop") ? timeMode.load() : 0;
+        const auto key = path + "|" + juce::String ((int) std::round (semis)) + "|" + juce::String ((int) sr) + "|t" + juce::String (tm);
+        BridgeClip::Ptr hit;
+        { const juce::ScopedLock sl (cacheLock); if (cache.contains (key)) hit = cache[key]; }
+        if (hit != nullptr) { startClip (hit); return; }
     }
+    juce::var s = sound;
+    auditioner.addJob ([this, s, semis, my, live = alive]
+    {
+        if (auditionSeq.load() != my) return;   // a newer click already
+        auto clip = makeAudition (s, semis);
+        if (clip == nullptr) return;
+        juce::MessageManager::callAsync ([this, clip, my, live] { if (live->load() && auditionSeq.load() == my) startClip (clip); });
+    });
 }
 
 void CrateBridgeProcessor::prefetch (const juce::var& sound, double semis)

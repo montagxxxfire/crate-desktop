@@ -33,3 +33,27 @@ console.log(`claude.use(): ${[...uses].join(', ') || 'none'}`);
 if (uses.size && [...uses].some(u => u !== 'desktop')) console.log('  note: only "desktop" is provided; other names resolve null');
 console.log('desktop calls found:');
 for (const [k, n] of [...calls].sort()) console.log(`  ${k}  ×${n}`);
+
+// The page's Preferences → My plug-ins reads plugins/catalog.json beside it. Plug-ins that
+// Crate.app builds and ships itself (src/main/plugins.js) are left out of the copied files and
+// point at Preferences → Plugins, so an older build in the page can't replace a newer one.
+const plugs = path.join(path.dirname(src), 'plugins');
+if (fs.existsSync(path.join(plugs, 'catalog.json'))) {
+  const OWN = { pocketkit: 'VST3 and Audio Unit', 'crate-bass': 'VST3 and Audio Unit', solstice: 'VST3 and Audio Unit' };
+  const to = path.join(__dirname, '..', 'app', 'plugins');
+  const cat = JSON.parse(fs.readFileSync(path.join(plugs, 'catalog.json'), 'utf8'));
+  fs.rmSync(to, { recursive: true, force: true });
+  for (const it of cat.items) {
+    if (OWN[it.id]) { it.kind = OWN[it.id]; it.prefs = 'plug'; delete it.vst3; delete it.build; delete it.version; delete it.note; }
+    for (const f of [it.manual, it.vst3 && it.vst3.mac, it.vst3 && it.vst3.win, it.build && it.build.source].filter(Boolean)) {
+      const from = path.resolve(plugs, f);
+      if (!from.startsWith(path.resolve(plugs) + path.sep)) throw new Error(`${it.id}: ${f} is outside plugins/`);
+      if (!fs.existsSync(from)) { console.log(`  MISSING: ${it.id} needs plugins/${f}`); continue; }
+      fs.mkdirSync(path.dirname(path.join(to, f)), { recursive: true });
+      fs.copyFileSync(from, path.join(to, f));
+    }
+  }
+  fs.mkdirSync(to, { recursive: true });
+  fs.writeFileSync(path.join(to, 'catalog.json'), JSON.stringify(cat, null, 1) + '\n');
+  console.log(`plug-in list: ${cat.items.map(i => i.id + (OWN[i.id] ? ' (Crate’s own build)' : '')).join(', ')}`);
+}

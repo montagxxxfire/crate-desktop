@@ -238,6 +238,12 @@ CrateBridgeEditor::CrateBridgeEditor (CrateBridgeProcessor& p) : AudioProcessorE
     addAndMakeVisible (favBtn);
     favBtn.onClick = [this] { favOnly = ! favOnly; favBtn.setToggleState (favOnly, juce::dontSendNotification); refilter(); };
     for (auto* c : { &genreBox, &vibeBox, &keyBox, &bpmBox, &sortBox }) { addAndMakeVisible (*c); c->onChange = [this] { refilter(); }; }
+    genreBox.setVisible (false); vibeBox.setVisible (false);   // shown as chips instead
+    addAndMakeVisible (moreBtn);
+    moreBtn.setClickingTogglesState (false);
+    moreBtn.setToggleState (showMore, juce::dontSendNotification);
+    moreBtn.setTooltip ("Show or hide the genre and vibe chips");
+    moreBtn.onClick = [this] { showMore = ! showMore; moreBtn.setToggleState (showMore, juce::dontSendNotification); for (auto* c : genreChips) c->setVisible (showMore && tab == 0); for (auto* c : vibeChips) c->setVisible (showMore && tab == 0); resized(); };
     keyBox.addItem ("Any key", 1); keyBox.addItem ("Fits the session key", 2);
     for (int i = 0; i < 12; ++i) keyBox.addItem (juce::String (keyNames[i]) + " (either mode)", 10 + i);
     keyBox.setSelectedId (1, juce::dontSendNotification);
@@ -303,7 +309,7 @@ CrateBridgeEditor::CrateBridgeEditor (CrateBridgeProcessor& p) : AudioProcessorE
     rebuildSubChips();
     refilter();
     updateOffer();
-    startTimerHz (20);
+    startTimerHz (30);   // smoother playheads and meters
 }
 
 const juce::var* CrateBridgeEditor::soundAt (int row) const
@@ -468,6 +474,10 @@ void CrateBridgeEditor::showTab (int t)
     for (auto* b : instChips) b->setVisible (browse);
     for (auto* b : kindChips) b->setVisible (browse);
     for (auto* b : subChips) b->setVisible (browse);
+    for (auto* b : genreChips) b->setVisible (browse && showMore);
+    for (auto* b : vibeChips) b->setVisible (browse && showMore);
+    moreBtn.setVisible (browse);
+    genreBox.setVisible (false); vibeBox.setVisible (false);
     for (int i = 0; i < tools.size(); ++i) tools[i]->setVisible (t == i + 1);
     if (t == 6) sketch.refreshFromLibrary();
     resized();
@@ -500,6 +510,78 @@ void CrateBridgeEditor::rebuildOptions()
     vibeBox.setSelectedId (1, juce::dontSendNotification);
     for (int i = 0; i < genreBox.getNumItems(); ++i) if (gs[i] == g0) genreBox.setSelectedId (i + 2, juce::dontSendNotification);
     for (int i = 0; i < vibeBox.getNumItems(); ++i) if (vs[i] == v0) vibeBox.setSelectedId (i + 2, juce::dontSendNotification);
+    rebuildFacetChips();
+}
+
+void CrateBridgeEditor::rebuildFacetChips()
+{
+    genreChips.clear(); vibeChips.clear();
+    auto make = [this] (juce::ComboBox& box, juce::OwnedArray<Chip>& chips)
+    {
+        for (int i = 0; i < box.getNumItems(); ++i)
+        {
+            const auto t = box.getItemText (i);
+            auto* c = chips.add (new Chip (i == 0 ? juce::String ("Any") : t));
+            c->getProperties().set ("facet", i == 0 ? juce::String() : t);
+            c->setToggleState (box.getSelectedId() == box.getItemId (i), juce::dontSendNotification);
+            c->onClick = [this, &box, v = i == 0 ? juce::String() : t] { pickFacet (box, v); };
+            addChildComponent (c);
+            c->setVisible (showMore && tab == 0);
+        }
+    };
+    make (genreBox, genreChips);
+    make (vibeBox, vibeChips);
+}
+
+// clicking a chip picks it; clicking the picked one again goes back to Any
+void CrateBridgeEditor::pickFacet (juce::ComboBox& box, const juce::String& v)
+{
+    int id = 1;
+    if (v.isNotEmpty() && box.getText() != v)
+        for (int i = 0; i < box.getNumItems(); ++i) if (box.getItemText (i) == v) id = box.getItemId (i);
+    box.setSelectedId (id, juce::dontSendNotification);
+    auto& chips = &box == &genreBox ? genreChips : vibeChips;
+    for (auto* c : chips) c->setToggleState (c->getProperties()["facet"].toString() == (id == 1 ? juce::String() : v), juce::dontSendNotification);
+    refilter();
+}
+
+bool CrateBridgeEditor::passes (const juce::var& s, const FilterCtx& c, int skip) const
+{
+    if (skip != 1 && inst != "All" && s.getProperty ("i", "").toString() != inst) return false;
+    if (skip != 1 && sub != "All" && s.getProperty ("s", "").toString() != sub && ! ("|" + s.getProperty ("ss", "").toString() + "|").contains ("|" + sub + "|")) return false;
+    if (c.srcDir.isNotEmpty() && ! s.getProperty ("p", "").toString().startsWith (c.srcDir)) return false;
+    const bool loop = s.getProperty ("k", "") == juce::var ("loop");
+    if ((kind == 1 && ! loop) || (kind == 2 && loop)) return false;
+    if (favOnly && ! (bool) s.getProperty ("f", false)) return false;
+    if (skip != 2 && c.genre.isNotEmpty() && ! s.getProperty ("g", "").toString().equalsIgnoreCase (c.genre) && ! ("|" + s.getProperty ("gs", "").toString().toLowerCase() + "|").contains ("|" + c.genre.toLowerCase() + "|")) return false;
+    if (skip != 3 && c.vibe.isNotEmpty() && ! s.getProperty ("vb", "").toString().containsIgnoreCase (c.vibe)) return false;
+    const auto key = s.getProperty ("key", "").toString();
+    if (c.keySel == 2)
+    {
+        if (key.isNotEmpty() && c.hasKey && mus::semisToKey (keyIndex (key), (int) s.getProperty ("m", 0) != 0, (bool) s.getProperty ("nt", false), c.root, c.major) != 0) return false;
+    }
+    else if (c.keySel >= 10 && key != keyNames[c.keySel - 10]) return false;
+    const double b = (double) s.getProperty ("b", 0.0);
+    if (c.bpmSel > 1)
+    {
+        if (! loop || b <= 0.0) return false;
+        const double hb = c.hostBpm;
+        if (c.bpmSel == 2 && std::abs (b - hb) / hb > 0.08 && std::abs (b * 2 - hb) / hb > 0.04 && std::abs (b / 2 - hb) / hb > 0.04) return false;
+        const double lo[] = { 0, 0, 0, 90, 110, 130, 150 }, hi[] = { 999, 999, 90, 110, 130, 150, 180 };
+        if (c.bpmSel >= 3 && (b < lo[c.bpmSel - 1] || b >= hi[c.bpmSel - 1])) return false;
+    }
+    if (! c.words.isEmpty())
+    {
+        juce::String hay = (s.getProperty ("n", "").toString() + " " + s.getProperty ("i", "").toString() + " " + s.getProperty ("s", "").toString() + " " + s.getProperty ("g", "").toString() + " "
+                            + s.getProperty ("vb", "").toString() + " " + key + ((int) s.getProperty ("m", 0) ? " maj major" : " min minor") + (loop ? " loop" : " one-shot oneshot")).toLowerCase();
+        for (auto& w : c.words)
+        {
+            juce::String ww = w;
+            if (ww.endsWithChar ('s') && ww.length() > 3 && ! hay.contains (ww)) ww = ww.dropLastCharacters (1);
+            if (! hay.contains (ww)) return false;
+        }
+    }
+    return true;
 }
 
 // source folders (from Crate) and the folders inside them, two levels down, for digging
@@ -627,57 +709,46 @@ void CrateBridgeEditor::refilter()
     const auto* arr = proc.getLibrary().getProperty ("sounds", juce::var()).getArray();
     if (arr != nullptr)
     {
-        juce::StringArray words;
-        words.addTokens (search.getText().toLowerCase(), " ,", "");
-        words.removeEmptyStrings();
-        const auto genre = genreBox.getSelectedId() > 1 ? genreBox.getText() : juce::String();
+        FilterCtx c;
+        c.words.addTokens (search.getText().toLowerCase(), " ,", "");
+        c.words.removeEmptyStrings();
+        c.genre = genreBox.getSelectedId() > 1 ? genreBox.getText() : juce::String();
         const int si = srcBox.getSelectedId() - 2;
-        const juce::String srcDir = si >= 0 && si < srcPaths.size() ? srcPaths[si] + "/" : juce::String();
-        const auto vibe = vibeBox.getSelectedId() > 1 ? vibeBox.getText() : juce::String();
-        const int keySel = keyBox.getSelectedId(), bpmSel = bpmBox.getSelectedId();
-        const double hostBpm = proc.renderBpm();
+        c.srcDir = si >= 0 && si < srcPaths.size() ? srcPaths[si] + "/" : juce::String();
+        c.vibe = vibeBox.getSelectedId() > 1 ? vibeBox.getText() : juce::String();
+        c.keySel = keyBox.getSelectedId(); c.bpmSel = bpmBox.getSelectedId();
+        c.hostBpm = proc.renderBpm();
+        c.hasKey = proc.sessionKey (c.root, c.major);
+        juce::HashMap<juce::String, int> instN, genreN, vibeN;
+        int allN = 0;
         for (int i = 0; i < arr->size(); ++i)
         {
             const auto& s = arr->getReference (i);
-            if (inst != "All" && s.getProperty ("i", "").toString() != inst) continue;
-            if (sub != "All" && s.getProperty ("s", "").toString() != sub && ! ("|" + s.getProperty ("ss", "").toString() + "|").contains ("|" + sub + "|")) continue;
-            if (srcDir.isNotEmpty() && ! s.getProperty ("p", "").toString().startsWith (srcDir)) continue;
-            const bool loop = s.getProperty ("k", "") == juce::var ("loop");
-            if ((kind == 1 && ! loop) || (kind == 2 && loop)) continue;
-            if (favOnly && ! (bool) s.getProperty ("f", false)) continue;
-            if (genre.isNotEmpty() && ! s.getProperty ("g", "").toString().equalsIgnoreCase (genre) && ! ("|" + s.getProperty ("gs", "").toString().toLowerCase() + "|").contains ("|" + genre.toLowerCase() + "|")) continue;
-            if (vibe.isNotEmpty() && ! s.getProperty ("vb", "").toString().containsIgnoreCase (vibe)) continue;
-            const auto key = s.getProperty ("key", "").toString();
-            if (keySel == 2)
-            {   // fits the session key as it is: in key, or keyless (drums, FX)
-                int root = -1; bool major = false;
-                if (key.isNotEmpty() && proc.sessionKey (root, major) && mus::semisToKey (keyIndex (key), (int) s.getProperty ("m", 0) != 0, (bool) s.getProperty ("nt", false), root, major) != 0) continue;
-            }
-            else if (keySel >= 10 && key != keyNames[keySel - 10]) continue;
-            const double b = (double) s.getProperty ("b", 0.0);
-            if (bpmSel > 1)
+            if (passes (s, c, 1)) { ++allN; const auto in = s.getProperty ("i", "").toString(); instN.set (in, instN[in] + 1); }
+            if (passes (s, c, 2))
             {
-                if (! loop || b <= 0.0) continue;
-                if (bpmSel == 2 && std::abs (b - hostBpm) / hostBpm > 0.08 && std::abs (b * 2 - hostBpm) / hostBpm > 0.04 && std::abs (b / 2 - hostBpm) / hostBpm > 0.04) continue;
-                const double lo[] = { 0, 0, 0, 90, 110, 130, 150 }, hi[] = { 999, 999, 90, 110, 130, 150, 180 };
-                if (bpmSel >= 3 && (b < lo[bpmSel - 1] || b >= hi[bpmSel - 1])) continue;
+                juce::StringArray gs; gs.add (s.getProperty ("g", "").toString()); gs.addTokens (s.getProperty ("gs", "").toString(), "|", "");
+                gs.removeEmptyStrings(); gs.removeDuplicates (true);
+                for (auto& g : gs) genreN.set (g.toLowerCase(), genreN[g.toLowerCase()] + 1);
             }
-            if (! words.isEmpty())
+            if (passes (s, c, 3))
             {
-                juce::String hay = (s.getProperty ("n", "").toString() + " " + s.getProperty ("i", "").toString() + " " + s.getProperty ("s", "").toString() + " " + s.getProperty ("g", "").toString() + " "
-                                    + s.getProperty ("vb", "").toString() + " " + key + ((int) s.getProperty ("m", 0) ? " maj major" : " min minor") + (loop ? " loop" : " one-shot oneshot")).toLowerCase();
-                bool all = true;
-                for (auto& w : words)
-                {
-                    juce::String ww = w;
-                    if (ww.endsWithChar ('s') && ww.length() > 3 && ! hay.contains (ww)) ww = ww.dropLastCharacters (1);   // "risers" finds "riser"
-                    if (! hay.contains (ww)) { all = false; break; }
-                }
-                if (! all) continue;
+                juce::StringArray vs; vs.addTokens (s.getProperty ("vb", "").toString().toLowerCase(), " ,", ""); vs.removeEmptyStrings(); vs.removeDuplicates (true);
+                for (auto& v : vs) vibeN.set (v, vibeN[v] + 1);
             }
             if (sortBox.getSelectedId() == 5 && ! matchRank.contains (s.getProperty ("p", "").toString())) continue;
-            filtered.add (i);
+            if (passes (s, c, 0)) filtered.add (i);
         }
+        // counts on the chips, like Crate: what you'd get if you clicked it
+        for (int i = 0; i < instChips.size() && instruments[i] != nullptr; ++i)
+        {
+            const juce::String n (instruments[i]);
+            const int k = n == "All" ? allN : instN[n];
+            instChips[i]->setButtonText ((n == "All" ? juce::String ("All sounds") : n) + "  " + juce::String (k));
+            instChips[i]->setAlpha (k > 0 || n == "All" || n == inst ? 1.0f : 0.45f);
+        }
+        for (auto* ch : genreChips) { const auto f = ch->getProperties()["facet"].toString(); if (f.isNotEmpty()) { const int k = genreN[f.toLowerCase()]; ch->setButtonText (f + "  " + juce::String (k)); ch->setAlpha (k > 0 || ch->getToggleState() ? 1.0f : 0.4f); } }
+        for (auto* ch : vibeChips) { const auto f = ch->getProperties()["facet"].toString(); if (f.isNotEmpty()) { const int k = vibeN[f.toLowerCase()]; ch->setButtonText (f + "  " + juce::String (k)); ch->setAlpha (k > 0 || ch->getToggleState() ? 1.0f : 0.4f); } }
         const int sort = sortBox.getSelectedId();
         struct Cmp
         {
@@ -698,6 +769,7 @@ void CrateBridgeEditor::refilter()
     playingRow = -1;
     list.updateContent();
     list.repaint();
+    if (tab == 0 && getWidth() > 0) resized();   // chip labels carry counts now, so their widths change
 }
 
 juce::Component* CrateBridgeEditor::refreshComponentForRow (int row, bool selected, juce::Component* existing)
@@ -759,6 +831,8 @@ void CrateBridgeEditor::paint (juce::Graphics& g)
     {
         g.setColour (muted);
         g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+        if (! genreLbl.isEmpty()) g.drawText ("Genre", genreLbl, juce::Justification::centredLeft, false);
+        if (! vibeLbl.isEmpty()) g.drawText ("Vibe", vibeLbl, juce::Justification::centredLeft, false);
         g.drawText (juce::String (filtered.size()) + " SOUNDS" + (picked.size() > 1 ? "  -  " + juce::String (picked.size()) + " SELECTED (CMD/SHIFT-CLICK)" : juce::String ("  -  CMD/SHIFT-CLICK TO PICK SEVERAL")), filterLabel, juce::Justification::centredLeft, true);
         if (filtered.isEmpty())
         {
@@ -836,12 +910,31 @@ void CrateBridgeEditor::resized()
     x = r.getX(); y += chipH + gap + 4;
     for (auto* b : kindChips) place (*b, b->idealWidth());
     place (favBtn, favBtn.idealWidth());
+    place (moreBtn, moreBtn.idealWidth());
     place (srcBox, 190);
-    place (genreBox, 130);
-    place (vibeBox, 110);
     place (keyBox, 170);
     place (bpmBox, 150);
     place (sortBox, 170);
+    if (showMore && tab == 0)
+    {   // Genre and Vibe rows, each led by its label, like Crate
+        auto row = [&] (juce::OwnedArray<Chip>& chips, juce::Rectangle<int>& lbl)
+        {
+            x = r.getX(); y += chipH + gap;
+            lbl = { x, y, 46, chipH };
+            x += 50;
+            const int left = x;
+            for (auto* b : chips)
+            {
+                const int w = b->idealWidth();
+                if (x + w > r.getRight()) { x = left; y += 24 + gap; }
+                b->setBounds (x, y + 2, w, 24);
+                x += w + gap;
+            }
+        };
+        row (genreChips, genreLbl);
+        row (vibeChips, vibeLbl);
+    }
+    else { genreLbl = {}; vibeLbl = {}; }
     r.setTop (y + chipH + 8);
     filterLabel = r.removeFromTop (18);
     list.setBounds (r);

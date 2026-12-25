@@ -6,6 +6,7 @@
 #include "Presets.h"
 #include "Styles.h"
 #include "DrumRack.h"
+#include "GrowPanel.h"
 #include <cstring>
 #include <regex>
 
@@ -205,11 +206,21 @@ namespace studio
             last.colour = col;
             proc.playRendered (std::move (out), name, true, beats, tag);
         }
+        // the tool's name big, like Crate ("Pattern"), and what it's working on beside it, quieter
         void title (juce::Graphics& g, juce::Rectangle<int> r, const juce::String& t, const juce::String& sub = {})
         {
+            auto line = r.removeFromTop (24);
+            const auto head = t.upToFirstOccurrenceOf (" - ", false, false), rest = t.fromFirstOccurrenceOf (" - ", false, false);
             g.setColour (ink);
-            g.setFont (juce::FontOptions (16.0f, juce::Font::bold));
-            g.drawText (t, r.removeFromTop (24), juce::Justification::centredLeft, true);
+            g.setFont (juce::FontOptions (19.0f, juce::Font::bold));
+            const int hw = juce::jmin (line.getWidth(), head.length() * 11 + 14);
+            g.drawText (head, line.removeFromLeft (hw), juce::Justification::centredLeft, true);
+            if (rest.isNotEmpty())
+            {
+                g.setColour (muted);
+                g.setFont (juce::FontOptions (13.0f));
+                g.drawText (rest, line, juce::Justification::centredLeft, true);
+            }
             if (sub.isNotEmpty()) note (g, r.removeFromTop (34), sub);
         }
         void note (juce::Graphics& g, juce::Rectangle<int> r, const juce::String& text)
@@ -414,46 +425,58 @@ namespace studio
             for (auto& l : sliderLabels) label (g, l.first, l.second);
             const auto gr = gridArea();
             const int rows = (steps + 15) / 16;
-            const float w = (float) gr.getWidth() / 16.0f, rh = (float) gr.getHeight() / (float) rows;
             const int fillFrom = steps - fillLen.getSelectedId();
+            const char* laneNames[] = { "Hits", "Pitch", "Rolls", "Chance" };
+            g.setFont (juce::FontOptions (10.5f));
+            for (int row = 0; row < rows; ++row)
+                for (int ln = 0; ln < 4; ++ln)
+                {
+                    const auto c = cellRect (row * 16, ln);
+                    g.setColour (muted);
+                    g.drawText (laneNames[ln], juce::Rectangle<float> (4.0f, c.getY(), (float) laneLabelW - 8.0f, c.getHeight()), juce::Justification::centredLeft, false);
+                }
             for (int i = 0; i < steps; ++i)
             {
-                const int row = i / 16, col = i % 16;
-                auto cell = juce::Rectangle<float> ((float) gr.getX() + (float) col * w + 1.5f, (float) gr.getY() + (float) row * rh + 2.0f, w - 3.0f, rh - 4.0f);
+                const int col = i % 16;
+                const auto& st = grid[i];
                 const bool inFill = hasFill && i >= fillFrom;
+                const juce::Colour base = inFill ? gold : accent;
+                // hits: the bar fills from the bottom, higher is louder
+                auto cell = cellRect (i, 0);
                 g.setColour (col % 4 == 0 ? panel2 : panel);
                 g.fillRoundedRectangle (cell, 5.0f);
                 if (inFill) { g.setColour (gold.withAlpha (0.5f)); g.drawRoundedRectangle (cell, 5.0f, 1.0f); }
-                if (i == nowStep) { g.setColour (ink.withAlpha (0.5f)); g.drawRoundedRectangle (cell, 5.0f, 1.5f); }
-                const auto& st = grid[i];
-                if (st.v <= 0.0f) continue;
-                const juce::Colour base = inFill ? gold : accent;
-                if (mode == 0)
+                if (i == nowStep) { g.setColour (ink.withAlpha (0.6f)); g.drawRoundedRectangle (cell, 5.0f, 1.5f); }
+                if (st.v > 0.0f)
                 {
-                    auto fill = cell.withTrimmedTop (cell.getHeight() * (1.0f - st.v));
                     g.setColour (base.withAlpha (st.chance < 100 ? 0.55f : 1.0f));
-                    g.fillRoundedRectangle (fill, 5.0f);
+                    g.fillRoundedRectangle (cell.withTrimmedTop (cell.getHeight() * (1.0f - st.v)), 5.0f);
+                    if (st.roll > 1)
+                    {   // roll ticks across the top
+                        g.setColour (ink.withAlpha (0.85f));
+                        for (int k = 0; k < st.roll; ++k) g.fillRect (cell.getX() + 3.0f + (cell.getWidth() - 6.0f) * (float) k / (float) st.roll, cell.getY() + 3.0f, juce::jmax (2.0f, (cell.getWidth() - 6.0f) / (float) st.roll - 2.0f), 2.0f);
+                    }
                 }
-                else
+                // the small lanes, only meaningful on steps that play
+                for (int ln = 1; ln < 4; ++ln)
                 {
-                    g.setColour (base.withAlpha (0.3f));
-                    g.fillRoundedRectangle (cell, 5.0f);
+                    auto c = cellRect (i, ln);
+                    g.setColour ((col % 4 == 0 ? panel2 : panel).withAlpha (0.7f));
+                    g.fillRoundedRectangle (c, 3.0f);
+                    if (st.v <= 0.0f) continue;
+                    juce::String t;
+                    bool on = false;
+                    if (ln == 1) { on = st.pitch != 0; t = st.pitch == 0 ? juce::String ("0") : (st.pitch > 0 ? "+" : "") + juce::String (st.pitch); }
+                    else if (ln == 2) { on = st.roll > 1; t = st.roll > 1 ? "x" + juce::String (st.roll) : juce::String ("-"); }
+                    else { on = st.chance < 100; t = juce::String (st.chance) + "%"; }
+                    if (on) { g.setColour (base.withAlpha (0.35f)); g.fillRoundedRectangle (c, 3.0f); }
+                    g.setColour (on ? ink : muted);
+                    g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
+                    g.drawFittedText (t, c.toNearestInt(), juce::Justification::centred, 1);
                 }
-                g.setFont (juce::FontOptions (mode == 0 ? 9.5f : 12.0f, juce::Font::bold));
-                g.setColour (ink);
-                juce::String t;
-                if (mode == 1) t = st.pitch == 0 ? juce::String ("0") : (st.pitch > 0 ? "+" : "") + juce::String (st.pitch);
-                else if (mode == 2) t = st.roll > 1 ? "x" + juce::String (st.roll) : juce::String ("-");
-                else if (mode == 3) t = juce::String (st.chance) + "%";
-                else
-                {
-                    if (st.roll > 1) t << "x" << st.roll;
-                    if (st.pitch != 0) t << (t.isEmpty() ? "" : " ") << (st.pitch > 0 ? "+" : "") << st.pitch;
-                }
-                if (t.isNotEmpty()) g.drawFittedText (t, cell.toNearestInt().reduced (1), juce::Justification::centred, 1);
             }
-            static const char* help[] = { "Click: on/off (Shift: soft). Right-click: roll. Alt: pitch. Cmd: chance.", "Click: up a semitone. Right-click: down.", "Click to repeat a hit 2, 3, 4 or 6 times.", "Click to set how often a hit plays: 100, 75, 50 or 25%." };
-            note (g, gr.translated (0, gr.getHeight() + 4).withHeight (30), juce::String (help[mode]) + " Gold steps are the fill.");
+            note (g, juce::Rectangle<int> (laneLabelW, gr.getBottom() + 2, gr.getWidth(), 30),
+                  "Click a step to turn it on (higher in the cell is louder) and drag across to paint. Pitch: click up, right-click down, or drag up and down. Rolls and Chance: click to cycle. Gold steps are the fill.");
         }
 
         void resized() override
@@ -472,6 +495,15 @@ namespace studio
             swingLabel = row.removeFromLeft (46);
             swing.setBounds (row.removeFromLeft (juce::jmin (140, row.getWidth())));
             r.setTop (row.getBottom() + 10);
+            // the grid comes next, right under the presets, like Crate's Pattern
+            editLabel = {};
+            for (auto* c : modeChips) c->setVisible (false);   // every lane is on screen at once now, like Crate
+            gridTop = r.getY() + 2;
+            {
+                const int rows = (steps + 15) / 16;
+                gridH = rows * rowH();
+                r.setTop (gridTop + gridH + 34);
+            }
             // rhythm maker
             rmLabel = r.removeFromTop (16);
             r.removeFromTop (4);
@@ -498,36 +530,56 @@ namespace studio
             sliderLabels.push_back ({ row.removeFromLeft (70), "Intensity" });
             intensity.setBounds (row.removeFromLeft (juce::jmin (160, row.getWidth())));
             r.setTop (row.getBottom() + 10);
-            editLabel = r.removeFromTop (16);
-            r.removeFromTop (4);
-            x = r.getX();
-            for (auto* c : modeChips) { const int w = c->idealWidth(); c->setBounds (x, r.getY(), w, 26); x += w + 6; }
-            gridTop = r.getY() + 34;
         }
 
         void mouseDown (const juce::MouseEvent& e) override
         {
-            const auto gr = gridArea();
-            if (! gr.contains (e.getPosition())) return;
-            const int rows = (steps + 15) / 16;
-            const int col = juce::jlimit (0, 15, (e.x - gr.getX()) * 16 / juce::jmax (1, gr.getWidth()));
-            const int row = juce::jlimit (0, rows - 1, (e.y - gr.getY()) * rows / juce::jmax (1, gr.getHeight()));
-            const int i = row * 16 + col;
-            if (i >= steps) return;
+            int i = 0, ln = 0; float yf = 0.0f;
+            dragLane = -1;
+            if (! cellAt (e.getPosition(), i, ln, yf)) return;
             auto& st = grid[i];
             const bool rc = e.mods.isPopupMenu();
-            int m = mode;
-            if (m == 0 && rc) m = 2;
-            else if (m == 0 && e.mods.isAltDown()) m = 1;
-            else if (m == 0 && e.mods.isCommandDown()) m = 3;
-            if (m == 0) st.v = st.v > 0.0f ? 0.0f : (e.mods.isShiftDown() ? 0.4f : 0.9f);
+            if (ln == 0)
+            {
+                if (rc) { if (st.v <= 0.0f) return; static const int rl[] = { 1, 2, 3, 4, 6 }; int k = 0; while (k < 5 && rl[k] != st.roll) ++k; st.roll = rl[(k + 1) % 5]; }
+                else if (e.mods.isAltDown()) { if (st.v <= 0.0f) return; st.pitch = juce::jlimit (-12, 24, st.pitch + (e.mods.isShiftDown() ? -1 : 1)); }
+                else if (e.mods.isCommandDown()) { if (st.v <= 0.0f) return; st.chance = st.chance <= 25 ? 100 : st.chance - 25; }
+                else
+                {   // click: on at the height you clicked (Shift: soft), or off; then drag paints the same way
+                    dragOn = st.v <= 0.0f || std::abs (st.v - velFrom (yf, e.mods.isShiftDown())) > 0.2f;
+                    st.v = dragOn ? velFrom (yf, e.mods.isShiftDown()) : 0.0f;
+                    dragLane = 0; dragStep = i;
+                }
+            }
             else if (st.v <= 0.0f) return;
-            else if (m == 1) st.pitch = juce::jlimit (-12, 24, st.pitch + ((rc && mode == 1) || e.mods.isShiftDown() ? -1 : 1));
-            else if (m == 2) { static const int rl[] = { 1, 2, 3, 4, 6 }; int k = 0; while (k < 5 && rl[k] != st.roll) ++k; st.roll = rl[(k + 1) % 5]; }
-            else if (m == 3) st.chance = st.chance <= 25 ? 100 : st.chance - 25;
-            repaint();
-            render();
+            else if (ln == 1) { st.pitch = juce::jlimit (-12, 24, st.pitch + (rc || e.mods.isShiftDown() ? -1 : 1)); dragLane = 1; dragStep = i; pitchY = e.y; pitchStart = st.pitch; }
+            else if (ln == 2) { static const int rl[] = { 1, 2, 3, 4, 6 }; int k = 0; while (k < 5 && rl[k] != st.roll) ++k; st.roll = rl[(k + (rc ? 4 : 1)) % 5]; }
+            else { st.chance = rc ? (st.chance >= 100 ? 25 : st.chance + 25) : (st.chance <= 25 ? 100 : st.chance - 25); }
+            repaint (gridArea());
+            if (dragLane != 0) render();
         }
+        void mouseDrag (const juce::MouseEvent& e) override
+        {
+            if (dragLane == 1 && dragStep >= 0)
+            {   // drag up and down to set the pitch
+                auto& st = grid[dragStep];
+                const int np = juce::jlimit (-12, 24, pitchStart + (pitchY - e.y) / 6);
+                if (np != st.pitch) { st.pitch = np; repaint (gridArea()); }
+                return;
+            }
+            if (dragLane != 0) return;
+            int i = 0, ln = 0; float yf = 0.0f;
+            if (! cellAt (e.getPosition(), i, ln, yf) || ln != 0 || i == dragStep) return;
+            dragStep = i;
+            grid[i].v = dragOn ? velFrom (yf, e.mods.isShiftDown()) : 0.0f;
+            repaint (gridArea());
+        }
+        void mouseUp (const juce::MouseEvent&) override
+        {
+            if (dragLane == 0 || dragLane == 1) render();   // hear the painted steps once you let go
+            dragLane = -1; dragStep = -1;
+        }
+        static float velFrom (float yFrac, bool soft) { return soft ? 0.4f : juce::jlimit (0.25f, 1.0f, 0.2f + yFrac * 0.85f); }
 
         void showStep (float frac) { const int st = frac < 0.0f ? -1 : juce::jlimit (0, steps - 1, (int) (frac * (float) steps)); if (st != nowStep) { nowStep = st; repaint (gridArea()); } }
 
@@ -535,8 +587,35 @@ namespace studio
         juce::Rectangle<int> gridArea() const
         {
             const int rows = (steps + 15) / 16;
-            return { 0, gridTop, getWidth(), juce::jlimit (34 * rows, 60 * rows, getHeight() - gridTop - 38) };
+            return { laneLabelW, gridTop, getWidth() - laneLabelW, gridH > 0 ? gridH : rows * rowH() };
         }
+        // each bar is a block of lanes: Hits (tall, louder is higher), then Pitch, Rolls and Chance
+        static constexpr int laneLabelW = 58, hitsH = 46, subH = 18, rowGap = 10;
+        static int rowH() { return hitsH + 3 * subH + rowGap; }
+        // which step and lane a point is on: lane 0 hits, 1 pitch, 2 rolls, 3 chance (-1: none)
+        bool cellAt (juce::Point<int> p, int& step, int& lane, float& yFrac) const
+        {
+            const auto gr = gridArea();
+            if (p.x < gr.getX() || p.x >= gr.getRight() || p.y < gr.getY() || p.y >= gr.getBottom()) return false;
+            const int row = (p.y - gr.getY()) / rowH(), in = (p.y - gr.getY()) % rowH();
+            const int col = juce::jlimit (0, 15, (p.x - gr.getX()) * 16 / juce::jmax (1, gr.getWidth()));
+            step = row * 16 + col;
+            if (step >= steps) return false;
+            if (in < hitsH) { lane = 0; yFrac = 1.0f - (float) in / (float) hitsH; }
+            else if (in < hitsH + 3 * subH) { lane = 1 + (in - hitsH) / subH; yFrac = 0.0f; }
+            else return false;
+            return true;
+        }
+        juce::Rectangle<float> cellRect (int i, int lane) const
+        {
+            const auto gr = gridArea();
+            const float w = (float) gr.getWidth() / 16.0f;
+            const int row = i / 16, col = i % 16;
+            const float y0 = (float) gr.getY() + (float) (row * rowH()) + (lane == 0 ? 0.0f : (float) (hitsH + (lane - 1) * subH));
+            const float h = lane == 0 ? (float) hitsH : (float) subH;
+            return { (float) gr.getX() + (float) col * w + 1.5f, y0 + 1.5f, w - 3.0f, h - 3.0f };
+        }
+        int dragLane = -1, dragStep = -1, pitchY = 0, pitchStart = 0; bool dragOn = false;
 
         // presets
         void fillPresetBox()
@@ -605,7 +684,7 @@ namespace studio
             barsBox.setSelectedId (bars, juce::dontSendNotification);
             resized();
         }
-        void setBars (int bars) { setBarsInternal (bars); if (hasFill) makeFill(); else { repaint(); render(); } }
+        void setBars (int bars) { setBarsInternal (bars); resized(); if (hasFill) makeFill(); else { repaint(); render(); } }
 
         // similar sounds, keeping the pattern
         void cycleSound (int dir)
@@ -847,7 +926,7 @@ namespace studio
         juce::var sound;
         juce::String soundName, presetName;
         PStep grid[maxSteps], backup[16];
-        int steps = 16, gridTop = 420, cat = 0, mode = 0, nowStep = -1, keySemis = 0;
+        int steps = 16, gridTop = 420, gridH = 0, cat = 0, mode = 0, nowStep = -1, keySemis = 0;
         bool hasFill = false;
         juce::uint32 fillSeed = 1, diceSeed = 1;
         juce::var saved;
@@ -867,7 +946,7 @@ namespace studio
        slices (Chopped: at the transients or on a grid). Pitch, reverse, tone,
        level, loop, and play it from your DAW's MIDI.
        ====================================================================== */
-    class ChopTool : public Tool
+    class ChopTool : public Tool, private juce::MidiKeyboardState::Listener
     {
     public:
         ChopTool (CrateBridgeProcessor& p, std::function<juce::var()> sel) : Tool (p, std::move (sel))
@@ -894,6 +973,14 @@ namespace studio
             addAndMakeVisible (dragOut);
             dragOut.setTooltip ("Drag what the sampler plays into your DAW as audio");
             initPlayControls();
+            // a keyboard to play it right here, like Crate's Sampler
+            addAndMakeVisible (keys);
+            keys.setAvailableRange (24, 96);
+            keys.setLowestVisibleKey (48);
+            keys.setKeyWidth (22.0f);
+            keys.setColour (juce::MidiKeyboardComponent::keyDownOverlayColourId, accent);
+            keys.setColour (juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, lilac.withAlpha (0.35f));
+            proc.keyState.addListener (this);
 
             const char* modes[] = { "Unchopped", "Chopped" };
             for (int i = 0; i < 2; ++i)
@@ -965,6 +1052,7 @@ namespace studio
             if (proc.samplerOwner == tagChop) toMidi (true);
         }
 
+        ~ChopTool() override { proc.keyState.removeListener (this); }
         void paint (juce::Graphics& g) override
         {
             title (g, getLocalBounds(), soundName.isEmpty() ? juce::String ("Sampler") : "Sampler - " + soundName,
@@ -989,8 +1077,26 @@ namespace studio
                 g.fillRect ((float) pads.getX() + playFrac * (float) w, (float) pads.getY(), 1.5f, (float) pads.getHeight());
             }
             if (! chopped)
-            {
-                note (g, pads.translated (0, pads.getHeight() + 6).withHeight (32), juce::String (loopSrc ? "A loop, fitted to your DAW's tempo." : "A one-shot.") + " Click the wave to hear it. Chopped cuts it into slices.");
+            {   // where notes start, and the loop, drawn on the wave: drag them
+                auto mark = [&] (float f, juce::Colour c, const juce::String& t)
+                {
+                    const float x = (float) pads.getX() + f * (float) w;
+                    g.setColour (c);
+                    g.fillRect (x - 0.75f, (float) pads.getY(), 1.5f, (float) pads.getHeight());
+                    g.fillRoundedRectangle (x - 4.0f, (float) pads.getY(), 8.0f, 8.0f, 2.0f);
+                    g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
+                    g.drawText (t, (int) x + 5, pads.getY() + 1, 50, 12, juce::Justification::left);
+                };
+                mark (proc.smpStart.load(), ink, "Start");
+                if (proc.smpPlay.load() == 2)
+                {
+                    const float a = proc.smpLoopA.load(), b = proc.smpLoopB.load();
+                    g.setColour (gold.withAlpha (0.12f));
+                    g.fillRect ((float) pads.getX() + a * (float) w, (float) pads.getY(), (b - a) * (float) w, (float) pads.getHeight());
+                    mark (a, gold, "Loop");
+                    mark (b, gold, "");
+                }
+                note (g, keys.getBounds().translated (0, keys.getHeight() + 6).withHeight (32), juce::String (loopSrc ? "A loop, fitted to your DAW's tempo." : "A one-shot.") + " Click the wave to hear it, drag the markers to set where notes start (and the loop). Play it on the keys.");
                 return;
             }
             g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
@@ -1044,11 +1150,22 @@ namespace studio
                 r.setTop (y + 34);
             }
             top = r.getY() + 4;
+            keys.setVisible (! chopped && source.getNumSamples() > 0);
+            keys.setBounds (0, top + 128, getWidth(), 64);
         }
         void mouseDown (const juce::MouseEvent& e) override
         {
             if (source.getNumSamples() == 0) return;
             const auto pads = padArea(), steps = stepArea();
+            markerDrag = -1;
+            if (pads.contains (e.getPosition()) && ! chopped)
+            {   // grab a marker if the click is near one
+                const float f = (float) (e.x - pads.getX()) / (float) juce::jmax (1, pads.getWidth()), tol = 8.0f / (float) juce::jmax (1, pads.getWidth());
+                if (std::abs (f - proc.smpStart.load()) < tol) markerDrag = 0;
+                else if (proc.smpPlay.load() == 2 && std::abs (f - proc.smpLoopA.load()) < tol) markerDrag = 1;
+                else if (proc.smpPlay.load() == 2 && std::abs (f - proc.smpLoopB.load()) < tol) markerDrag = 2;
+                if (markerDrag >= 0) return;
+            }
             if (pads.contains (e.getPosition()))
             {
                 if (! chopped) { proc.playRendered (scaled (source), soundName, false, 0.0); return; }
@@ -1070,9 +1187,34 @@ namespace studio
                 render();
             }
         }
+        void mouseDrag (const juce::MouseEvent& e) override
+        {
+            if (markerDrag < 0) return;
+            const auto pads = padArea();
+            const float f = juce::jlimit (0.0f, 1.0f, (float) (e.x - pads.getX()) / (float) juce::jmax (1, pads.getWidth()));
+            if (markerDrag == 0) proc.smpStart = juce::jmin (f, 0.95f);
+            else if (markerDrag == 1) proc.smpLoopA = juce::jmin (f, proc.smpLoopB.load() - 0.02f);
+            else proc.smpLoopB = juce::jmax (f, proc.smpLoopA.load() + 0.02f);
+            syncMarkerSliders();
+            repaint (pads);
+        }
+        void mouseUp (const juce::MouseEvent&) override { markerDrag = -1; }
     private:
-        juce::Rectangle<int> padArea() const { return { 0, top, getWidth(), 76 }; }
-        juce::Rectangle<int> stepArea() const { return { 0, top + 86, getWidth(), 36 }; }
+        juce::Rectangle<int> padArea() const { return { 0, top, getWidth(), 120 }; }
+        juce::Rectangle<int> stepArea() const { return { 0, top + 130, getWidth(), 36 }; }
+        juce::MidiKeyboardComponent keys { proc.keyState, juce::MidiKeyboardComponent::horizontalKeyboard };
+        int markerDrag = -1;   // 0 start, 1 loop start, 2 loop end
+        // a note from the on-screen keyboard: make sure the sampler is the one listening
+        void handleNoteOn (juce::MidiKeyboardState*, int, int, float) override
+        {
+            if (! juce::MessageManager::existsAndIsCurrentThread()) return;   // the DAW's notes arrive on the audio thread: nothing to do
+            if (proc.samplerOwner != tagChop && source.getNumSamples() > 0) toMidi (true);
+        }
+        void handleNoteOff (juce::MidiKeyboardState*, int, int, float) override {}
+        void syncMarkerSliders()
+        {
+            if (pcSl.size() >= 8) { pcSl[5]->setValue (proc.smpStart.load(), juce::dontSendNotification); pcSl[6]->setValue (proc.smpLoopA.load(), juce::dontSendNotification); pcSl[7]->setValue (proc.smpLoopB.load(), juce::dontSendNotification); }
+        }
         int keyOffset() const
         {
             int root = -1; bool major = false;
@@ -1114,12 +1256,11 @@ namespace studio
                 beats = beatsOf (sound);
                 if (beats <= 0.0) beats = juce::jmax (1.0, std::round (raw.getNumSamples() / sr * bpm / 60.0));
                 const int len = (int) std::round (beats * 60.0 / bpm * sr);
-                fit.setSize (2, len);
-                for (int ch = 0; ch < 2; ++ch)
-                {
-                    const auto y = mus::timeStretch (raw.getReadPointer (juce::jmin (ch, raw.getNumChannels() - 1)), raw.getNumSamples(), len, sr);
-                    fit.copyFrom (ch, 0, y.data(), juce::jmin (len, (int) y.size()));
-                }
+                fit.setSize (2, raw.getNumSamples());
+                for (int ch = 0; ch < 2; ++ch) fit.copyFrom (ch, 0, raw, juce::jmin (ch, raw.getNumChannels() - 1), 0, raw.getNumSamples());
+                // only stretch when the tempo really differs, and keep left and right locked together
+                if (std::abs (len - raw.getNumSamples()) > (int) (0.002 * raw.getNumSamples())) mus::stretchBuffer (fit, len, sr);
+                else if (fit.getNumSamples() != len) { juce::AudioBuffer<float> t; resampleTo (fit, len, t); fit = std::move (t); }
                 fitBpm = bpm;
             }
             else
@@ -1132,12 +1273,7 @@ namespace studio
             {
                 if (loopSrc)
                 {   // loops keep their length (and groove); only the pitch moves
-                    for (int ch = 0; ch < 2; ++ch)
-                    {
-                        const auto y = mus::pitchShift (fit.getReadPointer (ch), fit.getNumSamples(), semis, sr);
-                        fit.clear (ch, 0, fit.getNumSamples());
-                        fit.copyFrom (ch, 0, y.data(), juce::jmin (fit.getNumSamples(), (int) y.size()));
-                    }
+                    mus::pitchBuffer (fit, semis, sr);
                 }
                 else
                 {   // one-shots play faster or slower, like a classic sampler
@@ -1327,7 +1463,7 @@ namespace studio
             playMode.addItem ("One-shot", 1); playMode.addItem ("Gate", 2); playMode.addItem ("Loop", 3);
             playMode.setSelectedId (proc.smpPlay.load() + 1, juce::dontSendNotification);
             playMode.setTooltip ("One-shot: each note plays the whole sound. Gate: it stops when you let go. Loop: it loops between Loop start and Loop end while held");
-            playMode.onChange = [this] { proc.smpPlay = playMode.getSelectedId() - 1; };
+            playMode.onChange = [this] { proc.smpPlay = playMode.getSelectedId() - 1; repaint(); };
             addAndMakeVisible (voicesBox);
             const int vs[] = { 1, 2, 4, 6, 8, 16 };
             for (int v : vs) voicesBox.addItem (v == 1 ? juce::String ("Mono") : juce::String (v) + " voices", v);
@@ -1354,7 +1490,7 @@ namespace studio
                 if (d.hi > 1.5) s->setSkewFactorFromMidPoint (0.25);
                 s->setTooltip (d.tip);
                 auto* at = d.a;
-                s->onValueChange = [s, at] { *at = (float) s->getValue(); };
+                s->onValueChange = [this, s, at] { *at = (float) s->getValue(); repaint(); };
                 addAndMakeVisible (s);
             }
         }
@@ -1739,17 +1875,14 @@ namespace studio
             const int semis = layerSemis (L);
             if (L.fitLen == len && L.fitSemis == semis) return L.fit;
             const double sr = proc.renderRate();
+            juce::AudioBuffer<float> f (2, L.audio.getNumSamples());
+            for (int ch = 0; ch < 2; ++ch) f.copyFrom (ch, 0, L.audio, juce::jmin (ch, L.audio.getNumChannels() - 1), 0, L.audio.getNumSamples());
+            if (L.gen >= 0 || std::abs (len - f.getNumSamples()) <= (int) (0.002 * f.getNumSamples())) { juce::AudioBuffer<float> t; resampleTo (f, len, t); f = std::move (t); }
+            else mus::stretchBuffer (f, len, sr);   // stereo-locked, and skipped when the tempo already matches
+            if (semis != 0) mus::pitchBuffer (f, semis, sr);
             L.fit.setSize (2, len);
-            for (int ch = 0; ch < 2; ++ch)
-            {
-                const float* x = L.audio.getReadPointer (juce::jmin (ch, L.audio.getNumChannels() - 1));
-                const int n = L.audio.getNumSamples();
-                std::vector<float> y;
-                if (L.gen >= 0) { juce::AudioBuffer<float> t; resampleTo (L.audio, len, t); y.assign (t.getReadPointer (ch), t.getReadPointer (ch) + len); }
-                else y = mus::timeStretch (x, n, len, sr);
-                if (semis != 0) y = mus::pitchShift (y.data(), (int) y.size(), semis, sr);
-                L.fit.copyFrom (ch, 0, y.data(), juce::jmin (len, (int) y.size()));
-            }
+            L.fit.clear();
+            for (int ch = 0; ch < 2; ++ch) L.fit.copyFrom (ch, 0, f, ch, 0, juce::jmin (len, f.getNumSamples()));
             L.fitLen = len; L.fitSemis = semis;
             return L.fit;
         }
@@ -2387,7 +2520,14 @@ namespace studio
             addAndMakeVisible (swing);
 
             // the selected drum
-            for (auto* b : { &prevS, &nextS, &optsBtn, &useSelBtn, &synthBtn, &rollBtn }) addAndMakeVisible (*b);
+            for (auto* b : { &prevS, &nextS, &optsBtn, &useSelBtn, &synthBtn, &rollBtn, &growBtn }) addAndMakeVisible (*b);
+            growBtn.setTooltip ("Breed new sounds from the one on this drum, like Grow in Crate");
+            growBtn.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff2f5a2b));
+            growBtn.onClick = [this] { openGrow (selV); };
+            addChildComponent (growPanel);
+            growPanel.onClose = [this] { growPanel.setVisible (false); };
+            growPanel.onPlay = [this] (const std::vector<float>& x) { proc.playRendered (stereo (x), "Grow", false, 0.0); };
+            growPanel.onUse = [this] (const pk::Gene& g, const std::vector<float>& x) { useGrown (g, x); };
             prevS.setTooltip ("Previous one-shot from your library for this drum");
             nextS.setTooltip ("Next one-shot from your library for this drum");
             prevS.onClick = [this] { cycle (selV, -1); };
@@ -2508,11 +2648,12 @@ namespace studio
             r.removeFromTop (10);
             selLabel = r.removeFromTop (16);
             r.removeFromTop (4);
-            y = flow (r, { { &prevS, 30 }, { &nextS, 30 }, { &optsBtn, 84 }, { &useSelBtn, 120 }, { &synthBtn, 64 }, { &rollBtn, 60 } }, 28);
+            y = flow (r, { { &prevS, 30 }, { &nextS, 30 }, { &optsBtn, 84 }, { &useSelBtn, 120 }, { &synthBtn, 64 }, { &rollBtn, 60 }, { &growBtn, 64 } }, 28);
             r.setTop (y + 18);
             const int cols = juce::jlimit (3, 5, getWidth() / 120), cw = getWidth() / cols;
             for (int i = 0; i < knobs.size(); ++i) knobs[i]->setBounds ((i % cols) * cw, r.getY() + (i / cols) * 36, cw - 12, 20);
             gridTop = r.getY() + ((knobs.size() + cols - 1) / cols) * 36 + 6;
+            if (growPanel.isVisible()) placeGrow();
         }
         void mouseDown (const juce::MouseEvent& e) override
         {
@@ -2550,6 +2691,61 @@ namespace studio
         juce::Rectangle<int> gridArea() const { return { 0, gridTop, getWidth(), juce::jlimit (10 * 22, 10 * 32, getHeight() - gridTop - 56) }; }
         // rows 0-7 are the drums, 8 the Break, 9 the Perc loop
         int rowAt (int y) const { const auto gr = gridArea(); if (y < gr.getY() || y >= gr.getBottom()) return -1; return juce::jlimit (0, 9, (y - gr.getY()) * 10 / juce::jmax (1, gr.getHeight())); }
+
+        // Grow: a synth drum grows by its own knobs, a sample by a model of it
+        static juce::AudioBuffer<float> stereo (const std::vector<float>& x)
+        {
+            juce::AudioBuffer<float> b (2, (int) x.size());
+            for (int c = 0; c < 2; ++c) for (int i = 0; i < (int) x.size(); ++i) b.setSample (c, i, x[(size_t) i]);
+            return b;
+        }
+        void placeGrow()
+        {
+            // over the part of the tool that is on screen
+            auto area = getLocalBounds();
+            if (auto* vp = findParentComponentOfClass<juce::Viewport>()) if (vp->getViewedComponent() == this) area = area.getIntersection (vp->getViewArea());
+            growPanel.setBounds (area.withHeight (juce::jmin (640, area.getHeight())));
+        }
+        void openGrow (int v)
+        {
+            selV = growV = v;
+            loadVoiceControls();
+            pk::Gene g;
+            g.voice = v;
+            g.synth = params[v];
+            if (samples[v] != nullptr)
+            {
+                const auto& b = *samples[v];
+                std::vector<float> x ((size_t) b.getNumSamples());
+                for (int c = 0; c < b.getNumChannels(); ++c) for (int i = 0; i < b.getNumSamples(); ++i) x[(size_t) i] += b.getSample (c, i) / (float) b.getNumChannels();
+                g.sampled = true;
+                g.model = pk::analyseDrum (x, (float) proc.renderRate());
+            }
+            placeGrow();
+            growPanel.setVisible (true);
+            growPanel.toFront (false);
+            growPanel.start (g, pk::voiceName (v), proc.renderRate());
+        }
+        void useGrown (const pk::Gene& g, const std::vector<float>& x)
+        {
+            const auto keep = params[growV];
+            if (g.sampled)
+            {
+                const auto name = sampleNames[growV];
+                setSample (growV, stereo (x), name.endsWith (" (grown)") ? name : name + " (grown)", {});
+                params[growV] = keep;
+                params[growV].tune = 0.0f;
+            }
+            else
+            {
+                params[growV] = g.synth;
+                params[growV].level = keep.level;
+                params[growV].pan = keep.pan;
+            }
+            growPanel.setVisible (false);
+            selV = growV;
+            afterChange (growV);
+        }
 
         // the selected drum's controls
         void loadVoiceControls()
@@ -2643,11 +2839,13 @@ namespace studio
             m.addSeparator();
             m.addItem (900, "Use the sound selected in Browse", selected().isObject());
             m.addItem (901, "Back to the synth", samples[v] != nullptr);
+            m.addItem (902, "Grow new sounds from this one...");
             juce::Component::SafePointer<KitTool> sp (this);
             m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&optsBtn), [sp, v, c] (int r)
             {
                 if (sp == nullptr || r <= 0) return;
                 if (r == 900) { sp->useSelectedOn (v); return; }
+                if (r == 902) { sp->openGrow (v); return; }
                 if (r == 901) { sp->samples[v] = nullptr; sp->sampleNames.set (v, {}); sp->samplePaths.set (v, {}); sp->afterChange (v); return; }
                 const auto& s = c.getReference (r - 1);
                 sp->loadSample (v, juce::File (s.getProperty ("p", "").toString()), s.getProperty ("n", "").toString());
@@ -3182,7 +3380,9 @@ namespace studio
         int genre = 1, gridTop = 300, nameW = 110, dropRow = -1, selV = 0, cands = 0, candAt = 0;
         juce::ComboBox genreBox;
         juce::TextButton beatBtn { "New beat" }, kitBtn { "New sounds" }, bothBtn { "New both" }, libBtn { "From my sounds" }, clearBtn { "Clear" }, playBtn { "Play" }, midiBtn { "Play from MIDI" },
-                         prevS { "<" }, nextS { ">" }, optsBtn { "Options..." }, useSelBtn { "Use selected" }, synthBtn { "Synth" }, rollBtn { "Roll" };
+                         prevS { "<" }, nextS { ">" }, optsBtn { "Options..." }, useSelBtn { "Use selected" }, synthBtn { "Synth" }, rollBtn { "Roll" }, growBtn { "Grow" };
+        GrowPanel growPanel;
+        int growV = 0;
         juce::Slider swing;
         juce::OwnedArray<juce::Slider> knobs;
         juce::StringArray knobNames;

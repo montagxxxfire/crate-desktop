@@ -63,6 +63,11 @@ CI runs the app on a simulator (`ios/simulator-test.js`, `ios/smoke.js`).
 
 ## Plug-ins
 
+The page's **Preferences → My plug-ins** lists `app/plugins/catalog.json`, copied by
+`npm run import` from the `plugins/` folder beside the page. Plug-ins Crate.app builds itself
+(PocketKit, Crate Dubplate, Solstice) point from there to Preferences → Plugins, so an older
+copy in the page never replaces them.
+
 Crate.app carries four plug-ins (VST3 + AU, universal), built in CI:
 
 * **PocketKit** (`pocketkit/`): drum machine with a sound map and kick and snare designers.

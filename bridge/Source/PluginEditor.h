@@ -117,6 +117,16 @@ private:
     juce::OwnedArray<Chip> instChips, subChips, kindChips;
     Chip favBtn { "Favourites", juce::Colour (0xfff5c84b) };
     juce::ComboBox genreBox, vibeBox, keyBox, bpmBox, sortBox, keyPick, srcBox;
+    // genre and vibe as chips with counts, like Crate (the boxes above still hold the choice)
+    juce::OwnedArray<Chip> genreChips, vibeChips;
+    Chip moreBtn { "Genre & vibe" };
+    bool showMore = true;
+    juce::Rectangle<int> genreLbl, vibeLbl;
+    void rebuildFacetChips();
+    void pickFacet (juce::ComboBox& box, const juce::String& v);
+    struct FilterCtx { juce::StringArray words; juce::String genre, srcDir, vibe; int keySel = 1, bpmSel = 1, root = -1; bool major = false, hasKey = false; double hostBpm = 120.0; };
+    // skip: 0 none, 1 instrument and type, 2 genre, 3 vibe (to count what each chip would show)
+    bool passes (const juce::var& s, const FilterCtx& c, int skip) const;
     juce::StringArray srcPaths;   // the folder each srcBox item stands for (item id - 2)
     juce::TextButton prevBtn, nextBtn;
     juce::ToggleButton dawBtn { "Tools follow DAW play" };

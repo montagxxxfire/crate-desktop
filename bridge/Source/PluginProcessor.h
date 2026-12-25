@@ -131,6 +131,7 @@ public:
     std::atomic<int> smpPlay { 1 }, smpVoices { 16 };
     std::atomic<float> smpA { 0.002f }, smpD { 0.3f }, smpS { 1.0f }, smpR { 0.12f }, smpGlide { 0.0f }, smpStart { 0.0f }, smpLoopA { 0.0f }, smpLoopB { 1.0f };
     std::atomic<bool> smpLegato { true };
+    juce::MidiKeyboardState keyState;   // the on-screen keyboard in the Sampler tab; it also shows the notes your DAW sends
     void stopAll();                    // the loop, every sampler voice and the MIDI out, at once
     // the key of what you play: learned from the MIDI coming in (for DAWs like Logic that don't share their key)
     std::atomic<bool> keyFromMidi { false };
@@ -149,6 +150,9 @@ private:
     juce::HashMap<juce::String, BridgeClip::Ptr> cache;
     juce::StringArray cacheOrder;
     juce::ThreadPool loader { 1 };
+    juce::ThreadPool auditioner { 1 };   // clicks get their own thread, never stuck behind prefetching
+    std::atomic<int> auditionSeq { 0 };
+    void startClip (BridgeClip::Ptr clip);
     std::atomic<float> playFrac { 0.0f };
     juce::String lastCommandFile;
 
@@ -173,6 +177,10 @@ private:
     juce::var library;
     int libVersion = 0;
     juce::int64 lastLibMod = 0, lastCrateMod = 0;
+    std::atomic<bool> libParsing { false };
+    std::shared_ptr<std::atomic<bool>> alive = std::make_shared<std::atomic<bool>> (true);
+    void takeLibrary (const juce::var& v, juce::int64 mod);
+    juce::File libCache() const { return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("Crate Bridge").getChildFile ("library-last.json"); }
     juce::String projectKey, liveKey;
     juce::int64 liveT = 0, lastLiveMod = 0;
     void readLibrary();

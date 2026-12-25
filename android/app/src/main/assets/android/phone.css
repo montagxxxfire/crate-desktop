@@ -5,7 +5,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 
 /* Needs a computer: Ableton Link, the Bridge, VST/AU plug-ins, Mac uninstall */
 #link,#linkss,#bridge,#dawkey,#compbtn,#instslot,#linkmsg,#hcplug,
-#tabs [data-tab="pl"],#prefnav [data-ps="plug"],#prefnav [data-ps="daw"],#prefnav [data-ps="rm"],
+#tabs [data-tab="pl"],#prefnav [data-ps="plug"],#prefnav [data-ps="daw"],#prefnav [data-ps="mine"],[data-ca="f:mine"],#prefnav [data-ps="rm"],
 #fdq [data-q="Desktop"],#fdq [data-q="Splice"],#fdq [data-q="Music/Ableton"]{display:none!important}
 
 #cnav{display:none}

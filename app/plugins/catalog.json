@@ -1,0 +1,79 @@
+{
+ "updated": "2026-12-25",
+ "items": [
+  {
+   "id": "crate-bridge",
+   "name": "Crate Bridge",
+   "kind": "VST3 and Audio Unit",
+   "about": "Plays Crate through a track in your DAW, with its own browser, tools and effects.",
+   "prefs": "daw"
+  },
+  {
+   "id": "crate-key",
+   "name": "Crate Key",
+   "kind": "Max for Live device",
+   "about": "Lets Crate follow the key of your Live set.",
+   "prefs": "daw"
+  },
+  {
+   "id": "pocketkit",
+   "name": "PocketKit",
+   "kind": "VST3 and Audio Unit",
+   "about": "Drum machine: kits, beats and breaks, your own samples, a sound map, and kick and snare design.",
+   "prefs": "plug"
+  },
+  {
+   "id": "combwreck",
+   "name": "Combwreck",
+   "kind": "VST3 effect",
+   "version": "1.2.0",
+   "about": "Dual comb and filter effect for bass, with one big Wreck knob, vowel mode, wobble LFOs, steps and a sub guard. Put it on a bass channel.",
+   "note": "The Mac build has not been tried in a DAW on a real Mac yet.",
+   "manual": "combwreck/README.txt",
+   "vst3": {
+    "bundle": "Combwreck.vst3",
+    "exe": "Combwreck",
+    "id": "com.combwreck.vst3",
+    "mac": "combwreck/mac.gz",
+    "win": "combwreck/win.gz"
+   }
+  },
+  {
+   "id": "crate-bass",
+   "name": "Crate Dubplate",
+   "kind": "VST3 and Audio Unit",
+   "about": "All-in-one bass effects: 39 chains, eight macros, sixteen effects, and print-and-process-again resampling. Was called Crate Bass.",
+   "artifact": "https://claude.ai/artifact/3a7dcVEpng4cLX6nHfsTxz",
+   "prefs": "plug"
+  },
+  {
+   "id": "cinderblock",
+   "name": "Cinderblock",
+   "kind": "Runs inside Crate",
+   "about": "Dual-engine multiband distortion: 160 presets, 32 distortion types, a crusher, filter, feedback, six modulators, and four macros per preset with a wrecking ball to throw around.",
+   "artifact": "https://claude.ai/artifact/VHaCYxMbKkQhtmy9vceJ2F"
+  },
+  {
+   "id": "solstice",
+   "name": "Solstice",
+   "kind": "VST3 and Audio Unit",
+   "about": "FM growl synth with a built-in vocoder for talking basses: 293 presets, each with eight macros.",
+   "artifact": "https://claude.ai/artifact/KReXwt8X2Utwu7UrPPmcBV",
+   "prefs": "plug"
+  },
+  {
+   "id": "crate-manual",
+   "name": "Crate manual",
+   "kind": "Manual",
+   "about": "Every Crate feature, with screenshots and search.",
+   "artifact": "https://claude.ai/artifact/5FrmQrwKZqCcFXGK16aZLs"
+  },
+  {
+   "id": "crate-user-manual",
+   "name": "Crate user manual",
+   "kind": "Manual",
+   "about": "The earlier, editable document version.",
+   "artifact": "https://claude.ai/artifact/6wHct8z4MHtcx6hYV1YgCR"
+  }
+ ]
+}
