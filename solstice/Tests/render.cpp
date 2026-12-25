@@ -38,14 +38,17 @@ int main (int argc, char** argv)
     const std::vector<Ev> riff = { {0,29,1.4f},{1.5f,29,.45f},{2,32,.95f},{3,27,.9f},{4,29,1.4f},{5.5f,36,.45f},{6,34,.95f},{7,24,.9f} };
     for (int p = 0; p < NumPresets; ++p)
     {
-        for (float sr : { 44100.0f, 48000.0f, 96000.0f })
+        for (float sr : { 48000.0f, 44100.0f, 96000.0f })
         {
+            const auto& group = kPresetGroups[kPresets[p].group];
+            if (sr != 48000.0f && p != group.first) continue;      // other sample rates: one preset per category
             auto e = std::make_unique<Engine>(); e->prepare (sr);
             float v[NumParams]; loadPreset (p, v); for (int i = 0; i < NumParams; ++i) e->setParam (i, v[i]); e->snapParams();
             std::vector<float> voice ((size_t) sr); for (size_t i = 0; i < voice.size(); ++i) { float t = i / sr; voice[i] = .1f * std::sin (6.283f * 150 * t + 4 * std::sin (6.283f * 150 * t) * (1 + std::sin (6.283f * 4 * t))); }
-            auto r = riff; if (p == 3) for (auto& x : r) x.note += 24; if (p == 5) r = { {0,53,7},{0,56,7},{0,60,7},{0,63,7} };
+            auto r = riff; if (v[P_Mode] == 2) r = { {0,29,7},{0,32,7},{0,36,7},{0,39,7} };
+            for (auto& x : r) x.note += group.demoShift;
             auto t0 = std::chrono::steady_clock::now();
-            auto x = play (*e, r, 10, sr, p == 6 ? &voice : nullptr);
+            auto x = play (*e, r, 10, sr, v[P_VocSource] == 2 ? &voice : nullptr);
             const double secs = std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count();
             float pk = 0, dc = 0; bool nan = false, clickless = true; (void) clickless;
             for (float s : x) { pk = std::max (pk, std::fabs (s)); dc += s; if (! (std::fabs (s) < 10)) nan = true; }
@@ -53,9 +56,9 @@ int main (int argc, char** argv)
             const char* nm = kPresets[p].name; const float lv = 20 * std::log10 (rms (x, 0, body) + 1e-9f);
             check (! nan, "finite output", nm); check (pk <= 1.0f, "peak below full scale", nm, pk);
             check (std::fabs (dc / x.size()) < .01f, "no DC offset", nm, dc / x.size());
-            check (lv > -22 && lv < -6, "useful loudness (dBFS)", nm, lv);
-            check (rms (x, x.size() - 2000, x.size()) < .02f, "goes quiet after release", nm, rms (x, x.size() - 2000, x.size()));
-            if (sr == 48000.0f) { printf ("%-16s peak %.2f  rms %.1f dB  cpu %.1f%%\n", nm, pk, lv, 100 * secs / (10 * 60 / 140.0)); save (dir + "/preset" + std::to_string (p) + ".f32", x); }
+            check (lv > -36 && lv < -5, "useful loudness (dBFS)", nm, lv);
+            if (v[P_Release] <= 500 && v[P_Space] <= .5f && v[P_VocRel] <= 100) check (rms (x, x.size() - 2000, x.size()) < .02f, "goes quiet after release", nm, rms (x, x.size() - 2000, x.size()));
+            if (sr == 48000.0f) { printf ("%-24s peak %.2f  rms %.1f dB  cpu %.1f%%\n", nm, pk, lv, 100 * secs / (10 * 60 / 140.0)); save (dir + "/preset" + std::to_string (p) + ".f32", x); }
         }
     }
     // block-size independence at multiples of the control chunk

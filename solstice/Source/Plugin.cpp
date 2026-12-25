@@ -83,7 +83,7 @@ bool SolsticeProcessor::isBusesLayoutSupported (const BusesLayout& l) const
 
 const String SolsticeProcessor::getProgramName (int i)
 {
-    return isPositiveAndBelow (i, sol::NumPresets) ? String (sol::kPresets[i].name) : String();
+    return isPositiveAndBelow (i, sol::NumPresets) ? String (sol::kPresetGroups[sol::kPresets[i].group].name) + ": " + sol::kPresets[i].name : String();
 }
 
 void SolsticeProcessor::handleMidi (const MidiMessage& m)

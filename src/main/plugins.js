@@ -26,7 +26,7 @@ const CATALOG = [
   {
     id: 'solstice', name: 'Solstice', dir: 'solstice',
     files: { vst3: 'Solstice.vst3', au: 'Solstice.component' },
-    about: 'FM growl synth with a built-in vocoder, for talking dubstep basses. Eight presets, or sidechain a vocal into it. Works in any DAW, without Crate.',
+    about: 'FM growl synth with a built-in vocoder, for talking dubstep basses. 135 presets in 13 categories, or sidechain a vocal into it. Works in any DAW, without Crate.',
     after: 'Rescan plug-ins in your DAW (or restart it), then load Solstice as an instrument and play low notes, C1 to G2.'
   },
   {

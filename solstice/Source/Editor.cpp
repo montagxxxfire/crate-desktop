@@ -226,12 +226,19 @@ SolsticeEditor::SolsticeEditor (SolsticeProcessor& p) : AudioProcessorEditor (p)
     page.addAndMakeVisible (backdrop);
     page.addAndMakeVisible (maw);
 
-    for (int i = 0; i < sol::NumPresets; ++i) presets.addItem (sol::kPresets[i].name, i + 1);
+    // one submenu per category; item ids are preset index + 1
+    for (int g = 0; g < sol::NumPresetGroups; ++g)
+    {
+        PopupMenu sub;
+        for (int i = 0; i < sol::NumPresets; ++i)
+            if (sol::kPresets[i].group == g) sub.addItem (i + 1, sol::kPresets[i].name);
+        presets.getRootMenu()->addSubMenu (sol::kPresetGroups[g].name, sub);
+    }
     presets.setColour (ComboBox::textColourId, maroon);
     presets.setTitle ("Preset");
     presets.onChange = [this]
     {
-        const int i = presets.getSelectedItemIndex();
+        const int i = presets.getSelectedId() - 1;
         if (i >= 0 && i != proc.getCurrentProgram()) proc.applyPreset (i);
         timerCallback();
     };
@@ -299,8 +306,9 @@ void SolsticeEditor::place (int param, Rectangle<int> area, int band)
 void SolsticeEditor::timerCallback()
 {
     const int i = proc.getCurrentProgram();
-    if (presets.getSelectedItemIndex() != i) presets.setSelectedItemIndex (i, dontSendNotification);
-    hint.setText (sol::kPresets[i].hint, dontSendNotification);
+    if (presets.getSelectedId() != i + 1) presets.setSelectedId (i + 1, dontSendNotification);
+    const auto& preset = sol::kPresets[i];
+    hint.setText (String (sol::kPresetGroups[preset.group].name) + ": " + preset.hint, dontSendNotification);
 }
 
 void SolsticeEditor::paint (Graphics& g) { g.fillAll (maroon); }

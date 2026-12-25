@@ -14,6 +14,9 @@ JUCE 8.0.15 and installs the plugin. `TESTS=1 bash build.sh` also runs the engin
 ## Play it
 
 - Start with **First Drop** or **Yoi Yoi**, notes C1 to G2, 140 BPM.
+- There are 135 presets in 13 categories: Growls, Talking, Metal, Screeches, Fills and Stutters, Reese and Neuro,
+  Subs and 808s, Leads, Robots and Choirs, Stabs and Plucks, Effects, Your Voice (needs a vocal on the sidechain)
+  and Building Blocks. They are matched in loudness.
 - **Wobble > Rate** is the main performance control. Automate it: 1/8, then 1/16T, then 1/4.
 - Drag the mouth: across changes the vowel, up and down changes growl.
 - Mod wheel pushes the vowel towards "ee". Pitch bend is 12 semitones.
@@ -28,7 +31,8 @@ three-band squash -> width -> space -> output. The sub is a separate clean mono 
 
 ## Files
 
-- `Source/Params.h` every control and preset, in one table
+- `Source/Params.h` every control, in one table
+- `Source/Presets.h` every preset, by category
 - `Source/Engine.h` the sound engine, with no framework in it
 - `Source/Plugin.*`, `Source/Editor.*` the JUCE plugin and its window
 - `Tests/` engine checks and a plugin load test

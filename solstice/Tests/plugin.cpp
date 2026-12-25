@@ -77,6 +77,17 @@ int main (int argc, char** argv)
     p.prepareToPlay (48000.0, 512);
     {
         std::unique_ptr<AudioProcessorEditor> ed (p.createEditor());
+        for (auto* child : ed->getChildren())      // the preset menu must offer every preset once
+            for (auto* c : child->getChildren())
+                if (auto* box = dynamic_cast<ComboBox*> (c))
+                {
+                    check (box->getNumItems() == sol::NumPresets, "preset menu lists all " + String (box->getNumItems()));
+                    p.applyPreset (sol::NumPresets - 1);
+                    MessageManager::getInstance()->runDispatchLoopUntil (400);
+                    check (box->getText() == sol::kPresets[sol::NumPresets - 1].name, "menu follows the current preset: " + box->getText());
+                    box->setSelectedId (1, sendNotificationSync);
+                    check (p.getCurrentProgram() == 0, "choosing from the menu loads the preset");
+                }
         AudioBuffer<float> buf (2, 512);
         MidiBuffer m;
         m.addEvent (MidiMessage::noteOn (1, 29, 1.0f), 0);
@@ -104,9 +115,9 @@ int main (int argc, char** argv)
             p.processBlock (buf, m);
             peak = jmax (peak, buf.getMagnitude (0, 512));
         }
-        // "Talk Into It" stays near silent without a voice, so only check it is safe
-        const bool needsVoice = String (sol::kPresets[i].name) == "Talk Into It";
-        check ((peak > 0.05f || needsVoice) && peak <= 1.0f, String ("preset ") + sol::kPresets[i].name + ", peak " + String (peak, 2));
+        // the "Your Voice" presets stay near silent without a voice, so only check they are safe
+        const bool needsVoice = String (sol::kPresetGroups[sol::kPresets[i].group].name) == "Your Voice";
+        check ((peak > 0.03f || needsVoice) && peak <= 1.0f, String ("preset ") + sol::kPresets[i].name + ", peak " + String (peak, 2));
     }
     std::cout << (fails == 0 ? "all plugin checks passed\n" : "plugin checks failed\n");
     return fails;

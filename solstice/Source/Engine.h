@@ -1,7 +1,7 @@
 // Solstice audio engine: 4-operator FM synth -> band vocoder -> filter -> drive ->
 // three-band squash -> output, plus a clean sub. No allocation, no framework.
 #pragma once
-#include "Params.h"
+#include "Presets.h"
 
 #ifdef SOL_WASM
 extern "C" { double sin(double); double cos(double); double tan(double); double exp(double);

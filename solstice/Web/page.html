@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Solstice growl synth</title>
-<meta name="claude:search" content="A playable FM bass synth with a built-in vocoder for dubstep growls and talking basses. Play the keyboard or a riff, turn the knobs, pick a preset, drag the big toothed mouth to change vowel, or load a vocal recording to vocode. Red, pink and maroon plugin-style panel. Also called a growl bass, yoi bass or talking bass synthesizer.">
+<meta name="claude:search" content="A playable FM bass synth with a built-in vocoder for dubstep growls and talking basses. Play the keyboard or a riff, turn the knobs, pick one of 135 presets in 13 categories, drag the big toothed mouth to change vowel, or load a vocal recording to vocode. Red, pink and maroon plugin-style panel. Also called a growl bass, yoi bass or talking bass synthesizer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -16,7 +16,7 @@ h2{font-size:18px;font-weight:700;margin:0 0 6px}
 button,select{font:600 16px Rubik,system-ui,sans-serif;color:inherit;border:0;border-radius:4px;min-height:44px;cursor:pointer;background:color-mix(in srgb,currentColor 13%,transparent)}
 button:hover,select:hover{background:color-mix(in srgb,currentColor 22%,transparent)}
 :focus-visible{outline:3px solid currentColor;outline-offset:2px}
-option{color:#32070f;background:#fff3ee}
+option,optgroup{color:#32070f;background:#fff3ee}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -90,11 +90,13 @@ let vals = T.presets[0].v.slice(), preset = 0, bpm = 140, drums = true, base = 2
 
 // ---- state kept across visits and page updates
 const KEY = 'solstice-1';
-const pack = () => ({ vals, preset, bpm, drums, base });
+const OLD = ['First Drop','Yoi Yoi','Metal Throat','Screech Answer','Machine Gun','Robot Choir','Talk Into It','Plain FM Bass'];   // saves from before categories hold an index into this
+const pack = () => ({ vals, preset, name: T.presets[preset].name, bpm, drums, base });
 const unpack = s => {
-  if (!s || !Array.isArray(s.vals) || s.vals.length !== T.params.length || !s.vals.every(Number.isFinite) || !T.presets[s.preset]) return;
+  if (!s || !Array.isArray(s.vals) || s.vals.length !== T.params.length || !s.vals.every(Number.isFinite) ) return;
+  const at = T.presets.findIndex(p => p.name === (s.name || OLD[s.preset])); if (at < 0) return;
   vals = s.vals.map((v, i) => Math.min(T.params[i].max, Math.max(T.params[i].min, v)));
-  preset = s.preset; bpm = +s.bpm || 140; drums = !!s.drums; base = [12, 24, 36, 48, 60].includes(s.base) ? s.base : 24;
+  preset = at; bpm = +s.bpm || 140; drums = !!s.drums; base = [12, 24, 36, 48, 60].includes(s.base) ? s.base : 24;
 };
 let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(pack())); } catch {} }, 300); };
 
@@ -177,8 +179,8 @@ function tick() {
   const s = 60 / bpm, to = ctx.currentTime + .2;
   while (beat0 + upto * s < to) {
     const t = beat0 + upto * s, pos = upto % 8, ev = [];
-    const up = preset === 3 ? 24 : 0;
-    if (poly()) { if (pos === 0) for (const n of [53, 56, 60, 63]) ev.push({ t, on: 1, n, v: .8 }, { t: t + 7 * s, on: 0, n }); }
+    const up = T.groups[T.presets[preset].g].shift;
+    if (poly()) { if (pos === 0) for (const n of [29, 32, 36, 39]) ev.push({ t, on: 1, n: n + up, v: .8 }, { t: t + 7 * s, on: 0, n: n + up }); }
     else for (const [b, n, l] of RIFF) if (b === pos) ev.push({ t, on: 1, n: n + up, v: .9 }, { t: t + l * s, on: 0, n: n + up });
     if (ev.length) send({ ev });
     if (drums) { if (pos % 4 === 0 || pos === 5.5) hit(t, 'k'); if (pos % 4 === 2) hit(t, 's'); hit(t, 'h'); }
@@ -253,7 +255,7 @@ T.params.forEach((p, i) => {
     setP(i, p.step ? Math.min(p.max, Math.max(p.min, vals[i] + Math.sign(d))) : toVal(p, toPos(p, vals[i]) + d * .02));
   };
 });
-$('preset').innerHTML = T.presets.map((p, i) => `<option value="${i}">${p.name}</option>`).join('');
+$('preset').innerHTML = T.groups.map((g, k) => `<optgroup label="${g.name}">${T.presets.map((p, i) => p.g === k ? `<option value="${i}">${p.name}</option>` : '').join('')}</optgroup>`).join('');
 function choose(i) {
   preset = (i + T.presets.length) % T.presets.length; vals = T.presets[preset].v.slice();
   send({ clear: 1 }); send({ vals }); T.params.forEach((_, k) => paint(k)); paintTop(); save();
@@ -261,7 +263,7 @@ function choose(i) {
 }
 $('preset').onchange = e => choose(+e.target.value); $('prev').onclick = () => choose(preset - 1); $('next').onclick = () => choose(preset + 1);
 function paintTop() {
-  $('preset').value = preset; $('hint').textContent = T.presets[preset].hint;
+  $('preset').value = preset; $('hint').textContent = T.groups[T.presets[preset].g].name + ': ' + T.presets[preset].hint;
   $('tempo').value = bpm; $('bpm').textContent = bpm; $('drums').setAttribute('aria-pressed', drums);
 }
 
