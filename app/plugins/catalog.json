@@ -19,7 +19,7 @@
    "id": "pocketkit",
    "name": "PocketKit",
    "kind": "VST3 and Audio Unit",
-   "about": "Drum machine: kits, beats and breaks, your own samples, a sound map, and kick and snare design.",
+   "about": "Drum machine: genres with their own styles, a played acoustic kit, a break editor, a loop maker, your own samples on a sound map, and kick and snare design.",
    "prefs": "plug"
   },
   {
@@ -28,7 +28,7 @@
    "kind": "VST3 effect",
    "version": "1.2.0",
    "about": "Dual comb and filter effect for bass, with one big Wreck knob, vowel mode, wobble LFOs, steps and a sub guard. Put it on a bass channel.",
-   "note": "The Mac build has not been tried in a DAW on a real Mac yet.",
+   "note": "The Mac build has not been confirmed working in a DAW yet.",
    "manual": "combwreck/README.txt",
    "vst3": {
     "bundle": "Combwreck.vst3",
@@ -59,6 +59,7 @@
    "kind": "VST3 and Audio Unit",
    "about": "FM growl synth with a built-in vocoder for talking basses: 293 presets, each with eight macros.",
    "artifact": "https://claude.ai/artifact/KReXwt8X2Utwu7UrPPmcBV",
+   "manual": "solstice/guide.txt",
    "prefs": "plug"
   },
   {
