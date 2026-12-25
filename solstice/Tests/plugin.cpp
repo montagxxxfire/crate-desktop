@@ -78,6 +78,40 @@ int main (int argc, char** argv)
     {
         std::unique_ptr<AudioProcessorEditor> ed (p.createEditor());
         auto* editor = dynamic_cast<SolsticeEditor*> (ed.get());
+        const auto send = [&p] (const MidiMessage& msg) { AudioBuffer<float> b (2, 64); b.clear(); MidiBuffer mm; mm.addEvent (msg, 0); p.processBlock (b, mm); };
+        const auto wait = [] (int ms) { MessageManager::getInstance()->runDispatchLoopUntil (ms); };
+        bool named = true, mapped = true;
+        for (int i = 0; i < sol::NumPresets; ++i)
+        {
+            StringArray names;
+            for (auto& m : sol::kPresets[i].macro) { names.add (m.name); mapped = mapped && m.to[0].p >= 0; }
+            names.removeDuplicates (false);
+            named = named && names.size() == sol::NumMacros;
+        }
+        check (mapped, "every macro in every preset is mapped");
+        check (named, "no preset repeats a macro name");
+        const int oldCc = p.macros[2].cc.load();
+        p.learning = 2; send (MidiMessage::controllerEvent (1, 74, 64)); wait (120);
+        check (p.macros[2].cc.load() == 74 && std::abs (p.macroParam (2)->getValue() - 64 / 127.0f) < 0.01f, "MIDI learn: CC 74 moves macro 3");
+        send (MidiMessage::controllerEvent (1, 74, 127)); wait (120);
+        check (p.macroParam (2)->getValue() > 0.99f, "the host sees the controller's moves");
+        p.macros[2].cc = oldCc; p.resetMacros();
+        p.clearMacro (0);
+        check (p.setMacroAmount (0, sol::P_Drive, 0.5f) && p.macroTargets (0) == 1, "a control can be mapped");
+        p.macros[0].name = "Mine";
+        const float before = p.effectiveNorm (sol::P_Drive); p.setMacroValue (0, 0.4f);
+        check (std::abs (p.effectiveNorm (sol::P_Drive) - before - 0.2f) < 0.01f, "a mapped control follows its macro");
+        { MemoryBlock saved; p.getStateInformation (saved); p.applyPreset (5); p.setStateInformation (saved.getData(), (int) saved.getSize());
+          check (p.macros[0].name == "Mine" && p.macroTargets (0) == 1 && std::abs (p.macroAmount (0, sol::P_Drive) - 0.5f) < 0.001f && std::abs (p.macroParam (0)->getValue() - 0.4f) < 0.01f, "your macro mapping is saved with the session"); }
+        if (argc > 4)
+        {
+            p.applyPreset (0); p.setMacroValue (1, 0.6f); p.setMacroValue (3, 0.8f); editor->setMapping (3); wait (200);
+            File file (File::getCurrentWorkingDirectory().getChildFile (String (argv[4])));
+            file.deleteFile(); FileOutputStream out (file);
+            PNGImageFormat().writeImageToStream (ed->createComponentSnapshot (ed->getLocalBounds()), out);
+            editor->setMapping (-1);
+        }
+        p.applyPreset (0);
         auto& br = editor->browser;
         editor->showBrowser (true);
         check (br.isVisible() && (int) br.shown.size() == sol::NumPresets, "browser lists all " + String ((int) br.shown.size()) + " presets");
@@ -92,7 +126,7 @@ int main (int argc, char** argv)
         for (unsigned t = 0; t < sol::NumTags; ++t)
         {
             br.tags = 1u << t; br.refresh();
-            check (br.shown.size() > 5 && br.shown.size() < 110, String ("tag ") + sol::kTagNames[t] + ": " + String ((int) br.shown.size()));
+            check (br.shown.size() > 5 && (int) br.shown.size() < sol::NumPresets * 8 / 10, String ("tag ") + sol::kTagNames[t] + ": " + String ((int) br.shown.size()));
         }
         br.tags = 0; br.category = 2; br.refresh();
         p.applyPreset (br.shown.back()); br.step (1);

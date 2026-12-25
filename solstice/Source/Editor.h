@@ -93,6 +93,27 @@ private:
     bool updating = false;
 };
 
+class SolsticeEditor;
+
+// One macro: a big knob with its name, a Map button and its MIDI controller.
+// Double-click the name to rename it; right-click the knob for MIDI learn.
+class MacroKnob : public juce::Component
+{
+public:
+    MacroKnob (SolsticeEditor&, SolsticeProcessor&, int index);
+    void resized() override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void refresh();
+    juce::Slider knob;
+    juce::TextButton map { "Map" };
+private:
+    SolsticeEditor& editor;
+    SolsticeProcessor& proc;
+    const int index;
+    juce::Label name, midi;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> link;
+};
+
 class SolsticeEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
@@ -101,14 +122,31 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
-    static constexpr int W = 1080, H = 716;
+    static constexpr int W = 1080, H = 828;
+    void setMapping (int macro);             // -1 ends map mode
+    int  getMapping() const { return mapping; }
+    void flash (const juce::String&);        // a short message in the top bar
+    juce::OwnedArray<MacroKnob> macroKnobs;
     void showBrowser (bool);
     PresetBrowser browser;
 
 private:
     struct Control : juce::Component
     {
-        Control (SolsticeProcessor&, int param, juce::Colour ink, juce::Colour accent, juce::Colour ground);
+        // covers the control in map mode: drag to set how far the macro moves it
+        struct MapLayer : juce::Component
+        {
+            explicit MapLayer (Control& c) : owner (c) { setMouseCursor (juce::MouseCursor::UpDownResizeCursor); }
+            void paint (juce::Graphics&) override;
+            void mouseDown (const juce::MouseEvent&) override;
+            void mouseDrag (const juce::MouseEvent&) override;
+            void mouseDoubleClick (const juce::MouseEvent&) override;
+            Control& owner; float start = 0;
+        };
+        void showModulation();
+        SolsticeEditor& editor; SolsticeProcessor& proc; const int param;
+        MapLayer layer { *this };
+        Control (SolsticeEditor&, SolsticeProcessor&, int param, juce::Colour ink, juce::Colour accent, juce::Colour ground);
         void paint (juce::Graphics&) override;
         void resized() override;
         juce::String label;
@@ -127,6 +165,9 @@ private:
     };
 
     void timerCallback() override;
+    int mapping = -1, slow = 0;
+    juce::uint32 flashUntil = 0;
+    juce::TextButton dice { "Dice" }, zero { "Reset" };
     void place (int param, juce::Rectangle<int> area, int band);
 
     SolsticeProcessor& proc;

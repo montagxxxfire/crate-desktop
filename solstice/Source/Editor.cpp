@@ -8,9 +8,10 @@ namespace
 
     struct Band { Colour ground, ink, accent; int y, h; };
     const Band bands[] = { { red,    bone,   bone, 52,  292 },
-                           { pink,   maroon, red,  344, 124 },
-                           { bone,   maroon, red,  468, 124 },
-                           { maroon, pink,   gum,  592, 124 } };
+                           { pink,   maroon, red,  456, 124 },
+                           { bone,   maroon, red,  580, 124 },
+                           { maroon, pink,   gum,  704, 124 },
+                           { black,  bone,   gum,  344, 112 } };   // macros
 
     Font makeFont (float size, bool bold = false) { return Font (FontOptions (size, bold ? Font::bold : Font::plain)); }
 }
@@ -39,6 +40,19 @@ void SolsticeLook::drawRotarySlider (Graphics& g, int x, int y, int w, int h, fl
     g.strokePath (track, PathStrokeType (4.0f));
     g.setColour (accent);
     g.strokePath (value, PathStrokeType (4.0f));
+
+    // where the macros have moved it, or how far the macro being mapped would
+    const auto& moved = s.getProperties()["moved"];
+    if (! moved.isVoid())
+    {
+        const float to = a0 + (float) moved * (a1 - a0);
+        Path arc;
+        arc.addCentredArc (cx, cy, r, r, 0.0f, jmin (at, to), jmax (at, to), true);
+        g.setColour (accent.withAlpha (0.55f));
+        g.strokePath (arc, PathStrokeType (4.0f));
+        g.setColour (ink);
+        g.fillEllipse (cx + r * std::sin (to) - 4.5f, cy - r * std::cos (to) - 4.5f, 9.0f, 9.0f);
+    }
 
     const float kr = r - 6.0f;
     g.setColour (ink);
@@ -175,7 +189,8 @@ void Maw::mouseUp (const MouseEvent&)
 }
 
 // ---------------------------------------------------------------- one labelled control
-SolsticeEditor::Control::Control (SolsticeProcessor& p, int param, Colour i, Colour accent, Colour ground) : ink (i)
+SolsticeEditor::Control::Control (SolsticeEditor& e, SolsticeProcessor& p, int index, Colour i, Colour accent, Colour ground)
+    : editor (e), proc (p), param (index), ink (i)
 {
     const auto& d = sol::kParams[param];
     const String title = String (d.group) + " " + String (d.name);
@@ -204,6 +219,54 @@ SolsticeEditor::Control::Control (SolsticeProcessor& p, int param, Colour i, Col
         knobLink = std::make_unique<AudioProcessorValueTreeState::SliderAttachment> (p.state, d.id, *knob);
         knob->setDoubleClickReturnValue (true, d.def);
     }
+    addChildComponent (layer);
+}
+
+void SolsticeEditor::Control::showModulation()
+{
+    const int m = editor.getMapping();
+    layer.setVisible (m >= 0);
+    if (m >= 0) layer.repaint();
+    if (knob == nullptr) return;
+    const float base = sol::toNorm (param, (float) knob->getValue());
+    const float to = m >= 0 ? jlimit (0.0f, 1.0f, base + proc.macroAmount (m, param)) : proc.effectiveNorm (param);
+    auto& props = knob->getProperties();
+    const bool on = std::abs (to - base) > 0.004f;
+    if (on ? (props["moved"].isVoid() || std::abs ((float) props["moved"] - to) > 0.002f) : ! props["moved"].isVoid())
+    {
+        if (on) props.set ("moved", to); else props.remove ("moved");
+        knob->repaint();
+    }
+}
+
+void SolsticeEditor::Control::MapLayer::paint (Graphics& g)
+{
+    const float amount = owner.proc.macroAmount (owner.editor.getMapping(), owner.param);
+    const auto b = getLocalBounds().toFloat().reduced (2.0f);
+    g.setColour (owner.ink.withAlpha (amount != 0.0f ? 0.95f : (isMouseOver() ? 0.5f : 0.22f)));
+    g.drawRoundedRectangle (b, 5.0f, amount != 0.0f ? 2.5f : 1.2f);
+    if (amount == 0.0f) return;
+    const auto tag = getLocalBounds().removeFromBottom (20).withSizeKeepingCentre (52, 18);
+    g.fillRoundedRectangle (tag.toFloat(), 4.0f);
+    g.setColour (owner.ink.contrasting (1.0f));
+    g.setFont (makeFont (13.0f, true));
+    g.drawText ((amount > 0 ? "+" : "") + String (roundToInt (amount * 100.0f)) + "%", tag, Justification::centred);
+}
+
+void SolsticeEditor::Control::MapLayer::mouseDown (const MouseEvent&) { start = owner.proc.macroAmount (owner.editor.getMapping(), owner.param); }
+
+void SolsticeEditor::Control::MapLayer::mouseDrag (const MouseEvent& e)
+{
+    const int move = e.getDistanceFromDragStartX() - e.getDistanceFromDragStartY();
+    if (! owner.proc.setMacroAmount (owner.editor.getMapping(), owner.param, start + (float) move / 140.0f))
+        owner.editor.flash ("This macro already moves six controls. Double-click one to free it.");
+    owner.showModulation();
+}
+
+void SolsticeEditor::Control::MapLayer::mouseDoubleClick (const MouseEvent&)
+{
+    owner.proc.setMacroAmount (owner.editor.getMapping(), owner.param, 0.0f);
+    owner.showModulation();
 }
 
 void SolsticeEditor::Control::paint (Graphics& g)
@@ -215,6 +278,7 @@ void SolsticeEditor::Control::paint (Graphics& g)
 
 void SolsticeEditor::Control::resized()
 {
+    layer.setBounds (getLocalBounds());
     const auto r = getLocalBounds().withTrimmedTop (17);
     if (knob != nullptr) knob->setBounds (r);
     if (menu != nullptr) menu->setBounds (r.withSizeKeepingCentre (jmin (getWidth() - 6, 96), 26).translated (0, -8));
@@ -258,12 +322,7 @@ namespace { constexpr int catW = 226, infoW = 286, rowH = 38; }
 
 PresetBrowser::PresetBrowser (SolsticeProcessor& p) : proc (p)
 {
-    PropertiesFile::Options o;
-    o.applicationName = "Solstice";
-    o.folderName = "Crate";
-    o.filenameSuffix = ".settings";
-    o.osxLibrarySubFolder = "Application Support";
-    settings = std::make_unique<PropertiesFile> (o);
+    settings = SolsticeProcessor::openSettings();
 
     float v[sol::NumParams];
     for (int i = 0; i < sol::NumPresets; ++i) { sol::loadPreset (i, v); presetTag.push_back (sol::presetTags (v)); }
@@ -391,6 +450,7 @@ void PresetBrowser::setFavorite (int i, bool on)
 {
     const String name (sol::kPresets[i].name);
     if (on) favorites.addIfNotAlreadyThere (name); else favorites.removeString (name);
+    settings->reload();
     settings->setValue ("favorites", favorites.joinIntoString ("|"));
     settings->saveIfNeeded();
     refresh();
@@ -405,7 +465,7 @@ bool PresetBrowser::keyPressed (const KeyPress& k)
 void PresetBrowser::resized()
 {
     const int mid = getWidth() - catW - infoW, x = catW + 20, w = mid - 40;
-    categoryList.setBounds (10, 52, catW - 20, 15 * rowH);
+    categoryList.setBounds (10, 52, catW - 20, 16 * rowH);
     search.setBounds (x, 16, w, 38);
     const int bw = (w - 7 * 6) / 8;
     for (int t = 0; t < tagButtons.size(); ++t) tagButtons[t]->setBounds (x + t * (bw + 6), 64, bw, 28);
@@ -472,6 +532,13 @@ void PresetBrowser::paint (Graphics& g)
             g.drawText (sol::kTagNames[t], tx, ty, w, 25, Justification::centred);
             tx += w + 6;
         }
+    g.setColour (pink);
+    g.setFont (makeFont (15.0f, true));
+    g.drawText ("Macros", ix, 500, iw, 22, Justification::centredLeft);
+    g.setColour (bone);
+    g.setFont (makeFont (15.0f));
+    for (int m = 0; m < sol::NumMacros; ++m)
+        g.drawText (proc.macros[(size_t) m].name, ix + (m / 4) * iw / 2, 528 + (m % 4) * 25, iw / 2 - 6, 24, Justification::centredLeft);
 }
 
 int PresetBrowser::Rows::getNumRows() { return isCategories ? sol::NumPresetGroups + 2 : (int) owner.shown.size(); }
@@ -530,6 +597,87 @@ void PresetBrowser::Rows::selectedRowsChanged (int row)
 
 void PresetBrowser::Rows::returnKeyPressed (int) { if (owner.onClose) owner.onClose(); }
 
+// ---------------------------------------------------------------- macros
+MacroKnob::MacroKnob (SolsticeEditor& e, SolsticeProcessor& p, int i) : editor (e), proc (p), index (i)
+{
+    knob.setSliderStyle (Slider::RotaryHorizontalVerticalDrag);
+    knob.setTextBoxStyle (Slider::NoTextBox, true, 0, 0);
+    knob.setPopupDisplayEnabled (true, false, &editor);
+    knob.setColour (Slider::rotarySliderOutlineColourId, bone);
+    knob.setColour (Slider::rotarySliderFillColourId, gum);
+    knob.setColour (Slider::backgroundColourId, black);
+    knob.addMouseListener (this, false);
+    addAndMakeVisible (knob);
+    link = std::make_unique<AudioProcessorValueTreeState::SliderAttachment> (proc.state, "macro" + String (i + 1), knob);
+    knob.setDoubleClickReturnValue (true, 0.0);
+
+    name.setFont (makeFont (15.0f, true));
+    name.setColour (Label::textColourId, bone);
+    name.setColour (Label::textWhenEditingColourId, bone);
+    name.setJustificationType (Justification::centred);
+    name.setEditable (false, true, false);
+    name.setTooltip ("Double-click to rename");
+    name.onTextChange = [this] { proc.macros[(size_t) index].name = name.getText().substring (0, 14); refresh(); };
+    addAndMakeVisible (name);
+
+    midi.setFont (makeFont (13.0f));
+    midi.setColour (Label::textColourId, pink);
+    midi.setJustificationType (Justification::centredLeft);
+    midi.setInterceptsMouseClicks (false, false);
+    addAndMakeVisible (midi);
+
+    map.setColour (TextButton::textColourOffId, bone);
+    map.onClick = [this] { editor.setMapping (editor.getMapping() == index ? -1 : index); };
+    addAndMakeVisible (map);
+    refresh();
+}
+
+void MacroKnob::resized()
+{
+    name.setBounds (0, 4, getWidth(), 20);
+    knob.setBounds (getWidth() / 2 - 48, 25, 58, 58);
+    map.setBounds (getWidth() / 2 + 14, 30, 40, 24);
+    midi.setBounds (getWidth() / 2 + 10, 58, 52, 20);
+}
+
+void MacroKnob::refresh()
+{
+    const auto& m = proc.macros[(size_t) index];
+    if (! name.isBeingEdited()) name.setText (m.name, dontSendNotification);
+    const int cc = m.cc.load();
+    midi.setText (proc.learning.load() == index ? "Move it" : (cc >= 0 ? "CC " + String (cc) : String()), dontSendNotification);
+    const bool on = editor.getMapping() == index;
+    map.setToggleState (on, dontSendNotification);
+    map.setButtonText (on ? "Done" : "Map");
+    map.setTitle ("Map " + m.name);
+    knob.setTitle ("Macro " + String (index + 1) + ", " + m.name);
+}
+
+void MacroKnob::mouseDown (const MouseEvent& e)
+{
+    if (! e.mods.isPopupMenu()) return;
+    PopupMenu menu;
+    menu.setLookAndFeel (&getLookAndFeel());
+    const int cc = proc.macros[(size_t) index].cc.load();
+    menu.addItem (1, "Learn MIDI controller");
+    menu.addItem (2, "Forget CC " + String (cc), cc >= 0);
+    menu.addSeparator();
+    menu.addItem (3, "Map controls");
+    menu.addItem (4, "Unmap everything", proc.macroTargets (index) > 0);
+    menu.addItem (5, "Rename");
+    menu.showMenuAsync (PopupMenu::Options().withTargetComponent (knob), [safe = SafePointer<MacroKnob> (this)] (int choice)
+    {
+        if (safe == nullptr || choice == 0) return;
+        auto& self = *safe;
+        if (choice == 1) { self.proc.learning = self.index; self.editor.flash ("Move a knob or slider on your MIDI controller."); }
+        if (choice == 2) self.proc.macros[(size_t) self.index].cc = -1;
+        if (choice == 3) self.editor.setMapping (self.index);
+        if (choice == 4) self.proc.clearMacro (self.index);
+        if (choice == 5) self.name.showEditor();
+        self.refresh();
+    });
+}
+
 // ---------------------------------------------------------------- editor
 SolsticeEditor::SolsticeEditor (SolsticeProcessor& p) : AudioProcessorEditor (p), browser (p), proc (p), maw (p)
 {
@@ -586,20 +734,38 @@ SolsticeEditor::SolsticeEditor (SolsticeProcessor& p) : AudioProcessorEditor (p)
               { "Filth",  { P_DriveType, P_Drive, P_Crush, P_Squash } },
               { "Output", { P_Sub, P_SubOct, P_Width, P_Space, P_Out } } });
 
+    for (int i = 0; i < NumMacros; ++i)
+    {
+        auto* k = macroKnobs.add (new MacroKnob (*this, proc, i));
+        k->setBounds (12 + i * 122, bands[4].y + 8, 122, 96);
+        page.addAndMakeVisible (k);
+    }
+    for (auto* b : { &dice, &zero })
+    {
+        b->setColour (TextButton::textColourOffId, bone);
+        page.addAndMakeVisible (*b);
+    }
+    dice.setBounds (994, bands[4].y + 20, 70, 32);
+    zero.setBounds (994, bands[4].y + 60, 70, 32);
+    dice.setTooltip ("Throw the macros somewhere new");
+    zero.setTooltip ("Put every macro back to zero");
+    dice.onClick = [this] { proc.rollMacros(); };
+    zero.onClick = [this] { proc.resetMacros(); };
+
     page.addChildComponent (browser);          // last, so it covers the controls
     timerCallback();
-    startTimerHz (6);
+    startTimerHz (24);
     setResizable (true, true);
     getConstrainer()->setFixedAspectRatio ((double) W / (double) H);
     setResizeLimits (W * 2 / 3, H * 2 / 3, W * 2, H * 2);
-    setSize (W, H);
+    setSize (W * 9 / 10, H * 9 / 10);      // fits a laptop screen; drag the corner for more
 }
 
 SolsticeEditor::~SolsticeEditor() { setLookAndFeel (nullptr); }
 
 void SolsticeEditor::place (int param, Rectangle<int> area, int band)
 {
-    auto* c = controls.add (new Control (proc, param, bands[band].ink, bands[band].accent, bands[band].ground));
+    auto* c = controls.add (new Control (*this, proc, param, bands[band].ink, bands[band].accent, bands[band].ground));
     c->setBounds (area);
     page.addAndMakeVisible (c);
 }
@@ -617,12 +783,28 @@ void SolsticeEditor::timerCallback()
         presets.repaint();
         browser.followCurrent();
     }
-    hint.setText (preset.hint, dontSendNotification);
+    for (auto* k : macroKnobs) k->refresh();
+    if (! browser.isVisible()) for (auto* c : controls) c->showModulation();
+    if (Time::getMillisecondCounter() < flashUntil) return;
+    hint.setText (mapping >= 0 ? "Mapping " + proc.macros[(size_t) mapping].name + ": drag any control. Double-click unmaps." : String (preset.hint), dontSendNotification);
+}
+
+void SolsticeEditor::setMapping (int m)
+{
+    mapping = m;
+    flashUntil = 0;
+    timerCallback();
+}
+
+void SolsticeEditor::flash (const String& text)
+{
+    hint.setText (text, dontSendNotification);
+    flashUntil = Time::getMillisecondCounter() + 3000;
 }
 
 void SolsticeEditor::showBrowser (bool shouldShow)
 {
-    if (shouldShow) browser.open();
+    if (shouldShow) { mapping = -1; browser.open(); }
     browser.setVisible (shouldShow);
     if (shouldShow) browser.toFront (true);
     presets.setToggleState (shouldShow, dontSendNotification);
