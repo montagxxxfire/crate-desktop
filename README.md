@@ -40,6 +40,27 @@ comes from `package.json`. `sideload.keystore` signs direct installs only; it is
 this private repo so every build can update the last. Make a new, secret key before
 publishing to Google Play or making this repo public.
 
+## iPhone and iPad
+
+`ios/` is the same page and phone layout in a WKWebView (iOS 16.4 or later); it
+shares `android/app/src/main/assets/android` with the Android app.
+
+* **Add a folder…** → **Choose from Files…** opens Apple's picker (iCloud Drive, On My
+  iPhone, Dropbox, USB drives). Crate remembers each folder. Its own folder is in the
+  Files app under On My iPhone → Crate, and exports go to `Music/Crate Exports` there.
+* `Host.swift` gives the page steady paths (`/Crate`, `/Folders/<name>`), because iOS
+  moves an app's real folder with every update.
+* Hidden as well as Android's list: MIDI input, which WebKit doesn't have.
+
+Apple only runs signed apps, and this repo has no Apple account, so releases carry an
+unsigned .ipa. To install from a Mac with Xcode: open `ios/Crate.xcodeproj`, choose the
+Crate target → Signing & Capabilities → your Team (a free Apple ID works), change the
+bundle identifier if Xcode says it is taken, connect the iPhone and press Run. With a
+free Apple ID the app stops opening after 7 days until it is installed again; a paid
+Apple Developer account lasts a year and allows TestFlight.
+
+CI runs the app on a simulator (`ios/simulator-test.js`, `ios/smoke.js`).
+
 ## Plug-ins
 
 Crate.app carries two plug-ins (VST3 + AU, universal), built in CI:

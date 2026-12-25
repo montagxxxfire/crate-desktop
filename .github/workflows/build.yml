@@ -103,8 +103,15 @@ jobs:
       tag: ${{ needs.prepare.outputs.tag }}
       publish: ${{ needs.prepare.outputs.publish }}
 
+  ios:
+    needs: prepare
+    uses: ./.github/workflows/ios.yml
+    with:
+      tag: ${{ needs.prepare.outputs.tag }}
+      publish: ${{ needs.prepare.outputs.publish }}
+
   release:
-    needs: [prepare, build, android]
+    needs: [prepare, build, android, ios]
     if: needs.prepare.outputs.publish == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -128,6 +135,8 @@ jobs:
           **Windows:** run the .exe installer (SmartScreen: More info → Run anyway). **Linux:** make the AppImage executable and run it.
 
           **Android (8 or later):** open the .apk on the phone and allow installing from that app when asked. Newer versions install over the old one and keep your library.
+
+          **iPhone and iPad (iOS 16.4 or later):** the .ipa is unsigned, and Apple only lets signed apps run. Sign and install it with your own Apple ID; the README's iPhone section has the steps.
 
           **Already have Crate 0.1.6 or later on a Mac?** Crate offers each new version itself (Crate menu → Check for Updates…).
           NOTES
