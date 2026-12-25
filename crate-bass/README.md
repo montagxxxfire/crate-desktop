@@ -1,4 +1,4 @@
-# Crate Bass
+# Crate Dubplate
 
 All-in-one bass effects. Put it on a bass track, pick a chain, and play it with eight macros. When you like what you hear, print it and process the print again.
 

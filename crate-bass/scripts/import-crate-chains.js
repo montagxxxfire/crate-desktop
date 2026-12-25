@@ -1,4 +1,4 @@
-// Turns Crate's own bass resampling chains into Crate Bass patches: node import-crate-chains.js crate.html > engine/crate_chains.h
+// Turns Crate's own bass resampling chains into Crate Dubplate patches: node import-crate-chains.js crate.html > engine/crate_chains.h
 const fs=require('fs'),src=fs.readFileSync(process.argv[2],'utf8'),B=(...b)=>b.map(([t,f,g,q])=>({t,f,g:g||0,q}));
 const grab=n=>{const a=src.indexOf(` const ${n}=[\n`),z=src.indexOf(']];',a);return new Function('B','return '+src.slice(src.indexOf('[',a),z+2))(B)};
 const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),l2=Math.log2,cut=v=>eval('('+src.match(/cutHz *= *(v *=> *[^;,\n]+)/)[1]+')')(v),myCut=h=>cl(l2(h/30)/9.3),modV=h=>cl(l2(h/20)/6.644),div=(b)=>{const d=[8,4,3,2,1,.75,.5,1/3,.25,1/6,.125];let k=0;d.forEach((x,i)=>{if(Math.abs(l2(x/b))<Math.abs(l2(d[k]/b)))k=i});return(k+.5)/11};

@@ -76,7 +76,7 @@ rp::State CrateBassProcessor::snapshot() const {
 }
 void CrateBassProcessor::edit(std::function<void(rp::State&)> f) { auto s = patch; f(s); { const SpinLock::ScopedLockType l(lock); patch = s; } revision++; updateHostDisplay(ChangeDetails().withNonParameterStateChanged(true)); }
 void CrateBassProcessor::loadPatch(const String& text) {
-    rp::State s; if (!rp::parsePatch(text.toRawUTF8(), s)) { status = "That text is not a Crate Bass patch"; revision++; return; }
+    rp::State s; if (!rp::parsePatch(text.toRawUTF8(), s)) { status = "That text is not a Crate Dubplate patch"; revision++; return; }
     status = {}; applyState(s);
 }
 void CrateBassProcessor::applyState(const rp::State& s) {
@@ -121,10 +121,11 @@ bool CrateBassProcessor::writeWav(const File& f) const {
     if (gen < 0) return false; auto c = gens[(size_t) gen]; f.deleteFile(); auto os = f.createOutputStream(); if (!os) return false; WavAudioFormat w;
     std::unique_ptr<AudioFormatWriter> wr(w.createWriterFor(os.get(), c->sr, 2, 24, {}, 0)); if (!wr) return false; os.release(); return wr->writeFromAudioSampleBuffer(c->buf, 0, c->buf.getNumSamples());
 }
-File CrateBassProcessor::writeTempWav() const { auto f = File::getSpecialLocation(File::tempDirectory).getChildFile("Crate Bass").getNonexistentChildFile(File::createLegalFileName(gen < 0 ? "Crate Bass" : gens[(size_t) gen]->label + " gen " + String(gen)), ".wav"); f.getParentDirectory().createDirectory(); return writeWav(f) ? f : File(); }
+File CrateBassProcessor::writeTempWav() const { auto f = File::getSpecialLocation(File::tempDirectory).getChildFile("Crate Dubplate").getNonexistentChildFile(File::createLegalFileName(gen < 0 ? "Crate Dubplate" : gens[(size_t) gen]->label + " gen " + String(gen)), ".wav"); f.getParentDirectory().createDirectory(); return writeWav(f) ? f : File(); }
 
 void CrateBassProcessor::getStateInformation(MemoryBlock& mb) {
-    ValueTree t("Crate Bass"); t.setProperty("patch", patchText(), nullptr); t.setProperty("monitor", monitor->getValue(), nullptr); t.setProperty("sync", sync->getValue(), nullptr);
+    ValueTree t("Crate Bass"); // the plug-in's first name; kept so older projects load
+    t.setProperty("patch", patchText(), nullptr); t.setProperty("monitor", monitor->getValue(), nullptr); t.setProperty("sync", sync->getValue(), nullptr);
     StringArray m; for (auto& c : cc) m.add(String(c.load())); t.setProperty("cc", m.joinIntoString(" "), nullptr);
     if (gen >= 0) { auto c = gens[(size_t) gen]; MemoryBlock a; FlacAudioFormat f; { std::unique_ptr<AudioFormatWriter> w(f.createWriterFor(new MemoryOutputStream(a, false), c->sr, 2, 24, {}, 5)); if (w) w->writeFromAudioSampleBuffer(c->buf, 0, c->buf.getNumSamples()); }
         t.setProperty("audio", a, nullptr); t.setProperty("beats", c->beats, nullptr); t.setProperty("label", c->label, nullptr); }

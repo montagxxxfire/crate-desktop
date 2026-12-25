@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds Crate Bass and installs it for you. Mac: VST3 + AU. Linux: VST3.
+# Builds Crate Dubplate and installs it for you. Mac: VST3 + AU. Linux: VST3.
 # Needs CMake, plus Xcode's command line tools (xcode-select --install) on the Mac.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -21,18 +21,18 @@ cmake -S . -B build "${ARGS[@]}"
 cmake --build build --config Release -j "$(getconf _NPROCESSORS_ONLN)" --target "${TARGETS[@]}"
 OUT=build/CrateBass_artefacts/Release
 if [ "$(uname)" = Darwin ]; then
-  for p in "$OUT/VST3/Crate Bass.vst3" "$OUT/AU/Crate Bass.component"; do codesign --force --deep -s - "$p"; done
+  for p in "$OUT/VST3/Crate Dubplate.vst3" "$OUT/AU/Crate Dubplate.component"; do codesign --force --deep -s - "$p"; done
   [ "${INSTALL:-1}" = 1 ] || exit 0
   PLUG="${HOME:?}/Library/Audio/Plug-Ins"
   mkdir -p "$PLUG/VST3" "$PLUG/Components"
-  rm -rf "${PLUG:?}/VST3/Crate Bass.vst3" "${PLUG:?}/Components/Crate Bass.component"
-  ditto "$OUT/VST3/Crate Bass.vst3" "$PLUG/VST3/Crate Bass.vst3"
-  ditto "$OUT/AU/Crate Bass.component" "$PLUG/Components/Crate Bass.component"
+  rm -rf "${PLUG:?}/VST3/Crate Dubplate.vst3" "${PLUG:?}/Components/Crate Dubplate.component"
+  ditto "$OUT/VST3/Crate Dubplate.vst3" "$PLUG/VST3/Crate Dubplate.vst3"
+  ditto "$OUT/AU/Crate Dubplate.component" "$PLUG/Components/Crate Dubplate.component"
   killall -9 AudioComponentRegistrar 2>/dev/null || true
 else
   [ "${INSTALL:-1}" = 1 ] || exit 0
   mkdir -p "${HOME:?}/.vst3"
-  rm -rf "${HOME:?}/.vst3/Crate Bass.vst3"
-  cp -r "$OUT/VST3/Crate Bass.vst3" "$HOME/.vst3/"
+  rm -rf "${HOME:?}/.vst3/Crate Dubplate.vst3"
+  cp -r "$OUT/VST3/Crate Dubplate.vst3" "$HOME/.vst3/"
 fi
-echo "Crate Bass is installed. Rescan plug-ins in your DAW."
+echo "Crate Dubplate is installed. Rescan plug-ins in your DAW."

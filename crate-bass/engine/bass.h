@@ -1,4 +1,4 @@
-// Crate Bass engine. One header, no dependencies, no allocation.
+// Crate Dubplate engine. One header, no dependencies, no allocation.
 // Used unchanged by the VST3/AU plugin and by the browser version (WebAssembly).
 #pragma once
 #include <stdint.h>
