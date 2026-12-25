@@ -18,6 +18,12 @@ const CATALOG = [
     after: 'Rescan plug-ins in your DAW (or restart it), then load PocketKit as an instrument.'
   },
   {
+    id: 'bass', name: 'Crate Bass', dir: 'bass',
+    files: { vst3: 'Crate Bass.vst3', au: 'Crate Bass.component' },
+    about: 'All-in-one bass effects: Crate’s bass chains and macros, a separate sub section, and resampling. Works in any DAW, without Crate.',
+    after: 'Rescan plug-ins in your DAW (or restart it), then put Crate Bass on a bass track as an audio effect.'
+  },
+  {
     id: 'bridge', name: 'Crate Bridge', dir: 'bridge',
     files: { vst3: 'Crate Bridge.vst3', au: 'Crate Bridge.component' },
     about: 'Plays Crate’s sounds inside Ableton Live, in time with your session.',

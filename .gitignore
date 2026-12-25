@@ -6,3 +6,8 @@ dist-bridge/
 shot.png
 .pocketkit-build/
 dist-pocketkit/
+.bass-build/
+dist-bass/
+crate-bass/JUCE/
+crate-bass/build/
+crate-bass/web/engine.wasm

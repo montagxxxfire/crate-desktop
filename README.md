@@ -23,9 +23,10 @@ download their tools the first time they're set up).
 
 ## Plug-ins
 
-Crate.app carries two plug-ins (VST3 + AU, universal), built in CI:
+Crate.app carries three plug-ins (VST3 + AU, universal), built in CI:
 
 * **PocketKit** (`pocketkit/`): drum machine with a sound map and kick and snare designers.
+* **Crate Bass** (`crate-bass/`): all-in-one bass effects, with Crate's bass chains and macros.
 * **Crate Bridge** (`bridge/`): plays Crate's sounds in Ableton Live.
 
 Install, update or remove them in **Preferences → Plugins → Crate's plug-ins**
