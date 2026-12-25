@@ -39,6 +39,15 @@ juce::AudioProcessorValueTreeState::ParameterLayout Processor::layout()
     l.add (std::make_unique<F> (juce::ParameterID ("break_level", 1), "Break Level", R (0, 1.2f), 0.75f, pct()));
     l.add (std::make_unique<B> (juce::ParameterID ("loop_on", 1), "Perc Loop", false));
     l.add (std::make_unique<F> (juce::ParameterID ("loop_level", 1), "Perc Loop Level", R (0, 1.2f), 0.7f, pct()));
+    l.add (std::make_unique<F> (juce::ParameterID ("break_tune", 2), "Break Tune", R (-12, 12), 0.0f, unit (" st", 1)));
+    l.add (std::make_unique<F> (juce::ParameterID ("break_len", 2), "Break Slice Length", R (0.05f, 1), 1.0f, pct()));
+    l.add (std::make_unique<F> (juce::ParameterID ("break_low", 2), "Break Low Cut", R (20, 2000, 0, 0.35f), 20.0f, unit (" Hz", 0)));
+    l.add (std::make_unique<F> (juce::ParameterID ("break_high", 2), "Break High Cut", R (400, 20000, 0, 0.35f), 20000.0f, unit (" Hz", 0)));
+    l.add (std::make_unique<F> (juce::ParameterID ("break_drive", 2), "Break Drive", R (0, 1), 0.0f, pct()));
+    l.add (std::make_unique<F> (juce::ParameterID ("break_crush", 2), "Break Crush", R (0, 1), 0.0f, pct()));
+    l.add (std::make_unique<F> (juce::ParameterID ("break_punch", 2), "Break Punch", R (0, 1), 0.5f, pct()));
+    l.add (std::make_unique<F> (juce::ParameterID ("break_groove", 2), "Break Groove", R (0, 1), 1.0f, pct()));
+    l.add (std::make_unique<B> (juce::ParameterID ("separate", 2), "Separate outputs", false));
     l.add (std::make_unique<B> (juce::ParameterID ("sync", 1), "Beat plays with host", true));
     l.add (std::make_unique<F> (juce::ParameterID ("tempo", 1), "Tempo (without a host)", R (50, 200, 0.1f), 120.0f, unit (" BPM", 1)));
     return l;
@@ -57,13 +66,20 @@ Processor::Processor() : AudioProcessor (buses()), apvts (*this, nullptr, "PARAM
     rSwing = apvts.getRawParameterValue ("swing"); rDrive = apvts.getRawParameterValue ("drive"); rOut = apvts.getRawParameterValue ("output"); rRoom = apvts.getRawParameterValue ("room");
     rBreak = apvts.getRawParameterValue ("break_on"); rBreakLev = apvts.getRawParameterValue ("break_level"); rLoop = apvts.getRawParameterValue ("loop_on"); rLoopLev = apvts.getRawParameterValue ("loop_level");
     rSync = apvts.getRawParameterValue ("sync"); rTempo = apvts.getRawParameterValue ("tempo");
+    { int k = 0; for (auto* id : { "break_tune", "break_len", "break_low", "break_high", "break_drive", "break_crush", "break_punch", "break_groove" }) rBr[k++] = apvts.getRawParameterValue (id); }
+    rSeparate = apvts.getRawParameterValue ("separate");
     designs[0] = kickPresets()[0];
     designs[1] = snarePresets()[0];
     newKit (genre);
-    startTimer (1000);
+    startTimer (250);
 }
 Processor::~Processor() { stopTimer(); }
-void Processor::timerCallback() { engine.tidy(); }
+void Processor::timerCallback() { engine.tidy(); atTempo(); }
+void Processor::atTempo()
+{
+    // the loop is worked out for one tempo, so it keeps its pitch; do it again when the song's changes
+    if (heldLoop != nullptr && std::abs (bpm() - loopBpm) > 0.05) refreshLoop();
+}
 
 // ---- audio ----------------------------------------------------------------------------------------------
 void Processor::prepareToPlay (double sampleRate, int) { engine.prepare (sampleRate); }
@@ -88,6 +104,8 @@ Controls Processor::controls() const
     c.swing = rSwing->load(); c.drive = rDrive->load(); c.outDb = rOut->load(); c.room = rRoom->load();
     c.breakOn = rBreak->load() > 0.5f && ! anySolo; c.breakLevel = rBreakLev->load();
     c.loopOn = rLoop->load() > 0.5f && ! anySolo; c.loopLevel = rLoopLev->load();
+    c.brTune = rBr[0]->load(); c.brLen = rBr[1]->load(); c.brLow = rBr[2]->load(); c.brHigh = rBr[3]->load(); c.brDrive = rBr[4]->load(); c.brCrush = rBr[5]->load(); c.brPunch = rBr[6]->load(); c.brGroove = rBr[7]->load();
+    c.separate = rSeparate->load() > 0.5f;
     return c;
 }
 
@@ -188,40 +206,56 @@ void Processor::rollPad (int v)
 void Processor::newBeat()
 {
     pk::Rng rng ((juce::uint64) random.nextInt64());
-    bool b[kPads][kSteps];
-    const auto& g = pk::genreProfile (genre);
-    pk::generateBeat (g, rng, b);
+    const auto beat = makeBeat (styles()[(size_t) style], rng);
     const bool refill = hasFill;
     hasFill = false;
     auto& P = engine.pattern;
-    for (int bar = 0; bar < kMaxBars; ++bar)
-        for (int v = 0; v < kPads; ++v)
-            for (int s = 0; s < kSteps; ++s)
-            {
-                float x = b[v][s] ? ((s % 4 == 0 || v <= pk::Clap) ? 1.0f : 0.75f) : 0.0f;
-                // later bars vary a little: a ghost snare or a missing hat here and there
-                if (bar > 0 && v == pk::Snare && s % 2 == 1 && x <= 0 && rng.below (10) == 0) x = 0.4f;
-                if (bar > 0 && v == pk::ClosedHat && x > 0 && s % 4 != 0 && rng.below (12) == 0) x = 0.0f;
-                P.steps[bar][v][s] = x;
-            }
-    set ("swing", rng.in (g.swing));
-    genreBpm = std::round (rng.in (g.bpm));
+    for (int bar = 0; bar < kMaxBars; ++bar) for (int v = 0; v < kPads; ++v) for (int st = 0; st < kSteps; ++st) { P.steps[bar][v][st] = beat.v[bar][v][st]; P.rolls[bar][v][st] = beat.rep[bar][v][st]; }
+    for (int v = 0; v < kPads; ++v) P.nudge[v] = beat.nudge[v];
+    if (P.bars < beat.bars) P.bars = beat.bars;       // two-bar grooves need two bars
+    set ("swing", beat.swing);
+    genreBpm = beat.bpm;
     if (refill) makeFill (false);
     changedKit();
 }
 void Processor::newBreak()
 {
+    if (brk.builtin < 0) { breakOriginal(); chop (0.5f); changedKit(); return; }      // your own break stays; only the chop is new
+    brk.builtin = (brk.builtin + 1 + random.nextInt (3)) % 4; brk.seed = (juce::uint32) random.nextInt() | 1u;
+    refreshBreak(); breakOriginal();
     static const float amount[] = { 0.25f, 0.8f, 0.6f, 0.3f, 0.25f, 1.0f, 0.3f, 0.25f, 0.4f, 1.0f, 0.3f, 0.5f, 0.3f, 0.4f, 0.4f, 0.6f, 0.8f };
-    pk::Rng rng ((juce::uint64) random.nextInt64());
-    auto& P = engine.pattern;
-    P.breakIndex = (P.breakIndex + 1 + rng.below (3)) % 4;
-    P.breakSeed = rng.nextU32() | 1u;
-    int sl[kSteps];
-    pk::chopBreak (rng, amount[juce::jlimit (0, 16, genre)], sl);
-    for (int s = 0; s < kSteps; ++s) P.slice[s] = sl[s];
+    chop (amount[juce::jlimit (0, 16, genre)] * 0.6f);
     changedKit();
 }
-void Processor::newKit (int g) { genre = juce::jlimit (0, pk::kNumGenres - 1, g); newSounds(); newBeat(); newBreak(); }
+void Processor::newKit (int g, int newStyle)
+{
+    genre = juce::jlimit (0, pk::kNumGenres - 1, g);
+    if (newStyle >= 0 && newStyle < (int) styles().size() && styles()[(size_t) newStyle].genre == genre) style = newStyle;
+    else if (styles()[(size_t) style].genre != genre) { const auto o = stylesOf (genre); style = o[(size_t) random.nextInt ((int) o.size())]; }
+    newSounds(); newBeat(); newBreak();
+    // once you use generated samples, a new kit brings new ones
+    for (int v = 0; v < kPads; ++v) if (isGenerated (v) && ! pads[v].locked) generateSamples (v);
+    if (loop.made) newLoop();
+}
+bool Processor::generateSamples (int only)
+{
+    const auto& st = styles()[(size_t) style]; const juce::String g (pk::genreProfile (genre).name), full = g + " " + st.name; bool ok = true;
+    auto dir = Library::musicDir().getChildFile ("Generated").getChildFile (juce::File::createLegalFileName (g.replace ("&", "and"))); dir.createDirectory();
+    for (int v = 0; v < kPads; ++v)
+    {
+        if (only >= 0 ? v != only : pads[v].locked) continue;
+        const auto m = makeSample (st, v, (juce::uint64) random.nextInt64());
+        const auto f = dir.getNonexistentChildFile (juce::File::createLegalFileName (full.replace ("&", "and") + " " + m.what) + " " + juce::String (1 + random.nextInt (9999)).paddedLeft ('0', 4), ".wav", false);
+        if (! writeWav (f, m.audio, kMakeRate)) { ok = false; continue; }
+        pads[v].has[srcSample] = false; if (pads[v].source == srcSample) { pk::VoiceParams def; def.level = 0.8f; setPadParams (v, def); }      // a new sound starts with neutral knobs
+        loadPad (v, f, only >= 0);
+        static const float level[kPads] = { 0.92f, 0.8f, 0.62f, 0.42f, 0.42f, 0.66f, 0.5f, 0.48f }; set (padId (v, "level"), level[v]);
+    }
+    if (only < 0) { set ("drive", st.dirt * 0.25f); set ("room", 0.0f); }
+    library->rescan();
+    changedKit();
+    return ok;
+}
 void Processor::clearBeat() { mark(); hasFill = false; engine.pattern.clear(); changedKit(); }
 
 void Processor::setBars (int n)
@@ -239,7 +273,7 @@ void Processor::removeFill()
     if (! hasFill) return;
     hasFill = false;
     const int b = engine.pattern.bars - 1;
-    for (int v = 0; v < kPads; ++v) for (int s = 0; s < kSteps; ++s) engine.pattern.steps[b][v][s] = fillBackup[v][s];
+    for (int v = 0; v < kPads; ++v) for (int s = 0; s < kSteps; ++s) { engine.pattern.steps[b][v][s] = fillBackup[v][s]; engine.pattern.rolls[b][v][s] = fillRolls[v][s]; }
     changedKit();
 }
 // a fill on the last bar: replaces its last beat, two beats or three beats
@@ -249,7 +283,7 @@ void Processor::makeFill (bool another)
     removeFill();
     const int b = engine.pattern.bars - 1;
     auto& L = engine.pattern.steps[b];
-    for (int v = 0; v < kPads; ++v) for (int s = 0; s < kSteps; ++s) fillBackup[v][s] = L[v][s];
+    for (int v = 0; v < kPads; ++v) for (int s = 0; s < kSteps; ++s) { fillBackup[v][s] = L[v][s]; fillRolls[v][s] = engine.pattern.rolls[b][v][s]; if (s >= 16 - juce::jlimit (4, 12, fillLen)) engine.pattern.rolls[b][v][s] = 0; }
     juce::Random R ((juce::int64) fillSeed);
     const int len = juce::jlimit (4, 12, fillLen), from = 16 - len;
     for (int s = from; s < 16; ++s)
@@ -411,26 +445,189 @@ juce::String Processor::canWalk (int v) const
     const auto cur = pads[v].source == srcSample ? pads[v].path : juce::String();
     return w.paths.size() > 1 && w.paths[w.at] == cur && w.at > 0 ? juce::String (w.at) + "/" + juce::String (w.paths.size() - 1) : juce::String();
 }
+static double loopBeats (double seconds, double tempo) { const double b = seconds * tempo / 60.0; return b < 3 ? 2 : b < 6 ? 4 : b < 12 ? 8 : b < 24 ? 16 : 32; }
+
 void Processor::refreshLoop()
 {
     const juce::ScopedLock l (model);
-    heldLoop = nullptr; loop.missing = false;
-    if (loop.path.isNotEmpty())
+    heldLoop = nullptr; loop.missing = false; peaksOfLoop.clear();
+    loopBpm = bpm();
+    if (loop.made)
     {
-        heldLoop = readSound (juce::File::isAbsolutePath (loop.path) ? juce::File (loop.path) : juce::File(), 40.0);
-        loop.missing = heldLoop == nullptr;
-        if (heldLoop != nullptr)
+        const ReadSample read = [this] (const juce::String& path) -> Mono {
+            auto it = layerCache.find (path); if (it != layerCache.end()) return it->second;
+            Mono m; if (auto d = readSound (juce::File::isAbsolutePath (path) ? juce::File (path) : juce::File(), 3.0))
+            {
+                const double k = d->rate / kMakeRate; const int n = (int) (d->audio.getNumSamples() / k) - 1; m.resize ((size_t) std::max (1, n));
+                for (int i = 0; i < n; ++i) { const double p = i * k; const int j = (int) p; float q = 0; for (int c = 0; c < d->audio.getNumChannels(); ++c) { const float* x = d->audio.getReadPointer (c); q += (x[j] + (x[std::min (j + 1, d->audio.getNumSamples() - 1)] - x[j]) * (float) (p - j)) / (float) d->audio.getNumChannels(); } m[(size_t) i] = q; }
+            }
+            return layerCache[path] = m; };
+        heldLoop = new SampleData(); heldLoop->audio = renderLoopSpec (spec, loopBpm, read, &strikes); heldLoop->rate = kMakeRate; heldLoop->name = spec.name; heldLoop->beats = loop.beats = spec.bars * 4; loop.name = spec.name;
+    }
+    else if (loop.path.isNotEmpty())
+    {
+        if (loopRaw == nullptr || loopRaw->path != loop.path) { loopRaw = readSound (juce::File::isAbsolutePath (loop.path) ? juce::File (loop.path) : juce::File(), 40.0); loopCuts = loopRaw != nullptr ? findHits (loopRaw->audio, loopRaw->rate, 0.6f) : std::vector<float>(); }
+        loop.missing = loopRaw == nullptr;
+        if (loopRaw != nullptr)
         {
-            heldLoop->beats = loop.beats;
-            double e = 0; const auto& a = heldLoop->audio;
-            for (int c = 0; c < a.getNumChannels(); ++c) { const float r = a.getRMSLevel (c, 0, a.getNumSamples()); e += r * r / a.getNumChannels(); }
-            heldLoop->gain = juce::jlimit (0.15f, 8.0f, 0.11f / (float) std::sqrt (std::max (1.0e-8, e)));
+            // hit by hit at the song's tempo, so its pitch stays put
+            heldLoop = new SampleData(); heldLoop->rate = loopRaw->rate; heldLoop->name = loopRaw->name; heldLoop->path = loopRaw->path; heldLoop->beats = loop.beats;
+            const int want = (int) std::round (loop.beats * 60.0 / loopBpm * loopRaw->rate), n = loopRaw->audio.getNumSamples();
+            if (std::abs (want - n) < n / 500) heldLoop->audio.makeCopyOf (loopRaw->audio); else heldLoop->audio = stretchBySlices (loopRaw->audio, loopCuts, want);
         }
+    }
+    if (heldLoop != nullptr)
+    {
+        double e = 0; const auto& a = heldLoop->audio; const int n = a.getNumSamples();
+        for (int c = 0; c < a.getNumChannels(); ++c) { const float q = a.getRMSLevel (c, 0, n); e += q * q / a.getNumChannels(); }
+        heldLoop->gain = juce::jlimit (0.15f, 8.0f, 0.11f / (float) std::sqrt (std::max (1.0e-8, e)));
+        const float top = std::max (1.0e-5f, a.getMagnitude (0, n)); for (int i = 0; i < 256; ++i) { const int p = (int) ((juce::int64) n * i / 256), q = (int) ((juce::int64) n * (i + 1) / 256); peaksOfLoop.push_back ((juce::uint8) juce::jlimit (0, 255, (int) (255 * a.getMagnitude (p, std::max (1, q - p)) / top))); }
     }
     engine.setLoop (heldLoop);
 }
+void Processor::newLoop()
+{
+    const int bars = spec.layers.empty() ? 2 : spec.bars; const float cx = spec.complexity;
+    spec = makeLoop (style, bars, cx, (juce::uint32) random.nextInt() | 1u);
+    loop.made = true; loop.path = {}; refreshLoop(); set ("loop_on", 1); changedKit();
+}
+void Processor::loopChanged() { loop.made = true; loop.path = {}; refreshLoop(); set ("loop_on", 1); changedKit(); }
+void Processor::loadLoop (const juce::File& f)
+{
+    auto d = readSound (f, 40.0); if (d == nullptr) return;
+    const auto set_ = library->sounds(); const int i = set_->find (f.getFullPathName()); const double t = i >= 0 && set_->s[(size_t) i].bpm > 0 ? set_->s[(size_t) i].bpm : bpm();
+    loop.made = false; loop.path = f.getFullPathName(); loop.name = f.getFileNameWithoutExtension(); loop.beats = loopBeats (d->audio.getNumSamples() / d->rate, t);
+    refreshLoop(); set ("loop_on", 1); changedKit();
+}
+juce::File Processor::saveLoop()
+{
+    if (heldLoop == nullptr) return {};
+    atTempo(); auto dir = Library::musicDir().getChildFile ("Loops"); dir.createDirectory();
+    auto f = dir.getNonexistentChildFile (juce::File::createLegalFileName ((juce::String (pk::genreProfile (genre).name) + " " + loop.name).replace ("&", "and") + " loop " + juce::String (juce::roundToInt (loopBpm)) + "bpm"), ".wav", true);
+    if (! adg::writeWav (f, heldLoop->audio, heldLoop->rate, loop.beats, loopBpm)) return {};
+    library->rescan(); return f;
+}
+
+// ---- break ----------------------------------------------------------------------------------------------
+void Processor::refreshBreak()
+{
+    const juce::ScopedLock l (model);
+    heldBreak = nullptr; brk.missing = false;
+    if (brk.builtin < 0)
+    {
+        auto d = readSound (juce::File::isAbsolutePath (brk.path) ? juce::File (brk.path) : juce::File(), 45.0);
+        brk.missing = d == nullptr;
+        if (d != nullptr) heldBreak = d;
+    }
+    if (heldBreak == nullptr)
+    {
+        // the built-in breaks: one bar, played by the drum synth. (Also stands in for a recording that has gone missing.)
+        const double sr = 48000, step = 15.0 / 100.0 * sr; const int n = (int) (step * 16), i = std::max (0, brk.builtin); const float g = 0.7f;
+        heldBreak = new SampleData(); heldBreak->audio.setSize (2, n); heldBreak->audio.clear(); heldBreak->rate = sr; heldBreak->straight = true;
+        pk::DrumEngine e; e.prepare ((float) sr); pk::breakKit (brk.seed, e.params);
+        for (int k = 0; k < n * 2; ++k)
+        {
+            if (k % (int) step == 0) { int v[4]; float vl[4]; const int s = (k / (int) step) % 16, h = pk::breakHits (i, s, v, vl); for (int q = 0; q < h; ++q) e.trigger (v[q], vl[q] * (s % 4 == 0 ? 1.0f : 0.85f)); }
+            float a = 0, b = 0; e.renderDry (a, b); if (k >= n) { heldBreak->audio.setSample (0, k - n, a * g); heldBreak->audio.setSample (1, k - n, b * g); }
+        }
+        if (! brk.missing) { brk.beats = 4; brk.name = pk::breakName (i); if (brk.cuts.empty()) brk.cuts = evenCuts (16); }
+    }
+    if (brk.cuts.empty()) brk.cuts = { 0.0f };
+    std::sort (brk.cuts.begin(), brk.cuts.end()); brk.cuts[0] = 0;
+    const int n = heldBreak->audio.getNumSamples(); const double steps = breakSteps();
+    for (size_t i = 0; i < brk.cuts.size(); ++i) { Cut c; c.from = (int) (brk.cuts[i] * (float) n); c.to = i + 1 < brk.cuts.size() ? (int) (brk.cuts[i + 1] * (float) n) : n; c.to = std::max (c.to, c.from + 32); const double p = brk.cuts[i] * steps; c.shift = juce::jlimit (-0.49f, 0.49f, (float) (p - std::round (p))); heldBreak->cuts.push_back (c); }
+    engine.setBreak (heldBreak);
+}
+void Processor::breakChanged() { refreshBreak(); changedKit(); }
+void Processor::setBuiltinBreak (int i) { brk = {}; brk.builtin = i & 3; brk.seed = (juce::uint32) random.nextInt() | 1u; refreshBreak(); breakOriginal(); set ("break_on", 1); changedKit(); }
+void Processor::breakOriginal()
+{
+    auto& P = engine.pattern; const int bars = juce::jlimit (1, kMaxBars, (int) std::ceil (brk.beats / 4.0 - 0.01)); P.brkBars = bars;
+    for (auto& b : P.brk) for (auto& s : b) s.plain (kHold);
+    for (int i = 0; i < (int) brk.cuts.size(); ++i) { const int at = i == 0 ? 0 : (int) std::round (brk.cuts[(size_t) i] * breakSteps()); if (at >= bars * kSteps) break; auto& s = P.brk[at / kSteps][at % kSteps]; if (s.slice == kHold) s.plain (i); }
+}
+// rearranges what's there: swaps, repeats, rolls, reverses, pitch drops. More of each as amount goes up
+void Processor::chop (float amount)
+{
+    auto& P = engine.pattern; const int n = P.brkBars * kSteps; std::vector<int> at; for (int i = 0; i < n; ++i) if (P.brk[i / kSteps][i % kSteps].slice >= 0) at.push_back (i);
+    auto S = [&] (int i) -> Pattern::Slice& { return P.brk[i / kSteps][i % kSteps]; };
+    for (size_t k = 1; k < at.size(); ++k)
+    {
+        if (random.nextFloat() > amount * 0.55f) continue;
+        auto& s = S (at[k]); const float w = random.nextFloat();
+        if (w < 0.34f) { std::vector<int> same; for (int q : at) if (q != at[k] && q % 4 == at[k] % 4) same.push_back (S (q).slice); if (! same.empty()) s.slice = same[(size_t) random.nextInt ((int) same.size())]; }
+        else if (w < 0.55f) s.slice = S (at[k - 1]).slice.load();
+        else if (w < 0.72f) s.rep = 2 + random.nextInt (3);
+        else if (w < 0.84f) s.rev = ! s.rev;
+        else if (w < 0.93f) s.pitch = (float) (random.nextBool() ? -3 - random.nextInt (5) : 2 + random.nextInt (4));
+        else s.len = 0.35f + 0.3f * random.nextFloat();
+    }
+}
+bool Processor::addBreak (const juce::File& f)
+{
+    auto d = readSound (f, 45.0); if (d == nullptr) return false;
+    brk = {}; brk.builtin = -1; brk.path = f.getFullPathName(); brk.name = f.getFileNameWithoutExtension();
+    double t = 0; const auto lower = brk.name.toLowerCase(); for (auto& w : words (brk.name.toStdString())) { const int v = juce::String (w).getIntValue(); if (v >= 60 && v <= 200) t = v; }
+    const double secs = d->audio.getNumSamples() / d->rate;
+    if (t > 0 && std::abs (secs * t / 60.0 - loopBeats (secs, t)) > 0.35) t = 0;       // that number wasn't its tempo
+    if (t > 0) brk.beats = loopBeats (secs, t);
+    else { double best = 1e9; for (double b : { 2.0, 4.0, 8.0, 16.0, 32.0 }) { const double q = b * 60.0 / secs, far = std::abs (std::log2 (q / 110.0)); if (far < best) { best = far; brk.beats = b; } } }
+    brk.cuts = findHits (d->audio, d->rate, brk.sense);
+    if (brk.cuts.size() < 4) brk.cuts = evenCuts ((int) std::min (32.0, brk.beats * 4));
+    refreshBreak(); breakOriginal(); set ("break_on", 1); changedKit(); return true;
+}
+bool Processor::makeNewBreak()
+{
+    const auto& st = styles()[(size_t) style]; const int bars = 2; const double t = juce::jlimit (70.0, 176.0, (double) std::round ((st.bpmLo + st.bpmHi) * 0.5f));
+    const double tempo = t > 150 && st.genre != 5 ? t / 2 + 20 : t; const auto seed = (juce::uint32) random.nextInt() | 1u; auto a = makeBreak (style, tempo, bars, seed);
+    auto dir = Library::musicDir().getChildFile ("Breaks"); dir.createDirectory();
+    const auto f = dir.getNonexistentChildFile (juce::File::createLegalFileName ((juce::String (pk::genreProfile (genre).name) + " " + st.name).replace ("&", "and").replace ("/", "") + " break " + juce::String (juce::roundToInt (tempo)) + "bpm"), ".wav", true);
+    if (! adg::writeWav (f, a, kMakeRate, bars * 4, tempo)) return false;
+    library->rescan(); return addBreak (f);
+}
+void Processor::sliceBreak (int even)
+{
+    if (heldBreak == nullptr) return;
+    brk.cuts = even > 0 ? evenCuts (even) : findHits (heldBreak->audio, heldBreak->rate, brk.sense); refreshBreak(); breakOriginal(); changedKit();
+}
+static juce::AudioBuffer<float> cutOut (const SampleData& d, const Cut& c)
+{
+    const int n = juce::jlimit (32, d.audio.getNumSamples() - c.from, c.to - c.from); juce::AudioBuffer<float> b (d.audio.getNumChannels(), n);
+    for (int ch = 0; ch < b.getNumChannels(); ++ch) b.copyFrom (ch, 0, d.audio, ch, c.from, n);
+    b.applyGainRamp (0, std::min (24, n), 0, 1); const int f = std::min (n / 4, (int) (0.004 * d.rate)); b.applyGainRamp (n - f, f, 1, 0); return b;
+}
+void Processor::playSlice (int i)
+{
+    if (heldBreak == nullptr || i < 0 || i >= (int) heldBreak->cuts.size()) return;
+    SampleData::Ptr p = new SampleData(); p->audio = cutOut (*heldBreak, heldBreak->cuts[(size_t) i]); p->rate = heldBreak->rate; engine.playPreview (p);
+}
+// the break's best kick, snare, hats... each onto its pad
+int Processor::slicesToPads()
+{
+    if (heldBreak == nullptr) return 0;
+    auto dir = Library::musicDir().getChildFile ("Generated").getChildFile ("From breaks"); dir.createDirectory(); Ear ear; struct Best { int i = -1; float score = 0; } best[kPads]; const auto src = heldBreak;
+    for (int i = 0; i < (int) src->cuts.size(); ++i)
+    {
+        auto b = cutOut (*src, src->cuts[(size_t) i]); juce::AudioBuffer<float> m (1, b.getNumSamples()); m.copyFrom (0, 0, b, 0, 0, b.getNumSamples()); const auto l = ear.listen (m.getReadPointer (0), m.getNumSamples(), src->rate, -1); if (! l.ok) continue;
+        for (int v = 0; v < kPads; ++v) if (typeSuitsPad (l.type, v) && b.getMagnitude (0, b.getNumSamples()) > best[v].score) best[v] = { i, b.getMagnitude (0, b.getNumSamples()) };
+    }
+    int n = 0;
+    for (int v = 0; v < kPads; ++v) if (best[v].i >= 0 && ! pads[v].locked)
+    {
+        auto b = cutOut (*src, src->cuts[(size_t) best[v].i]); b.applyGain (0.9f / std::max (1.0e-4f, best[v].score));
+        const auto f = dir.getNonexistentChildFile (juce::File::createLegalFileName (brk.name + " " + pk::voiceName (v)), ".wav", true); if (writeWav (f, b, src->rate) && loadPad (v, f, false)) ++n;
+    }
+    library->rescan(); changedKit(); return n;
+}
+juce::File Processor::saveBreak()
+{
+    auto dir = Library::musicDir().getChildFile ("Breaks"); dir.createDirectory(); const double sr = getSampleRate() > 0 ? getSampleRate() : 44100.0; const int bars = engine.pattern.brkBars;
+    const auto f = dir.getNonexistentChildFile (juce::File::createLegalFileName (brk.name.upToFirstOccurrenceOf (" break", false, true) + " chopped break " + juce::String (juce::roundToInt (bpm())) + "bpm"), ".wav", true);
+    if (! adg::writeWav (f, renderLoop (sr, bpm(), 8), sr, bars * 4, bpm())) return {}; library->rescan(); return f;
+}
 void Processor::stepLoop (int dir)
 {
+    if (loop.made) { mark(); newLoop(); return; }
     const auto set = library->sounds();
     std::vector<std::pair<double, int>> c;
     const double b = bpm();
@@ -444,20 +641,13 @@ void Processor::stepLoop (int dir)
         if (s.bpm > 0) score += std::max (0.0, 1.0 - std::abs (s.bpm - b) / 40.0);
         c.push_back ({ -score, i });
     }
-    if (c.empty()) return;
+    if (c.empty()) { mark(); newLoop(); return; }      // no loops of your own: make one
     std::stable_sort (c.begin(), c.end());
     int at = -1;
     for (int i = 0; i < (int) c.size(); ++i) if (set->s[(size_t) c[(size_t) i].second].path == loop.path) at = i;
     at = at < 0 ? (dir > 0 ? 0 : (int) c.size() - 1) : (at + dir + (int) c.size()) % (int) c.size();
     mark();
-    const auto& s = set->s[(size_t) c[(size_t) at].second];
-    loop.path = s.path; loop.name = s.name;
-    // how many beats it holds: from the tempo in its name, else whichever whole number of bars is nearest
-    const double beats = s.seconds * (s.bpm > 0 ? s.bpm : b) / 60.0;
-    loop.beats = beats < 3 ? 2 : beats < 6 ? 4 : beats < 12 ? 8 : beats < 24 ? 16 : 32;
-    refreshLoop();
-    this->set ("loop_on", 1.0f);
-    changedKit();
+    loadLoop (juce::File (set->s[(size_t) c[(size_t) at].second].path));
 }
 void Processor::preview (const juce::String& path) { if (auto d = readSound (juce::File (path), 8.0)) engine.playPreview (d); }
 
@@ -510,7 +700,7 @@ static pk::VoiceParams textParam (const juce::String& s)
 juce::ValueTree Processor::toTree() const
 {
     juce::ValueTree t ("POCKETKIT");
-    t.setProperty ("version", 1, nullptr);
+    t.setProperty ("version", 2, nullptr); t.setProperty ("style", style, nullptr);
     t.setProperty ("genre", genre, nullptr); t.setProperty ("genreBpm", genreBpm, nullptr);
     t.setProperty ("selected", selected, nullptr);
     t.setProperty ("w", windowSize.x, nullptr); t.setProperty ("h", windowSize.y, nullptr);
@@ -532,14 +722,24 @@ juce::ValueTree Processor::toTree() const
             juce::String row; for (int s = 0; s < kSteps; ++s) row << juce::String (juce::roundToInt (P.steps[i][v][s].load() * 10000)) << (s < 15 ? "," : "");
             b.setProperty ("b" + juce::String (i) + "v" + juce::String (v), row, nullptr);
         }
-    juce::String sl; for (int s = 0; s < kSteps; ++s) sl << P.slice[s].load() << (s < 15 ? "," : "");
-    b.setProperty ("slices", sl, nullptr); b.setProperty ("break", P.breakIndex.load(), nullptr); b.setProperty ("breakSeed", (juce::int64) P.breakSeed.load(), nullptr);
+    for (int i = 0; i < kMaxBars; ++i) for (int v = 0; v < kPads; ++v)
+    {
+        juce::String row; bool any = false; for (int s = 0; s < kSteps; ++s) { const int q = P.rolls[i][v][s]; any = any || q > 1; row << q << (s < 15 ? "," : ""); }
+        if (any) b.setProperty ("r" + juce::String (i) + "v" + juce::String (v), row, nullptr);
+    }
+    { juce::String row; for (int v = 0; v < kPads; ++v) row << juce::String (P.nudge[v].load(), 2) << (v < 7 ? "," : ""); b.setProperty ("nudge", row, nullptr); }
+    juce::ValueTree bk ("BREAK");
+    bk.setProperty ("builtin", brk.builtin, nullptr); bk.setProperty ("seed", (juce::int64) brk.seed, nullptr); bk.setProperty ("path", brk.path, nullptr); bk.setProperty ("name", brk.name, nullptr); bk.setProperty ("beats", brk.beats, nullptr); bk.setProperty ("sense", brk.sense, nullptr); bk.setProperty ("bars", P.brkBars.load(), nullptr);
+    { juce::StringArray a; for (float x : brk.cuts) a.add (juce::String (x, 6)); bk.setProperty ("cuts", a.joinIntoString (","), nullptr); }
+    for (int i = 0; i < kMaxBars; ++i) { juce::StringArray a; for (auto& s : P.brk[i]) a.add (juce::String (s.slice.load()) + "," + juce::String (s.rep.load()) + "," + juce::String (s.level.load(), 3) + "," + juce::String (s.pitch.load(), 2) + "," + juce::String (s.pan.load(), 3) + "," + juce::String (s.len.load(), 3) + "," + (s.rev ? "1" : "0")); bk.setProperty ("s" + juce::String (i), a.joinIntoString (";"), nullptr); }
+    t.appendChild (bk, nullptr);
     b.setProperty ("fill", hasFill, nullptr); b.setProperty ("fillType", fillType, nullptr); b.setProperty ("fillLen", fillLen, nullptr); b.setProperty ("fillSeed", (juce::int64) fillSeed, nullptr);
     if (hasFill) for (int v = 0; v < kPads; ++v) { juce::String row; for (int s = 0; s < kSteps; ++s) row << juce::String (juce::roundToInt (fillBackup[v][s] * 10000)) << (s < 15 ? "," : ""); b.setProperty ("under" + juce::String (v), row, nullptr); }
     t.appendChild (b, nullptr);
     juce::ValueTree lp ("LOOP");
-    lp.setProperty ("path", loop.path, nullptr); lp.setProperty ("name", loop.name, nullptr); lp.setProperty ("beats", loop.beats, nullptr);
+    lp.setProperty ("path", loop.path, nullptr); lp.setProperty ("name", loop.name, nullptr); lp.setProperty ("beats", loop.beats, nullptr); lp.setProperty ("made", loop.made, nullptr);
     t.appendChild (lp, nullptr);
+    if (loop.made) t.appendChild (spec.toTree(), nullptr);
     t.appendChild (designs[0].toTree(), nullptr); t.appendChild (designs[1].toTree(), nullptr);
     return t;
 }
@@ -578,21 +778,35 @@ void Processor::fromTree (const juce::ValueTree& t, bool soundsOnly)
         {
             genre = juce::jlimit (0, pk::kNumGenres - 1, (int) t.getProperty ("genre", 1)); genreBpm = (double) t.getProperty ("genreBpm", 90.0);
             selected = juce::jlimit (0, kPads - 1, (int) t.getProperty ("selected", 0));
-            windowSize = { juce::jlimit (1080, 2600, (int) t.getProperty ("w", 1240)), juce::jlimit (700, 1800, (int) t.getProperty ("h", 820)) };
+            windowSize = { juce::jlimit (1120, 2600, (int) t.getProperty ("w", 1240)), juce::jlimit (720, 1800, (int) t.getProperty ("h", 820)) };
             auto& P = engine.pattern;
             const auto b = t.getChildWithName ("BEAT");
             P.bars = juce::jlimit (1, kMaxBars, (int) b.getProperty ("bars", 1));
             for (int i = 0; i < kMaxBars; ++i) for (int q = 0; q < kPads; ++q) row (b.getProperty ("b" + juce::String (i) + "v" + juce::String (q)).toString(), [&] (int s, int x) { P.steps[i][q][s] = juce::jlimit (0.0f, 1.0f, (float) x / 10000.0f); });
-            row (b.getProperty ("slices").toString(), [&] (int s, int x) { P.slice[s] = juce::jlimit (-1, 15, x); });
-            P.breakIndex = juce::jlimit (0, 3, (int) b.getProperty ("break")); P.breakSeed = (juce::uint32) (juce::int64) b.getProperty ("breakSeed", 1);
+            for (int i = 0; i < kMaxBars; ++i) for (int q = 0; q < kPads; ++q) { for (int k = 0; k < kSteps; ++k) P.rolls[i][q][k] = 0; row (b.getProperty ("r" + juce::String (i) + "v" + juce::String (q)).toString(), [&] (int k, int x) { P.rolls[i][q][k] = juce::jlimit (0, 8, x); }); }
+            { const auto a = juce::StringArray::fromTokens (b.getProperty ("nudge").toString(), ",", ""); for (int q = 0; q < kPads; ++q) P.nudge[q] = q < a.size() ? juce::jlimit (-40.0f, 40.0f, a[q].getFloatValue()) : 0.0f; }
+            style = juce::jlimit (0, (int) styles().size() - 1, (int) t.getProperty ("style", stylesOf (genre)[0])); if (styles()[(size_t) style].genre != genre) style = stylesOf (genre)[0];
+            const auto bk = t.getChildWithName ("BREAK"); brk = {};
+            if (bk.isValid())
+            {
+                brk.builtin = juce::jlimit (-1, 3, (int) bk.getProperty ("builtin")); brk.seed = (juce::uint32) (juce::int64) bk.getProperty ("seed", 1); brk.path = bk.getProperty ("path").toString(); brk.name = bk.getProperty ("name").toString(); brk.beats = juce::jlimit (1.0, 64.0, (double) bk.getProperty ("beats", 4.0)); brk.sense = juce::jlimit (0.0f, 1.0f, (float) bk.getProperty ("sense", 0.55f)); P.brkBars = juce::jlimit (1, kMaxBars, (int) bk.getProperty ("bars", 1));
+                for (auto& x : juce::StringArray::fromTokens (bk.getProperty ("cuts").toString(), ",", "")) if (brk.cuts.size() < 64) brk.cuts.push_back (juce::jlimit (0.0f, 0.999f, x.getFloatValue()));
+                for (int i = 0; i < kMaxBars; ++i) { const auto a = juce::StringArray::fromTokens (bk.getProperty ("s" + juce::String (i)).toString(), ";", ""); for (int k = 0; k < kSteps; ++k) { auto& s = P.brk[i][k]; s.plain (kHold); if (k >= a.size()) continue; const auto q = juce::StringArray::fromTokens (a[k], ",", ""); if (q.size() < 7) continue; s.slice = juce::jlimit (-2, 63, q[0].getIntValue()); s.rep = juce::jlimit (1, 8, q[1].getIntValue()); s.level = juce::jlimit (0.0f, 1.5f, q[2].getFloatValue()); s.pitch = juce::jlimit (-24.0f, 24.0f, q[3].getFloatValue()); s.pan = juce::jlimit (-1.0f, 1.0f, q[4].getFloatValue()); s.len = juce::jlimit (0.05f, 1.0f, q[5].getFloatValue()); s.rev = q[6].getIntValue() != 0; } }
+            }
+            else
+            {
+                // a project from the first PocketKit
+                brk.builtin = juce::jlimit (0, 3, (int) b.getProperty ("break")); brk.seed = (juce::uint32) (juce::int64) b.getProperty ("breakSeed", 1); P.brkBars = 1;
+                row (b.getProperty ("slices").toString(), [&] (int k, int x) { P.brk[0][k].plain (juce::jlimit (-1, 15, x)); });
+            }
             hasFill = (bool) b.getProperty ("fill"); fillType = juce::jlimit (0, 5, (int) b.getProperty ("fillType")); fillLen = juce::jlimit (4, 12, (int) b.getProperty ("fillLen", 8)); fillSeed = (juce::uint32) (juce::int64) b.getProperty ("fillSeed", 1);
             if (hasFill) for (int q = 0; q < kPads; ++q) row (b.getProperty ("under" + juce::String (q)).toString(), [&] (int s, int x) { fillBackup[q][s] = juce::jlimit (0.0f, 1.0f, (float) x / 10000.0f); });
             const auto lp = t.getChildWithName ("LOOP");
-            loop.path = lp.getProperty ("path").toString(); loop.name = lp.getProperty ("name").toString(); loop.beats = juce::jlimit (1.0, 64.0, (double) lp.getProperty ("beats", 4.0));
+            loop.path = lp.getProperty ("path").toString(); loop.name = lp.getProperty ("name").toString(); loop.beats = juce::jlimit (1.0, 64.0, (double) lp.getProperty ("beats", 4.0)); loop.made = (bool) lp.getProperty ("made"); if (loop.made) spec = LoopSpec::fromTree (t.getChildWithName ("LOOPSPEC")); loopRaw = nullptr;
         }
     }
     for (int v = 0; v < kPads; ++v) refreshPad (v);
-    if (! soundsOnly) refreshLoop();
+    if (! soundsOnly) { refreshLoop(); refreshBreak(); }
     changedKit();
 }
 void Processor::getStateInformation (juce::MemoryBlock& m) { juce::MemoryOutputStream o (m, false); toTree().writeToStream (o); }
@@ -630,19 +844,27 @@ bool Processor::loadKit (const juce::File& f)
 // ---- export ---------------------------------------------------------------------------------------------
 // the beat exactly as it plays, through a second copy of the engine; tails wrap round to the start.
 // onlyPad: 0-7 one hit of that pad, 8 the break alone, 9 the perc loop alone
+// bars until everything that's switched on comes round together
+int Processor::songBars (int bars, const Controls& c) const
+{
+    auto fit = [&] (int b) { b = juce::jmax (1, b); int m = bars; while (m % b != 0) m += bars; bars = std::min (m, 16); };
+    if (c.loopOn && heldLoop != nullptr) fit ((int) loop.beats / 4);
+    if (c.breakOn) fit (engine.pattern.brkBars);
+    return bars;
+}
 juce::AudioBuffer<float> Processor::renderLoop (double sr, double tempo, int only) const
 {
     auto e = std::make_unique<Engine>();
     e->pattern.copyFrom (engine.pattern);
     e->prepare (sr);
     for (int v = 0; v < kPads; ++v) e->setPad (v, held[v]);
-    e->setLoop (heldLoop);
+    e->setLoop (heldLoop); e->setBreak (heldBreak);
     auto c = controls();
     const bool oneHit = only >= 0 && only < kPads;
     int bars = engine.pattern.bars;
-    if (only >= kPads) { e->pattern.clear(); c.room = 0; if (only == 8) { c.loopOn = false; c.breakOn = true; bars = 1; } else { c.breakOn = false; c.loopOn = true; bars = juce::jmax (1, (int) loop.beats / 4); } }
+    if (only >= kPads) { e->pattern.clear(); c.room = 0; if (only == 8) { c.loopOn = false; c.breakOn = true; bars = engine.pattern.brkBars; } else { c.breakOn = false; c.loopOn = true; bars = juce::jmax (1, (int) loop.beats / 4); } }
     if (oneHit) { c.room = 0; c.audible[only] = true; c.breakOn = c.loopOn = false; }
-    else if (only < 0 && c.loopOn && heldLoop != nullptr) { const int lb = juce::jmax (1, (int) loop.beats / 4); bars = std::max (bars, lb) % std::min (bars, lb) == 0 ? std::max (bars, lb) : bars * lb; }
+    else if (only < 0) bars = songBars (bars, c);
     const int span = oneHit ? (int) (4.0 * sr) : (int) std::round (bars * 4 * 60.0 / tempo * sr), passes = oneHit ? 1 : 2;
     juce::AudioBuffer<float> all (2, span * passes);
     all.clear();
@@ -671,16 +893,17 @@ void Processor::writeMidi (const juce::File& f, bool withLoops, int breakNote, i
     const int ppqn = 960;
     const auto c = controls();
     const int K = engine.pattern.bars, lb = juce::jmax (1, (int) loop.beats / 4);
-    int bars = K;
-    if (withLoops && c.loopOn && heldLoop != nullptr) bars = std::max (K, lb) % std::min (K, lb) == 0 ? std::max (K, lb) : K * lb;
+    const int bars = withLoops ? songBars (K, c) : K, bb = engine.pattern.brkBars;
     auto note = [&] (double beat, int n, float vel, double len) {
         q.addEvent (juce::MidiMessage::noteOn (10, n, (juce::uint8) juce::jlimit (1, 127, juce::roundToInt (vel * 127))).withTimeStamp (beat * ppqn));
         q.addEvent (juce::MidiMessage::noteOff (10, n).withTimeStamp ((beat + len) * ppqn - 1));
     };
     for (int b = 0; b < bars; ++b)
     {
-        for (int v = 0; v < kPads; ++v) for (int s = 0; s < kSteps; ++s) { const float x = engine.pattern.steps[b % K][v][s]; if (x > 0) note (b * 4 + (s + ((s & 1) ? c.swing : 0.0f)) * 0.25, pk::voiceMidiNote (v), x, 0.12); }
-        if (withLoops && c.breakOn) note (b * 4, breakNote, 1, 0.25);
+        for (int v = 0; v < kPads; ++v) for (int s = 0; s < kSteps; ++s) { const float x = engine.pattern.steps[b % K][v][s]; if (x <= 0) continue;
+            const int reps = juce::jlimit (1, 8, engine.pattern.rolls[b % K][v][s].load()); const double at = b * 4 + (s + ((s & 1) ? c.swing : 0.0f)) * 0.25 + engine.pattern.nudge[v] * bpm() / 60000.0;
+            for (int q = 0; q < reps; ++q) note (std::max (0.0, at + 0.25 * q / reps), pk::voiceMidiNote (v), reps == 1 ? x : x * (0.7f + 0.3f * (float) (q + 1) / (float) reps), 0.12 / reps); }
+        if (withLoops && c.breakOn && b % bb == 0) note (b * 4, breakNote, 1, 0.25);
         if (withLoops && c.loopOn && heldLoop != nullptr && b % lb == 0) note (b * 4, loopNote, 1, 0.25);
     }
     q.sort(); q.updateMatchedPairs();
@@ -707,7 +930,7 @@ juce::File Processor::dragAudio() const
 {
     const double sr = getSampleRate() > 0 ? getSampleRate() : 44100.0;
     auto f = tempDir().getChildFile (legal ("PocketKit " + juce::String (pk::genreProfile (genre).name) + " " + juce::String (juce::roundToInt (bpm())) + " BPM") + "_" + juce::String (juce::Time::getMillisecondCounter() % 100000) + ".wav");
-    writeWav (f, renderLoop (sr, bpm()), sr);
+    const auto a = renderLoop (sr, bpm()); adg::writeWav (f, a, sr, std::round (a.getNumSamples() / sr * bpm() / 60.0), bpm());      // tagged with its tempo, so Live warps it right
     return f;
 }
 // the kit as a folder: every sound, the loops, the MIDI and (with Ableton Live installed) a Drum Rack
@@ -722,22 +945,23 @@ Processor::Exported Processor::exportKit() const
     auto smp = x.dir.getChildFile ("Samples");
     smp.createDirectory();
     std::vector<adg::Pad> ps;
-    auto add = [&] (const juce::String& file, const juce::String& name, int note, const juce::AudioBuffer<float>& b) {
+    auto add = [&] (const juce::String& file, const juce::String& name, int note, const juce::AudioBuffer<float>& b, bool isLoop = false) {
         auto f = smp.getChildFile (legal (file) + ".wav");
-        if (writeWav (f, b, sr)) ps.push_back ({ name, f, note, b.getNumSamples(), sr });
+        if (isLoop ? adg::writeWav (f, b, sr, std::round (b.getNumSamples() / sr * bpm() / 60.0), bpm()) : adg::writeWav (f, b, sr, 0, 0, true)) ps.push_back ({ name, f, note, b.getNumSamples(), sr });
     };
     const auto c = controls();
     for (int v = 0; v < kPads; ++v)
         add (juce::String (v + 1).paddedLeft ('0', 2) + " " + g + " " + pk::voiceName (v), pads[v].source == srcSample && ! pads[v].missing ? pads[v].name : juce::String (pk::voiceName (v)), pk::voiceMidiNote (v), renderLoop (sr, bpm(), v));
-    if (c.breakOn) add ("09 " + g + " Break " + pk::breakName (engine.pattern.breakIndex) + " " + tempo, juce::String ("Break ") + pk::breakName (engine.pattern.breakIndex), 48, renderLoop (sr, bpm(), 8));
-    if (c.loopOn && heldLoop != nullptr) add ("10 " + loop.name + " " + tempo, loop.name, 49, renderLoop (sr, bpm(), 9));
-    writeWav (x.dir.getChildFile (legal ("PocketKit " + g + " Loop " + tempo) + ".wav"), renderLoop (sr, bpm()), sr);
+    if (c.breakOn) add ("09 " + g + " Break " + brk.name + " " + tempo, brk.name + (brk.builtin < 0 ? "" : " break"), 48, renderLoop (sr, bpm(), 8), true);
+    if (c.loopOn && heldLoop != nullptr) add ("10 " + loop.name + " " + tempo, loop.name, 49, renderLoop (sr, bpm(), 9), true);
+    { const auto a = renderLoop (sr, bpm()); adg::writeWav (x.dir.getChildFile (legal ("PocketKit " + g + " Loop " + tempo) + ".wav"), a, sr, std::round (a.getNumSamples() / sr * bpm() / 60.0), bpm()); }
     x.midi = x.dir.getChildFile (legal ("PocketKit " + g) + ".mid");
     writeMidi (x.midi, true, 48, 49);
     x.rack = x.dir.getChildFile (legal ("PocketKit " + g) + ".adg");
     if (! adg::write (x.rack, ps, "PocketKit " + g)) x.rack = juce::File();
     return x;
 }
+juce::File Processor::dragRack() const { const auto x = exportKit(); return x.rack; }
 juce::AudioProcessorEditor* Processor::createEditor() { return new Editor (*this); }
 } // namespace pkit
 

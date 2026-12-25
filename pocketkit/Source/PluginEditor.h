@@ -1,6 +1,8 @@
 // PocketKit - the window.
 #pragma once
+#include "BreakView.h"
 #include "DesignerView.h"
+#include "LoopView.h"
 #include "MapView.h"
 #include "RowsView.h"
 #include "SoundList.h"
@@ -32,7 +34,7 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
     bool keyPressed (const juce::KeyPress&) override;
-    void showPage (int);              // 0 map, 1 kick designer, 2 snare designer
+    void showPage (int);              // 0 map, 1 kick designer, 2 snare designer, 3 break, 4 perc loop
     void pick (const juce::String& path, bool put, bool fromList = false);
     bool shouldDropFilesWhenDraggedExternally (const juce::DragAndDropTarget::SourceDetails&, juce::StringArray&, bool&) override;
 
@@ -40,7 +42,7 @@ private:
     void changeListenerCallback (juce::ChangeBroadcaster*) override;
     void timerCallback() override;
     void syncPad(); void syncAll();
-    void foldersMenu(); void kitsMenu();
+    void foldersMenu(); void kitsMenu(); void soundsMenu(); void exportMenu(); void fillStyles();
     void say (const juce::String&);
     void filterChanged();
 
@@ -49,13 +51,13 @@ private:
     juce::TooltipWindow tips { this, 700 };
     Filter filter;
     MapView map; SoundList list; RowsView rows;
-    DesignerView kick, snare;
+    DesignerView kick, snare; BreakView breaks; LoopView loops;
     int page = 0;
 
-    juce::ComboBox genreBox, barsBox, fillBox, fillLenBox;
-    juce::TextButton both { "New kit" }, beat { "New beat" }, sounds { "New sounds" }, shuffle { "From my library" }, nearB { "Nearby kit" }, kits { "Kits" }, undoB { "Undo" }, play { "Play" },
-                     fillB { "Fill" }, noFill { "No fill" }, clear { "Clear" }, exportB { "Export kit" }, folders { "Folders" }, srcSynthB { "Synth" }, srcSampleB { "Sample" }, srcDesignB { "Designer" }, roll { "Roll" };
-    DragButton dragM, dragA;
+    juce::ComboBox genreBox, styleBox, barsBox, fillBox, fillLenBox;
+    juce::TextButton both { "New kit" }, beat { "New beat" }, sounds { "Sounds" }, gen { "Generate samples" }, kits { "Kits" }, undoB { "Undo" }, play { "Play" },
+                     fillB { "Fill" }, noFill { "No fill" }, clear { "Clear" }, exportB { "Export" }, folders { "Folders" }, srcSynthB { "Synth" }, srcSampleB { "Sample" }, srcDesignB { "Designer" }, roll { "Roll" };
+    DragButton dragM, dragA, dragR;
     juce::OwnedArray<Chip> pages, types, barChips;
     juce::ToggleButton swap { "Swap as I browse" }, hover { "Play on hover" }, sync { "Beat follows host" };
     juce::TextEditor search;
@@ -63,7 +65,7 @@ private:
     using SA = juce::AudioProcessorValueTreeState::SliderAttachment; using BA = juce::AudioProcessorValueTreeState::ButtonAttachment;
     juce::OwnedArray<SA> padAtt, busAtt;
     std::unique_ptr<BA> syncAtt;
-    int attached = -1;
+    int attached = -1, stylesFor = -1;
     const void* lastSet = nullptr;
     juce::Rectangle<int> mainArea, padArea, tempoArea, statusArea, sideArea, headArea;
     juce::String message; juce::uint32 messageAt = 0;

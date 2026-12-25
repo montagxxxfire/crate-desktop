@@ -9,6 +9,7 @@ class RowsView : public juce::Component, public juce::DragAndDropTarget, public 
 {
 public:
     std::function<void()> onSelect;
+    std::function<void (int)> onOpen;      // the Break or Perc loop row was clicked: open its page
     std::function<void (const juce::String&)> say;
     int bar = 0;
     explicit RowsView (Processor& p) : proc (p) { setTitle ("Pads and steps"); }
@@ -31,7 +32,7 @@ public:
         const auto& P = proc.engine.pattern;
         for (int v = 0; v < 10; ++v)
         {
-            const bool sel = v == proc.selected, off = v == 8 ? proc.get ("break_on") < 0.5f : v == 9 ? proc.get ("loop_on") < 0.5f || proc.loop.path.isEmpty() : false;
+            const bool sel = v == proc.selected, off = v == 8 ? proc.get ("break_on") < 0.5f : v == 9 ? proc.get ("loop_on") < 0.5f || proc.loopPeaks().empty() : false;
             const auto col = v < 8 ? padColour (v) : v == 8 ? juce::Colour (0xffa9b2c9) : juce::Colour (0xffff9f43);
             auto r = rowRect (v).reduced (0, 1.5f);
             auto name = r.removeFromLeft (kName - 8);
@@ -56,9 +57,8 @@ public:
                     if (s > 0) break;
                     c = c.withRight (cell (9, 15).getRight());
                     g.setColour (look::panel); g.fillRoundedRectangle (c, 4);
-                    const int i = proc.loop.path.isNotEmpty() ? proc.library->sounds()->find (proc.loop.path) : -1;
-                    if (i >= 0) { g.setColour (col.withAlpha (off ? 0.25f : 0.75f)); drawPeaks (g, c.reduced (8, 3), proc.library->sounds()->s[(size_t) i].peaks, kPeaks); }
-                    else { g.setColour (look::muted); g.setFont (font (11.5f)); g.drawText (proc.loop.path.isNotEmpty() ? (proc.loop.missing ? "This loop's file is missing" : proc.loop.name) : juce::String ("Press the arrows to try percussion loops from your folders"), c.reduced (10, 0), juce::Justification::centredLeft, true); }
+                    if (const auto& pk_ = proc.loopPeaks(); ! pk_.empty()) { g.setColour (col.withAlpha (off ? 0.25f : 0.75f)); drawPeaks (g, c.reduced (8, 3), pk_.data(), (int) pk_.size()); }
+                    else { g.setColour (look::muted); g.setFont (font (11.5f)); g.drawText (proc.loop.path.isNotEmpty() ? (proc.loop.missing ? "This loop's file is missing" : proc.loop.name) : juce::String ("Press the arrows for a percussion loop, or click the name to build one"), c.reduced (10, 0), juce::Justification::centredLeft, true); }
                     break;
                 }
                 g.setColour (s % 4 == 0 ? look::panel2 : look::panel); g.fillRoundedRectangle (c, 4);
@@ -71,15 +71,21 @@ public:
                         const auto pc = audible (v) ? col : look::muted;
                         g.setColour (pc.withAlpha (0.25f)); g.fillRoundedRectangle (c, 4);
                         g.setColour (pc.withAlpha (0.45f + 0.55f * x)); g.fillRoundedRectangle (c.withTop (c.getBottom() - std::max (4.0f, c.getHeight() * x)), 4);
+                        if (const int q = P.rolls[bar][v][s]; q > 1) { g.setColour (look::deep); for (int k = 1; k < q; ++k) g.fillRect (c.getX() + c.getWidth() * (float) k / (float) q - 0.8f, c.getY() + 2, 1.6f, c.getHeight() - 4); }
                     }
                 }
-                else if (P.slice[s] >= 0)
+                else
                 {
-                    const bool own = P.slice[s] == s;
-                    g.setColour (col.withAlpha (off ? 0.18f : own ? 0.5f : 0.95f)); g.fillRoundedRectangle (c, 4);
-                    g.setColour (off ? look::muted : look::deep); g.setFont (font (11, true)); g.drawText (juce::String (P.slice[s] + 1), c, juce::Justification::centred, false);
+                    const auto& q = P.brk[bar % P.brkBars][s]; const int sl = q.slice;
+                    if (sl >= 0)
+                    {
+                        const bool own = sl < (int) proc.brk.cuts.size() && (int) std::round (proc.brk.cuts[(size_t) sl] * proc.breakSteps()) == (bar % P.brkBars) * kSteps + s && q.rep < 2 && ! q.rev;
+                        g.setColour (col.withAlpha (off ? 0.18f : own ? 0.5f : 0.95f)); g.fillRoundedRectangle (c, 4);
+                        g.setColour (off ? look::muted : look::deep); g.setFont (font (11, true)); g.drawText (juce::String (sl + 1) + (q.rev ? "r" : "") + (q.rep > 1 ? " x" + juce::String (q.rep.load()) : juce::String()), c, juce::Justification::centred, false);
+                    }
+                    else if (sl == kHold) { g.setColour (col.withAlpha (off ? 0.1f : 0.25f)); g.fillRect (c.withSizeKeepingCentre (c.getWidth() + 3, 3)); }
                 }
-                if (now) { const bool lit = v < 8 ? P.steps[bar][v][s] > 0 : P.slice[s] >= 0; g.setColour (look::ink.withAlpha (lit ? 0.45f : 0.12f)); g.fillRoundedRectangle (c, 4); }
+                if (now) { const bool lit = v < 8 ? P.steps[bar][v][s] > 0 : P.brk[bar % P.brkBars][s].slice >= 0; g.setColour (look::ink.withAlpha (lit ? 0.45f : 0.12f)); g.fillRoundedRectangle (c, 4); }
             }
         }
     }
@@ -89,13 +95,14 @@ public:
         const auto m = getMouseXYRelative(); const int v = rowAt (m.y); if (v < 0) return {};
         switch (buttonAt (v, m.toFloat()))
         {
-            case 0: return v < 8 ? "Previous sound" : v == 8 ? "Previous break" : "Previous loop";
-            case 1: return v < 8 ? "Next sound like this one" : v == 8 ? "A new break" : "Next loop";
+            case 0: return v < 8 ? "Previous sound" : v == 8 ? "Previous break (your own: back to how it was recorded)" : "Previous loop";
+            case 1: return v < 8 ? "Next sound like this one" : v == 8 ? "Next break, newly chopped" : "Next loop";
             case 2: return v < 8 ? "Lock: New sounds and Shuffle leave this pad alone" : "On / off";
             case 3: return "Mute"; case 4: return "Solo"; default: break;
         }
+        if (m.x < kName && v > 7) return v == 8 ? "Open the break editor. Drop a break here to use it" : "Open the loop maker. Drop a loop here to use it";
         if (m.x < kName) return v < 8 ? "Click to hear and select. Drop a sound here from the map or your computer" : juce::String();
-        return v < 8 ? "Click or drag to draw. Shift: soft hit. Right-drag up or down: velocity" : v == 8 ? "Click: on / off. Right-click or scroll: pick a slice" : juce::String();
+        return v < 8 ? "Click or drag to draw. Shift: soft hit. Alt-click: roll. Right-drag up or down: velocity" : v == 8 ? "Click: on / off. Right-click or scroll: pick a slice" : juce::String();
     }
     void mouseDown (const juce::MouseEvent& e) override
     {
@@ -106,6 +113,7 @@ public:
         if (e.x < kName)
         {
             if (v < 8) { proc.selected = v; if (proc.engine.playStep < 0 || e.mods.isAltDown()) proc.engine.hit (v, 0.95f); if (onSelect) onSelect(); repaint(); }
+            else if (onOpen) onOpen (v);
             return;
         }
         const int s = stepAt (e.x); auto& P = proc.engine.pattern;
@@ -114,15 +122,16 @@ public:
             proc.mark();
             rv = v; rs = s;
             auto& x = P.steps[bar][v][s];
-            if (e.mods.isPopupMenu()) { mode = 2; if (x <= 0) x = 0.8f; from = x; }
-            else { mode = 1; paintValue = x > 0 ? 0.0f : e.mods.isShiftDown() ? 0.45f : s % 4 == 0 || v <= pk::Clap ? 1.0f : 0.75f; x = paintValue; if (paintValue > 0 && proc.engine.playStep < 0) proc.engine.hit (v, paintValue); }
+            if (e.mods.isAltDown()) { if (x <= 0) x = 0.75f; auto& q = P.rolls[bar][v][s]; q = q < 2 ? 2 : q == 2 ? 3 : q == 3 ? 4 : q == 4 ? 6 : 0; }
+            else if (e.mods.isPopupMenu()) { mode = 2; if (x <= 0) x = 0.8f; from = x; }
+            else { mode = 1; paintValue = x > 0 ? 0.0f : e.mods.isShiftDown() ? 0.45f : s % 4 == 0 || v <= pk::Clap ? 1.0f : 0.75f; x = paintValue; P.rolls[bar][v][s] = 0; if (paintValue > 0 && proc.engine.playStep < 0) proc.engine.hit (v, paintValue); }
             if (proc.selected != v) { proc.selected = v; if (onSelect) onSelect(); }
         }
         else if (v == 8)
         {
             proc.mark();
             if (e.mods.isPopupMenu()) sliceMenu (s);
-            else { P.slice[s] = P.slice[s] >= 0 ? -1 : s; proc.set ("break_on", 1); }
+            else { auto& q = P.brk[bar % P.brkBars][s]; q.plain (q.slice >= 0 ? (int) kRest : there (s)); proc.set ("break_on", 1); proc.changedKit(); }
         }
         repaint();
     }
@@ -137,7 +146,7 @@ public:
     void mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w) override
     {
         if (rowAt (e.y) != 8 || e.x < kName || std::abs (w.deltaY) < 0.01f) return;
-        auto& s = proc.engine.pattern.slice[stepAt (e.x)]; const int c = s; s = c < 0 ? stepAt (e.x) : (c + (w.deltaY < 0 ? 1 : 15)) % 16; repaint();
+        auto& s = proc.engine.pattern.brk[bar % proc.engine.pattern.brkBars][stepAt (e.x)].slice; const int c = s, n = std::max (1, (int) proc.brk.cuts.size()); s = c < 0 ? there (stepAt (e.x)) : (c + (w.deltaY < 0 ? 1 : n - 1)) % n; repaint();
     }
 
     bool isInterestedInDragSource (const SourceDetails& d) override { return d.description.toString().startsWith ("sound:"); }
@@ -147,12 +156,12 @@ public:
     bool isInterestedInFileDrag (const juce::StringArray& f) override { for (auto& x : f) if (Library::isAudio (juce::File (x))) return true; return false; }
     void fileDragMove (const juce::StringArray&, int, int y) override { setDrop (rowAt (y)); }
     void fileDragExit (const juce::StringArray&) override { setDrop (-1); }
-    void filesDropped (const juce::StringArray& f, int, int y) override { int v = rowAt (y); for (auto& x : f) if (Library::isAudio (juce::File (x))) { put (v, x); if (++v > 7) break; } }
+    void filesDropped (const juce::StringArray& f, int, int y) override { int v = rowAt (y); for (auto& x : f) if (Library::isAudio (juce::File (x))) { put (v, x); if (v > 6) break; ++v; } }
 
     juce::StringArray label (int v) const
     {
-        if (v == 8) return { "Break", pk::breakName (proc.engine.pattern.breakIndex) };
-        if (v == 9) return { "Perc loop", proc.loop.path.isEmpty() ? juce::String ("none yet") : proc.loop.name };
+        if (v == 8) return { "Break", proc.brk.missing ? "Missing: " + proc.brk.name : proc.brk.name };
+        if (v == 9) return { "Perc loop", proc.loop.path.isEmpty() && ! proc.loop.made ? juce::String ("none yet") : proc.loop.name };
         const auto& p = proc.pads[v];
         const auto n = juce::String (pk::voiceName (v));
         if (p.source == srcSample) { const auto w = proc.canWalk (v); return { n, p.missing ? "Missing: " + p.name : p.name + (w.isNotEmpty() ? "  " + w : juce::String()) }; }
@@ -204,29 +213,32 @@ private:
         }
         else if (v == 8)
         {
-            if (b == 0) { proc.mark(); auto& i = proc.engine.pattern.breakIndex; i = (i + 3) % 4; proc.set ("break_on", 1); }
+            if (b == 0) { proc.mark(); if (proc.brk.builtin >= 0) proc.setBuiltinBreak (proc.brk.builtin + 3); else { proc.breakOriginal(); proc.changedKit(); } proc.set ("break_on", 1); }
             else if (b == 1) { proc.mark(); proc.newBreak(); proc.set ("break_on", 1); }
             else proc.set ("break_on", proc.get ("break_on") > 0.5f ? 0.0f : 1.0f);
         }
         else
         {
-            if (b == 2 && proc.loop.path.isNotEmpty()) proc.set ("loop_on", proc.get ("loop_on") > 0.5f ? 0.0f : 1.0f);
-            else { proc.stepLoop (b == 0 ? -1 : 1); if (proc.loop.path.isEmpty() && say) say ("No drum or percussion loops in your folders yet"); }
+            if (b == 2 && ! proc.loopPeaks().empty()) proc.set ("loop_on", proc.get ("loop_on") > 0.5f ? 0.0f : 1.0f);
+            else proc.stepLoop (b == 0 ? -1 : 1);
         }
         repaint();
     }
     void sliceMenu (int s)
     {
         juce::PopupMenu m; m.addSectionHeader ("Step " + juce::String (s + 1) + " plays");
-        for (int i = 0; i < 16; ++i) m.addItem (i + 2, "Slice " + juce::String (i + 1), true, proc.engine.pattern.slice[s] == i);
-        m.addSeparator(); m.addItem (1, "Nothing");
+        const int b = bar % proc.engine.pattern.brkBars, now = proc.engine.pattern.brk[b][s].slice; for (int i = 0; i < (int) proc.brk.cuts.size(); ++i) { if (i > 0 && i % 16 == 0) m.addColumnBreak(); m.addItem (i + 3, "Slice " + juce::String (i + 1), true, now == i); }
+        m.addSeparator(); m.addItem (2, "Silence", true, now == kRest); m.addItem (1, "Let the last slice carry on", true, now == kHold);
         juce::Component::SafePointer<RowsView> sp (this);
-        m.showMenuAsync (juce::PopupMenu::Options().withMousePosition(), [sp, s] (int r) { if (sp != nullptr && r > 0) { sp->proc.engine.pattern.slice[s] = r - 2; sp->proc.set ("break_on", 1); sp->repaint(); } });
+        m.showMenuAsync (juce::PopupMenu::Options().withMousePosition(), [sp, s, b] (int r) { if (sp != nullptr && r > 0) { sp->proc.engine.pattern.brk[b][s].plain (r - 3); sp->proc.set ("break_on", 1); sp->proc.changedKit(); } });
     }
-    void setDrop (int v) { if (v > 7) v = -1; if (v != drop) { drop = v; repaint(); } }
+    int there (int s) const { const int at = (bar % proc.engine.pattern.brkBars) * kSteps + s; int best = 0; for (int i = 0; i < (int) proc.brk.cuts.size(); ++i) if (std::round (proc.brk.cuts[(size_t) i] * proc.breakSteps()) <= at) best = i; return best; }      // the slice recorded at this step
+    void setDrop (int v) { if (v != drop) { drop = v; repaint(); } }
     void put (int v, const juce::String& path)
     {
         setDrop (-1);
+        if (v == 8) { proc.mark(); if (! proc.addBreak (juce::File (path)) && say) say ("Couldn't read that file"); if (onOpen) onOpen (8); return; }
+        if (v == 9) { proc.mark(); proc.loadLoop (juce::File (path)); return; }
         if (v < 0 || v > 7) return;
         proc.mark(); proc.selected = v;
         if (! proc.loadPad (v, juce::File (path)) && say) say ("Couldn't read that file");
