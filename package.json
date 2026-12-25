@@ -1,7 +1,7 @@
 {
   "name": "crate-desktop",
   "productName": "Crate",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "description": "Crate: sample browser and song sketchpad for music producers, as a standalone desktop app.",
   "main": "src/main/main.js",
   "private": true,
@@ -72,7 +72,30 @@
             "**/*"
           ]
         }
-      ]
+      ],
+      "fileAssociations": [
+        {
+          "ext": [
+            "wav",
+            "wave",
+            "aif",
+            "aiff",
+            "mp3",
+            "flac",
+            "ogg",
+            "m4a",
+            "mid",
+            "midi"
+          ],
+          "name": "Audio or MIDI file",
+          "role": "Viewer",
+          "rank": "Alternate"
+        }
+      ],
+      "extendInfo": {
+        "NSAudioCaptureUsageDescription": "Crate records what your computer is playing when you press Record computer.",
+        "NSScreenCaptureUsageDescription": "macOS counts recording your computer's sound as screen recording. Crate keeps only the sound."
+      }
     },
     "dmg": {
       "title": "Crate ${version}",
@@ -99,7 +122,17 @@
       ],
       "category": "Audio",
       "icon": "build/icon.png",
-      "artifactName": "Crate-${version}-linux-${arch}.${ext}"
+      "artifactName": "Crate-${version}-linux-${arch}.${ext}",
+      "mimeTypes": [
+        "audio/x-wav",
+        "audio/wav",
+        "audio/x-aiff",
+        "audio/mpeg",
+        "audio/flac",
+        "audio/ogg",
+        "audio/mp4",
+        "audio/midi"
+      ]
     },
     "win": {
       "target": [

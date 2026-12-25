@@ -124,7 +124,7 @@ let busy = false;
 let tokenWin = null;
 let timer = null;
 // Crate may recreate its window (window.setOptions), so look it up each time.
-function mainWin() { return BrowserWindow.getAllWindows().find(w => !w.isDestroyed() && w !== tokenWin) || null; }
+function mainWin() { return BrowserWindow.getAllWindows().find(w => !w.isDestroyed() && w !== tokenWin && w.__crateApplied) || null; }
 
 function macAssetName(version) {
   const arch = process.arch === 'arm64' ? 'arm64' : 'x64';

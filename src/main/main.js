@@ -10,6 +10,7 @@ const { app, BrowserWindow, protocol, net } = require('electron');
 const { pathToFileURL } = require('node:url');
 const host = require('./host');
 const winopts = require('./window-options');
+const extras = require('./extras');
 
 const APP_DIR = path.join(__dirname, '..', '..', 'app');
 const SMOKE = process.argv.includes('--smoke');
@@ -24,6 +25,8 @@ function entryPage() {
 }
 
 let mainWindow = null;
+const first = extras.early({ smoke: SMOKE });
+if (!first) app.quit();
 
 function createWindow() {
   const saved = winopts.load();
@@ -69,6 +72,7 @@ function createWindow() {
     }
   });
 
+  extras.attach(win);
   win.loadURL(`crate://app/${entryPage()}`);
   mainWindow = win;
   win.on('closed', () => { if (mainWindow === win) mainWindow = null; });
@@ -76,15 +80,19 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  if (!first) return;
   protocol.handle('crate', (req) => {
     const u = new URL(req.url);
     const rel = decodeURIComponent(u.pathname).replace(/^\/+/, '');
+    if (rel === '__desktop/extras.js') return new Response(extras.script(), { headers: { 'content-type': 'text/javascript; charset=utf-8' } });
+    if (rel === 'crate.html') return new Response(extras.page(fs.readFileSync(path.join(APP_DIR, rel), 'utf8')), { headers: { 'content-type': 'text/html; charset=utf-8' } });
     const file = path.normalize(path.join(APP_DIR, rel));
     if (!file.startsWith(APP_DIR)) return new Response('Forbidden', { status: 403 });
     return net.fetch(pathToFileURL(file).toString());
   });
   host.init();
   require('./plugins').init();
+  extras.init({ window: () => mainWindow, smoke: SMOKE });
   const win = createWindow();
   if (SMOKE) require('./smoke').run(win);
   else if (process.platform === 'darwin') {

@@ -208,3 +208,15 @@ contextBridge.exposeInMainWorld('claude', {
   })
 });
 contextBridge.exposeInMainWorld('crateHost', crate);
+
+// Desktop-only features (src/page/extras.js, src/main/extras.js).
+const xinfo = ipcRenderer.sendSync('x:info'), xset = xinfo.settings;
+ipcRenderer.on('x:settings', (_e, o) => Object.assign(xset, o));
+contextBridge.exposeInMainWorld('crateDesktop', {
+  platform: xinfo.platform,
+  dragOn: () => xset.drag !== false,
+  startDrag: (file, icon) => ipcRenderer.invoke('x:drag', file, icon),
+  loopback: () => ipcRenderer.invoke('x:loopback'),
+  openPrivacy: () => ipcRenderer.invoke('x:privacy'),
+  ready: () => ipcRenderer.send('x:ready')
+});

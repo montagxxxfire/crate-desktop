@@ -140,6 +140,8 @@ function appMenuTemplate(s, tpl, sender) {
     { type: 'separator' },
     ...require('./updater').menuItems(),
     { type: 'separator' },
+    ...require('./extras').menuItems(),
+    { type: 'separator' },
     { label: 'Plug-ins (PocketKit, Crate Dubplate, Solstice, Crate Bridge)…', click: () => require('./plugins').showInPrefs(s.win) },
     { label: 'Install Crate Bridge Plugin…', click: () => require('./bridge-install').installFromMenu(s.win).catch(console.error) },
     { type: 'separator' }, { role: 'services' }, { type: 'separator' },
@@ -350,7 +352,7 @@ function init() {
   handle('menu:setApplicationMenu', (e, tpl) => {
     const s = state(e);
     if (tpl === null) { Menu.setApplicationMenu(null); s.appMenu = false; return; }
-    const t = process.platform === 'darwin' ? appMenuTemplate(s, tpl, e.sender) : buildTemplate(s, tpl, e.sender);
+    const t = process.platform === 'darwin' ? appMenuTemplate(s, tpl, e.sender) : [...buildTemplate(s, tpl, e.sender), { label: 'Desktop', submenu: require('./extras').menuItems() }];
     Menu.setApplicationMenu(Menu.buildFromTemplate(t));
     s.appMenu = true;
   });

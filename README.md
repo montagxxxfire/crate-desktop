@@ -61,6 +61,25 @@ Apple Developer account lasts a year and allows TestFlight.
 
 CI runs the app on a simulator (`ios/simulator-test.js`, `ios/smoke.js`).
 
+## Desktop features
+
+Added around the page by `src/main/extras.js` and `src/page/`, so `app/crate.html` stays as
+imported. `hook.js` is pasted into the page's script as it is served and lists everything the
+features use from it; if a new page breaks one, `test/desktop-features.js` says which.
+
+* **Drag into other apps:** drag any sound from the list, the player or Quick Search into a DAW
+  or a folder. It gets the original file, or a WAV of what you hear when Crate changes the tempo,
+  key or effects. Those WAVs stay in `Music/Crate/Dragged`, because projects go on using them.
+* **Quick Search:** Control+Shift+Space over any app (change it in the Crate menu, or the Desktop menu on Windows and Linux).
+* **Record computer:** records what the computer plays, up to ten minutes, into
+  `Music/Crate/Recordings` and opens it in the Sampler. macOS 13 or later asks for Screen &
+  System Audio Recording the first time, and may ask again after an update, because the app
+  isn't signed with an Apple Developer ID.
+* **Open with Crate:** audio and MIDI files from Finder, or dropped on the Dock icon.
+
+Test on Linux (real mouse, second app, virtual sound card; needs xdotool, openbox, pulseaudio):
+`xvfb-run -a -s "-screen 0 1700x1000x24" node test/desktop-features.js`
+
 ## Plug-ins
 
 The page's **Preferences → My plug-ins** lists `app/plugins/catalog.json`, copied by

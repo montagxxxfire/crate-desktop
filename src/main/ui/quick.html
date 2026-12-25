@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Crate Quick Search</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src file:">
+<style>
+@font-face{font-family:Inter;src:local('Inter')}
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{background:#13111c;color:#f3f0fa;font:14px/1.35 Inter,system-ui,sans-serif;display:flex;flex-direction:column;border:1px solid #3a3452;overflow:hidden;user-select:none}
+header{display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid #2f2a45;-webkit-app-region:drag}
+input{flex:1;min-width:0;background:#242036;border:1px solid #3a3452;border-radius:10px;color:inherit;font:inherit;font-size:16px;padding:10px 14px;outline:none;-webkit-app-region:no-drag}input:focus{border-color:#8b7bff}
+button{font:inherit;font-weight:600;font-size:13px;background:#242036;border:1px solid #3a3452;color:inherit;border-radius:9px;padding:10px 12px;-webkit-app-region:no-drag;white-space:nowrap}
+button i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff5d73;margin-right:6px}button.on{background:#ff5d73;color:#1a0c10}button.on i{background:#1a0c10}
+#l{flex:1;overflow:auto;padding:6px}
+.r{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:9px}.r.sel{background:#2a2540}.r u{width:5px;height:28px;border-radius:3px;flex:none}
+.r div{min-width:0;flex:1}.r b,.r small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.r b{font-weight:600}.r small{color:#a7a0bf;font-size:12px}.r span{color:#ff5d73;font-size:12px;visibility:hidden}.r.play span{visibility:visible}
+#m{padding:30px;text-align:center;color:#a7a0bf}footer{padding:8px 14px;border-top:1px solid #2f2a45;color:#a7a0bf;font-size:12px}
+</style></head><body>
+<header><input id="q" placeholder="Find a sound: dark bass, punchy kick, Am keys…" aria-label="Find a sound" autocomplete="off" spellcheck="false"><button id="rec" title="Record whatever your computer is playing"><i></i>Record</button></header>
+<div id="l" role="listbox" aria-label="Sounds"></div>
+<footer id="f"></footer>
+<script>
+const $ = id => document.getElementById(id), L = $('l'); let items = [], sel = 0, playing = null, n = 0, down = false, t = 0;
+const tip = 'Click or ↑↓ to hear · drag into your DAW · Enter shows it in Crate · Esc closes';
+$('f').textContent = tip;
+function draw() {
+  L.replaceChildren(...items.map((s, i) => { const r = document.createElement('div'); r.className = 'r' + (i === sel ? ' sel' : '') + (s.id === playing ? ' play' : ''); r.draggable = true; r.dataset.i = i; r.setAttribute('role', 'option'); r.setAttribute('aria-selected', i === sel);
+    const u = document.createElement('u'), d = document.createElement('div'), b = document.createElement('b'), m = document.createElement('small'), p = document.createElement('span'); u.style.background = s.color; b.textContent = s.name; m.textContent = s.info; p.textContent = 'Playing'; d.append(b, m); r.append(u, d, p); return r; }));
+  if (!items.length) { const m = document.createElement('p'); m.id = 'm'; m.textContent = 'No sounds match. Try fewer words.'; L.append(m); }
+}
+const mark = () => [...L.children].forEach((r, i) => { r.classList.toggle('sel', i === sel); r.classList.toggle('play', !!items[i] && items[i].id === playing); });
+async function find() { const my = ++n; try { const r = await quick.search($('q').value); if (my !== n || !r) return; items = r.items; playing = r.playing; sel = 0; L.scrollTop = 0; recUI(r.rec); draw(); $('f').textContent = tip; } catch { $('f').textContent = 'Crate is still starting. Try again in a moment.'; } }
+function recUI(on) { $('rec').className = on ? 'on' : ''; $('rec').innerHTML = '<i></i>' + (on ? 'Stop' : 'Record'); }
+async function play(i) { sel = i; const s = items[i]; if (!s) return; const again = playing === s.id; playing = again ? null : s.id; mark(); try { await quick.play(s.id); } catch {} }
+$('q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(find, 90); });
+$('rec').addEventListener('click', async () => { const on = $('rec').className !== 'on'; $('rec').disabled = true; try { await quick.record(); } finally { $('rec').disabled = false; const r = await quick.search($('q').value).catch(() => null); if (r) { recUI(r.rec); $('f').textContent = r.rec ? 'Recording. Press Stop when you have it.' : on ? 'Recording didn’t start. Crate’s window says why.' : 'Your recording is in Crate’s Sampler.'; } } });
+L.addEventListener('click', e => { const r = e.target.closest('.r'); if (r) play(+r.dataset.i); });
+L.addEventListener('dblclick', e => { const r = e.target.closest('.r'); if (r) { quick.stop(); quick.show(items[+r.dataset.i].id); } });
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { quick.stop().catch(() => {}); playing = null; mark(); quick.hide(); }
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!items.length) return; const i = Math.max(0, Math.min(items.length - 1, playing == null && sel === 0 && e.key === 'ArrowDown' ? 0 : sel + (e.key === 'ArrowDown' ? 1 : -1))); playing = null; play(i); L.children[i].scrollIntoView({ block: 'nearest' }); }
+  else if (e.key === 'Enter' && items[sel]) quick.show(items[sel].id);
+});
+addEventListener('pointerdown', () => { down = true; }, true); addEventListener('pointerup', () => { down = false; }, true); addEventListener('pointermove', e => { if (!e.buttons) down = false; }, true);
+addEventListener('dragstart', async e => {
+  const r = e.target.closest && e.target.closest('.r'); e.preventDefault(); if (!r) return; const s = items[+r.dataset.i]; sel = +r.dataset.i; mark();
+  try { const f = await quick.file(s.id); if (!down) { $('f').textContent = 'Ready now: drag it again.'; return; } await quick.drag(f); } catch (x) { $('f').textContent = 'Couldn’t make a file to drag.'; }
+});
+quick.onOpen(() => { $('q').focus(); $('q').select(); find(); });
+</script></body></html>
