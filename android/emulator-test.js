@@ -72,9 +72,11 @@ const launch = () => sh(`am start -W -n ${PKG}/.MainActivity`);
   console.log('ok   plays a sound from storage'); await shot('sounds');
 
   await ev(() => { document.getElementById('pexp').click(); });
-  await until('share sheet', () => /(chooser|resolver|intentresolver)/i.test(sh('dumpsys activity activities | grep -i ResumedActivity')));
+  const front = () => sh('dumpsys window | grep mCurrentFocus');
+  await until('share sheet', () => /(chooser|resolver)/i.test(front()));
+  await sleep(2500);
   const out = sh('ls -l "/sdcard/Music/Crate Exports"'); assert.match(out, /Test .*\.wav/); console.log('ok   exported and offered to share:', out.split('\n').pop());
-  sh('input keyevent 4'); await sleep(1500);
+  await shot('share'); sh('input keyevent 4'); await until('Crate in front again', () => front().includes(PKG), 10000); await sleep(800);
 
   const big = await ev(async () => {
     const d = await claude.use('desktop'), p = await d.os.homedir() + '/Music/Crate/big', u = new Uint8Array(6000001).map((_, i) => i * 7), t = performance.now();
