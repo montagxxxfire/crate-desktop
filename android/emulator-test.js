@@ -105,4 +105,4 @@ const launch = () => sh(`am start -W -n ${PKG}/.MainActivity`);
   adb('install', '-r', RELEASE); adb('logcat', '-c'); launch(); await sleep(8000);
   assert(sh(`pidof ${PKG}`)); assert(!/FATAL/.test(adb('logcat', '-d', '-s', 'AndroidRuntime:E'))); await shot('release');
   console.log('ANDROID APP OK'); process.exit(0);
-})().catch(e => { console.error('ANDROID APP FAILED', e.message); try { await shot('failed'); console.error(adb('logcat', '-d', '-t', '150', '-s', 'Crate', 'AndroidRuntime:E', 'chromium')); } catch {} process.exit(1); });
+})().catch(async e => { console.error('ANDROID APP FAILED', e.message); try { await shot('failed'); console.error(adb('logcat', '-d', '-t', '150', '-s', 'Crate', 'AndroidRuntime:E', 'chromium')); } catch {} process.exit(1); });
