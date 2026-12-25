@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="crate_bg">#13111c</color>
+    <color name="crate_red">#ff5d73</color>
+    <style name="Crate" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/crate_bg</item>
+        <item name="android:colorAccent">@color/crate_red</item>
+    </style>
+</resources>

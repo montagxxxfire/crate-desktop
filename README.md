@@ -21,6 +21,46 @@ Download the latest installer from the repo's **Releases** page.
 Fonts are bundled, so Crate works offline (the plugin engine and the Bridge
 download their tools the first time they're set up).
 
+## Android
+
+`android/` is Crate for phones and tablets: the same page and fonts from `app/`,
+in a WebView, so importing a new page updates both apps.
+
+* `assets/android/shim.js` + `Host.java` answer the page's desktop calls with real
+  files. Folders are read by path (Android's *All files access*), and exports go to
+  `Music/Crate Exports` and then the share sheet. There is no internet permission.
+* `assets/android/phone.css` + `phone.js` add the phone layout under 760 px: a bottom
+  bar for Sounds, Details, Tools and Sketchpad, and Android's back button.
+* Hidden, because they need a computer: Link, the Bridge, VST/AU plug-ins, and Keys
+  (typing-keyboard notes).
+
+`node test/android-page.js` checks the page at phone size. CI builds the APK, runs it
+on an emulator (`android/emulator-test.js`) and adds it to the release. The version
+comes from `package.json`. `sideload.keystore` signs direct installs only; it is in
+this private repo so every build can update the last. Make a new, secret key before
+publishing to Google Play or making this repo public.
+
+## iPhone and iPad
+
+`ios/` is the same page and phone layout in a WKWebView (iOS 16.4 or later); it
+shares `android/app/src/main/assets/android` with the Android app.
+
+* **Add a folder…** → **Choose from Files…** opens Apple's picker (iCloud Drive, On My
+  iPhone, Dropbox, USB drives). Crate remembers each folder. Its own folder is in the
+  Files app under On My iPhone → Crate, and exports go to `Music/Crate Exports` there.
+* `Host.swift` gives the page steady paths (`/Crate`, `/Folders/<name>`), because iOS
+  moves an app's real folder with every update.
+* Hidden as well as Android's list: MIDI input, which WebKit doesn't have.
+
+Apple only runs signed apps, and this repo has no Apple account, so releases carry an
+unsigned .ipa. To install from a Mac with Xcode: open `ios/Crate.xcodeproj`, choose the
+Crate target → Signing & Capabilities → your Team (a free Apple ID works), change the
+bundle identifier if Xcode says it is taken, connect the iPhone and press Run. With a
+free Apple ID the app stops opening after 7 days until it is installed again; a paid
+Apple Developer account lasts a year and allows TestFlight.
+
+CI runs the app on a simulator (`ios/simulator-test.js`, `ios/smoke.js`).
+
 ## Plug-ins
 
 Crate.app carries three plug-ins (VST3 + AU, universal), built in CI:

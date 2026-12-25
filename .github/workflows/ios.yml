@@ -1,0 +1,45 @@
+name: iPhone app
+
+# Builds the iPhone and iPad app and runs it on a simulator. build.yml calls
+# this for each release; pushing a branch named ios/... runs it on its own.
+# The .ipa is unsigned: iPhones only run apps signed by an Apple account, so
+# whoever installs it signs it (see README).
+on:
+  push:
+    branches: ['ios/**']
+  workflow_call:
+    inputs:
+      tag: { type: string, default: '' }
+      publish: { type: string, default: 'false' }
+
+permissions:
+  contents: write
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          V=$(node -p "require('./package.json').version")
+          build() { xcodebuild -project ios/Crate.xcodeproj -target Crate SYMROOT="$PWD/ios/build" OBJROOT="$PWD/ios/build/obj" MARKETING_VERSION="$V" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" CODE_SIGNING_ALLOWED=NO -quiet "$@"; }
+          build -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+          build -configuration Release -sdk iphoneos
+          mkdir -p dist Payload
+          cp -R ios/build/Release-iphoneos/Crate.app Payload/
+          ls Payload/Crate.app Payload/Crate.app/app Payload/Crate.app/android
+          ! strings Payload/Crate.app/Crate | grep CRATE_SMOKE
+          zip -qry "dist/Crate-$V-ios-unsigned.ipa" Payload
+          lipo -info Payload/Crate.app/Crate; ls -l dist
+      - name: Run Crate on a simulator
+        run: node ios/simulator-test.js ios/build/Debug-iphonesimulator/Crate.app
+      - name: Add the app to the draft release
+        if: inputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: gh release upload "$TAG" dist/*.ipa --clobber --repo "$GITHUB_REPOSITORY"

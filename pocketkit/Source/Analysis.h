@@ -151,9 +151,10 @@ public:
             if (peakHz < 260.0f) return flat > 0.12f ? tSnare : tTom;
             return tPerc;
         }
+        if (cen > 5500.0f && body > 0.03f && len > 0.08f) return tSnare;      // bright, but with a drum under it
         if (cen > 5500.0f) return len < 0.22f ? tHat : len < 0.9f ? tOpenHat : tCymbal;
         if (len < 0.07f) return tRim;
-        if (flat > 0.15f && cen > 1200.0f) return low + body > 0.05f ? tSnare : tClap;
+        if (flat > 0.05f && cen > 1200.0f) return low + body > 0.05f ? tSnare : tClap;
         return tPerc;
     }
 

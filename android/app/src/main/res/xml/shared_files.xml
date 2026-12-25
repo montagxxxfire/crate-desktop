@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only files the user presses Share or Export on are handed out, one at a time. root-path also covers SD cards. -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <external-path name="shared" path="." />
+    <root-path name="volumes" path="storage/" />
+</paths>

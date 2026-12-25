@@ -3,12 +3,19 @@
 Crate's Pocket Kit as a plugin of its own: VST3 on Mac and Windows, and AU on
 the Mac. It doesn't need Crate running or installed.
 
-* **Kit:** the same drum synth, 17 genres, 10 classic kits, chopped breaks,
-  fills and perc loop as in Crate, in time with the DAW.
+* **Genres:** 17 genres, 51 styles (Atlanta trap, dusty boom bap, amapiano,
+  2-step...). Each has its own grooves, swing, ghost notes, hat rolls, timing
+  and drum sound. **Generate samples** makes new WAVs to suit the style.
 * **Sound map:** add folders of samples. PocketKit listens to each one-shot and
   puts the ones that sound alike next to each other.
 * **Kick and snare designers:** draw the pitch and volume curves, then add
   harmonics, clicks, noise and drive.
+* **Break editor:** generate a break, add your own or use a built-in one. Cut
+  it at the hits or evenly, then draw each step's slice, level, pitch, pan,
+  length, repeats and direction. Tune, groove, punch, filters, drive and crush
+  for the whole break. **Slices to pads** turns it into a kit.
+* **Perc loop:** loops of up to eight players, woven from rhythms that belong
+  to the style. Change instruments, redraw parts, or use your own samples.
 
 ## Install
 
@@ -26,13 +33,7 @@ cmake --build build --config Release --target PocketKit_VST3
 Copy `build\PocketKit_artefacts\Release\VST3\PocketKit.vst3` to
 `C:\Program Files\Common Files\VST3`.
 
-**From GitHub:** Actions → *PocketKit plugin* → the latest run → Artifacts.
-The Mac download isn't notarized, so after copying the plugins to
-`~/Library/Audio/Plug-Ins/VST3` and `.../Components`, clear the download flag:
-
-```sh
-xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/PocketKit.vst3 ~/Library/Audio/Plug-Ins/Components/PocketKit.component
-```
+**With Crate on a Mac:** Preferences → Plugins installs and updates PocketKit.
 
 ## Using it
 
@@ -45,15 +46,22 @@ xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/PocketKit.vst3 ~/Li
 | Find ones like it | The **Similar** list, or the arrows on a pad's row |
 | Move round the map | Scroll to zoom, right-drag to move, double-click a gap to reset |
 | Draw steps | Click or drag. Shift for soft hits, right-drag up or down for velocity |
-| Chop the break | Right-click a Break step, or scroll over it |
+| Split a step into a roll | Alt-click it |
+| Edit the break or perc loop | Click its name, or drop a file of yours on its row |
 | Use a sample as the designer's click | Select it on the map, then designer → Click → Sample |
-| Get it into the DAW | **Drag MIDI**, **Drag audio**, or **Export kit** (with an Ableton Drum Rack when Live is installed) |
+| Get it into the DAW | **Drag MIDI**, **Drag audio**, **Drag rack**, or **Export** (Drum Rack, MIDI file, or everything) |
 
 MIDI notes follow General MIDI: C1 kick, C#1 rim, D1 snare, D#1 clap,
-F#1 closed hat, A1 tom, A#1 open hat, G#2 cowbell. Each pad also has its own
-stereo output.
+F#1 closed hat, A1 tom, A#1 open hat, G#2 cowbell. 
 
-Kits, designs and exports are saved in `Music/PocketKit`.
+Each pad can have its own stereo output: turn on **Export → Send each pad to its
+own output**. It is off to begin with, so everything plays from the main one.
+
+Drum Racks are built from a kit that comes with Ableton Live, so Live has to be
+installed on the same computer.
+
+Kits, designs, generated samples, loops, breaks and exports are saved in
+`Music/PocketKit`.
 
 ## Code
 
@@ -64,6 +72,9 @@ Kits, designs and exports are saved in `Music/PocketKit`.
 | --- | --- |
 | `Engine.h` | Real-time audio: pads, sequencer, break, loop, room, drive |
 | `Design.h` | Kick and snare designers: curves, rendering, matching a sample |
+| `Styles.h` | What each genre and style is: grooves, feel, sound, percussion |
+| `Make.h` | Makes samples, percussion loops and breaks |
+| `Slices.h` | Finds hits; changes a loop's tempo without its pitch |
 | `Analysis.h`, `SoundTypes.h` | What a sound is like, and what kind of drum it is |
 | `MapLayout.h` | Neighbours and the 2-D layout |
 | `Library.*` | Folders, background scan, cache, favourites |

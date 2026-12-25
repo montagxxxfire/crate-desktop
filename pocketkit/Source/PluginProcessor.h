@@ -4,6 +4,7 @@
 #include "Design.h"
 #include "Engine.h"
 #include "Library.h"
+#include "Make.h"
 
 namespace pkit
 {
@@ -17,7 +18,8 @@ struct PadState
     pk::VoiceParams kept[3];          // each source remembers its own knob settings
     bool has[3] {};
 };
-struct LoopState { juce::String path, name; double beats = 4; bool missing = false; };
+struct LoopState { juce::String path, name; double beats = 4; bool missing = false, made = false; };      // made: PocketKit's own, from 'spec'
+struct BreakState { int builtin = 0; juce::uint32 seed = 1; juce::String path, name; double beats = 4; std::vector<float> cuts; float sense = 0.55f; bool missing = false; };      // builtin < 0: a recording
 
 class Processor : public juce::AudioProcessor, public juce::ChangeBroadcaster, private juce::Timer
 {
@@ -51,6 +53,9 @@ public:
     juce::SharedResourcePointer<Library> library;
     PadState pads[kPads];
     LoopState loop;
+    LoopSpec spec;                    // the perc loop PocketKit makes itself
+    BreakState brk;
+    int style = 3;
     Design designs[2];                // kick, snare
     int genre = 1, selected = 0;
     juce::String selectedSound;       // the sound chosen on the map (not saved)
@@ -67,7 +72,28 @@ public:
     Controls controls() const;
 
     void newSounds(); void newBeat(); void newBreak();
-    void newKit (int g);              // sounds, beat and break for this genre
+    void newKit (int g, int newStyle = -1);      // sounds, beat and break for this genre (style -1: one of its styles)
+    bool generateSamples (int pad = -1);         // brand-new samples to suit the style, for one pad or all unlocked ones
+    bool isGenerated (int v) const { return pads[v].source == srcSample && pads[v].path.contains ("Generated"); }
+    // ---- perc loop ----
+    void newLoop();                   // weave a new one from the style's rhythms
+    void loopChanged();               // the layers were edited
+    void loadLoop (const juce::File&);
+    juce::File saveLoop();
+    const std::vector<juce::uint8>& loopPeaks() const { return peaksOfLoop; }
+    // ---- break ----
+    void setBuiltinBreak (int i);
+    bool makeNewBreak();              // a new performance to suit the style
+    bool addBreak (const juce::File&);
+    void sliceBreak (int even);       // 0: at the hits, else that many equal parts
+    void breakOriginal();             // the steps play the break as it was recorded
+    void chop (float amount);
+    void breakChanged();              // slices or length were edited
+    int slicesToPads();
+    juce::File saveBreak();
+    void playSlice (int i);
+    SampleData::Ptr breakAudio() const { return heldBreak; }
+    double breakSteps() const { return brk.beats * 4.0; }
     void classicKitSounds (int i);
     void rollPad (int v);
     bool loadPad (int v, const juce::File&, bool audition = true);
@@ -101,9 +127,11 @@ public:
     bool saveKit (const juce::String& name);
     bool loadKit (const juce::File&);
     juce::AudioBuffer<float> renderLoop (double sampleRate, double bpm, int onlyPad = -1) const;
-    juce::File dragMidi() const, dragAudio() const;
+    juce::File dragMidi() const, dragAudio() const, dragRack() const;
+    void atTempo();                   // make sure the loop is worked out for the tempo right now
     struct Exported { juce::File dir, rack, midi; };
     Exported exportKit() const;
+    bool exportMidi (const juce::File& f) const { writeMidi (f, false, 48, 49); return f.existsAsFile(); }
 
     // ---- transport ----
     std::atomic<bool> hostPlaying { false }, playButton { false };
@@ -118,16 +146,20 @@ private:
     juce::ValueTree toTree() const;
     void fromTree (const juce::ValueTree&, bool soundsOnly);
     void refreshPad (int v);
-    void refreshLoop();
+    void refreshLoop(); void refreshBreak();
     std::vector<int> candidates (const SoundSet&, int pad) const;
     int genreFit (const Sound&) const;
+    int songBars (int bars, const Controls&) const;
     void writeMidi (const juce::File&, bool withLoops, int breakNote, int loopNote) const;
     juce::File tempDir() const;
 
-    std::atomic<float>*raw[kPads][9] {}, *rSwing, *rDrive, *rOut, *rRoom, *rBreak, *rBreakLev, *rLoop, *rLoopLev, *rSync, *rTempo;
+    std::atomic<float>*raw[kPads][9] {}, *rSwing, *rDrive, *rOut, *rRoom, *rBreak, *rBreakLev, *rLoop, *rLoopLev, *rSync, *rTempo, *rBr[8], *rSeparate;
+    SampleData::Ptr heldBreak, loopRaw; std::vector<float> loopCuts; std::vector<juce::uint8> peaksOfLoop; double loopBpm = 0;
+    std::map<juce::String, Mono> layerCache; StrikeCache strikes;
     double freePpq = 0;
     bool wasFree = false;
     float fillBackup[kPads][kSteps] {};
+    int fillRolls[kPads][kSteps] {};
     juce::uint32 fillSeed = 1;
     juce::Random random;
     SampleData::Ptr held[kPads], heldLoop;
