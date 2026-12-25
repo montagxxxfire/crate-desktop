@@ -27,7 +27,7 @@ async function page() {
   };
 }
 // Screenshots go into the log as text: this repo's artifact storage is full.
-function shot(name) { const b = execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 }); console.log(`SHOT ${name} BEGIN\n${b.toString('base64').replace(/(.{4000})/g, '$1\n')}\nSHOT ${name} END`); }
+async function shot(name) { const b = execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 }); await new Promise(r => process.stdout.write(`SHOT ${name} BEGIN\n${b.toString('base64').replace(/(.{4000})/g, '$1\n')}\nSHOT ${name} END\n`, r)); }
 function tone(hz) {
   const n = 22050, b = Buffer.alloc(44 + n * 2);
   b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
@@ -44,7 +44,7 @@ const launch = () => sh(`am start -W -n ${PKG}/.MainActivity`);
   await until('asks for files', () => ev(() => !!document.querySelector('#cask [data-y]')));
   assert.equal(await ev(async () => (await claude.use('desktop')).permissions.state('full-access')), 'prompt');
   assert.match(await ev(async () => { const d = await claude.use('desktop'); return d.fs.readdir(await d.os.homedir()).then(() => 'opened', e => e.message); }), /^EACCES/);
-  shot('ask');
+  await shot('ask');
   // the Continue button opens Android's own settings screen, and Crate notices the answer on return
   await ev(() => { document.querySelector('#cask [data-y]').click(); });
   await until('settings screen', () => /com\.android\.settings/.test(sh('dumpsys activity activities | grep -i ResumedActivity')));
@@ -63,9 +63,13 @@ const launch = () => sh(`am start -W -n ${PKG}/.MainActivity`);
   await until('sounds analysed', () => ev(() => [...document.querySelectorAll('#list .row[data-id^="u:"] .lt')].every(x => /\d/.test(x.textContent))));
   console.log('ok   folder added, scanned and analysed');
 
-  await ev(() => { const r = document.querySelector('#list .row[data-id^="u:"]'); r.scrollIntoView({ block: 'center' }); r.querySelector('.nm').click(); });
-  await until('playing', () => ev(() => /^Test /.test(document.getElementById('pname').innerText) && !!document.querySelector('#list .row.playing')), 8000);
-  console.log('ok   plays a sound from storage'); shot('sounds');
+  await ev(() => {
+    window.__seen = 0; new MutationObserver(() => { if (document.querySelector('#list .row.playing')) window.__seen++; }).observe(document.getElementById('list'), { subtree: true, childList: true, attributes: true });
+    const r = document.querySelector('#list .row[data-id^="u:"]'); r.scrollIntoView({ block: 'center' }); r.querySelector('.nm').click(); });
+  await until('playing', () => ev(() => /^Test /.test(document.getElementById('pname').innerText) && window.__seen > 0), 8000);
+  const clock = () => ev(() => crateAndroid.audio()), c0 = await clock(); await sleep(700); const c1 = await clock();
+  assert(c1.state === 'running' && c1.time > c0.time + 0.2, 'audio clock runs: ' + JSON.stringify([c0, c1]));
+  console.log('ok   plays a sound from storage'); await shot('sounds');
 
   await ev(() => { document.getElementById('pexp').click(); });
   await until('share sheet', () => /(chooser|resolver|intentresolver)/i.test(sh('dumpsys activity activities | grep -i ResumedActivity')));
@@ -86,9 +90,12 @@ const launch = () => sh(`am start -W -n ${PKG}/.MainActivity`);
   const at = await ev(() => { const r = document.querySelector('#cnav [data-n="tools"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, devicePixelRatio]; });
   const top = Number((sh('dumpsys window | grep -m1 -oE "type=statusBars frame=\\[0,0\\]\\[720,[0-9]+" || true').match(/,(\d+)$/) || [0, 0])[1]);
   sh(`input tap ${Math.round(at[0] * at[2])} ${Math.round(top + at[1] * at[2])}`);
-  await until('tools open', () => ev(() => document.body.classList.contains('docked')), 8000); shot('tools');
+  await until('tools open', () => ev(() => document.body.classList.contains('docked')), 8000); await shot('tools');
   sh('input keyevent 4'); await until('back to sounds', () => ev(() => !document.body.classList.contains('docked')), 8000);
   console.log('ok   touch and back button');
+
+  sh('input keyevent 3'); await until('quiet when put away', async () => (await clock()).state === 'suspended', 8000);
+  launch(); await until('sound back on return', async () => (await clock()).state === 'running', 8000); console.log('ok   quiet in the background');
 
   await sleep(2500); sh(`am force-stop ${PKG}`); launch(); ev = await page();
   await until('folder remembered', () => ev(() => document.querySelectorAll('#list .row[data-id^="u:"]').length === 2)); console.log('ok   folder remembered after restart');
@@ -96,6 +103,6 @@ const launch = () => sh(`am start -W -n ${PKG}/.MainActivity`);
   const bad = adb('logcat', '-d', '-s', 'Crate:E', 'AndroidRuntime:E').split('\n').filter(l => /Uncaught|FATAL/.test(l)); assert.deepEqual(bad, []);
   // the build people download installs over this one and starts
   adb('install', '-r', RELEASE); adb('logcat', '-c'); launch(); await sleep(8000);
-  assert(sh(`pidof ${PKG}`)); assert(!/FATAL/.test(adb('logcat', '-d', '-s', 'AndroidRuntime:E'))); shot('release');
+  assert(sh(`pidof ${PKG}`)); assert(!/FATAL/.test(adb('logcat', '-d', '-s', 'AndroidRuntime:E'))); await shot('release');
   console.log('ANDROID APP OK'); process.exit(0);
-})().catch(e => { console.error('ANDROID APP FAILED', e.message); try { shot('failed'); console.error(adb('logcat', '-d', '-t', '150', '-s', 'Crate', 'AndroidRuntime:E', 'chromium')); } catch {} process.exit(1); });
+})().catch(e => { console.error('ANDROID APP FAILED', e.message); try { await shot('failed'); console.error(adb('logcat', '-d', '-t', '150', '-s', 'Crate', 'AndroidRuntime:E', 'chromium')); } catch {} process.exit(1); });

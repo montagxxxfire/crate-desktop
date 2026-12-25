@@ -21,6 +21,25 @@ Download the latest installer from the repo's **Releases** page.
 Fonts are bundled, so Crate works offline (the plugin engine and the Bridge
 download their tools the first time they're set up).
 
+## Android
+
+`android/` is Crate for phones and tablets: the same page and fonts from `app/`,
+in a WebView, so importing a new page updates both apps.
+
+* `assets/android/shim.js` + `Host.java` answer the page's desktop calls with real
+  files. Folders are read by path (Android's *All files access*), and exports go to
+  `Music/Crate Exports` and then the share sheet. There is no internet permission.
+* `assets/android/phone.css` + `phone.js` add the phone layout under 760 px: a bottom
+  bar for Sounds, Details, Tools and Sketchpad, and Android's back button.
+* Hidden, because they need a computer: Link, the Bridge, VST/AU plug-ins, and Keys
+  (typing-keyboard notes).
+
+`node test/android-page.js` checks the page at phone size. CI builds the APK, runs it
+on an emulator (`android/emulator-test.js`) and adds it to the release. The version
+comes from `package.json`. `sideload.keystore` signs direct installs only; it is in
+this private repo so every build can update the last. Make a new, secret key before
+publishing to Google Play or making this repo public.
+
 ## Plug-ins
 
 Crate.app carries two plug-ins (VST3 + AU, universal), built in CI:

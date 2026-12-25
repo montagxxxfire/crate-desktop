@@ -91,6 +91,7 @@
 
   // Quiet when the app is put away: nothing on screen could stop the sound.
   const Native = window.AudioContext, live = new Set(), slept = new Set();
+  window.crateAndroid.audio = () => { const c = [...live].pop(); return c ? { state: c.state, time: c.currentTime } : null; };   // for the emulator test
   window.AudioContext = class extends Native { constructor(...a) { super(...a); live.add(this); } };
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { for (const c of live) if (c.state === 'running') { slept.add(c); c.suspend(); } else if (c.state === 'closed') live.delete(c); }
