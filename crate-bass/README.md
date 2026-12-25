@@ -1,6 +1,6 @@
 # Crate Dubplate
 
-All-in-one bass effects. Put it on a bass track, pick a chain, and play it with eight macros. When you like what you hear, print it and process the print again.
+All-in-one bass effects. It's an audio effect, not an instrument: put it on a bass track, pick a chain, and play it with eight macros. When you like what you hear, print it and process the print again.
 
 It has Crate's 24 bass music chains, the 8 drum & bass chains made for bass, 7 originals, Crate's macro presets and sets, and its look. The effects are its own, so a chain sounds close to Crate's, not identical.
 
@@ -17,7 +17,7 @@ To build and install it yourself (Mac or Linux), run `bash build.sh`. It gets JU
 
 - **Top row**: pick a chain from the menu or step through with the arrows. **Menu** holds audio files, test basses, saving, macro sets and patches.
 - **Print row**: length, passes, drift, repitch, which version you're on, and what you hear.
-- **Macros**: click a macro's name to choose what it does, rename it, or learn a MIDI control.
+- **Macros**: click a macro's name to choose what it does or rename it.
 - **Chain strip**: click an effect to edit it, drag it to reorder. **Add effect** puts in another. Hollow dots mark effects that stay silent until a macro moves them.
 - **Below the strip**: the effect you picked on the left (its menu swaps it for another), and Sub, Motion and cuts, or Output on the right.
 
@@ -29,7 +29,7 @@ To build and install it yourself (Mac or Linux), run `bash build.sh`. It gets JU
 
 You can also drag the Map button onto a knob, or right-click a knob. To reach another effect, drag over it in the strip or click it.
 
-Click a macro's name to load one of 18 presets (Reverb throw, Beat repeat, Tape stop and so on), set it to spring back to zero, or use MIDI learn. **Macro sets** in the main menu load eight at once. Names in italics spring back when you let go. All eight macros are host parameters, so your DAW can automate them.
+Click a macro's name to load one of 18 presets (Reverb throw, Beat repeat, Tape stop and so on), or set it to spring back to zero. **Macro sets** in the main menu load eight at once. Names in italics spring back when you let go. All eight macros are host parameters, so your DAW can automate them, or map them to a controller.
 
 ## Sub
 
@@ -53,10 +53,6 @@ Press **Capture track** to record the bass, or load audio. **Back to the live tr
 - **Version** goes back to any print. Drag the waveform into your DAW to use it. Save WAV, in the menu, opens in `Music/Crate/Bass prints`.
 
 The effects and macros stay as they were after printing.
-
-## MIDI
-
-Send MIDI to the plugin to play the captured audio. C2 (note 48) plays it at its own pitch, and other notes repitch it, mono with glide. Octave names differ between DAWs, so go by the note number.
 
 ## Effects
 

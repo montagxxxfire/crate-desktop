@@ -85,7 +85,7 @@ jobs:
           ditto "dist-bass/Crate Dubplate.component" ~/Library/Audio/Plug-Ins/Components/"Crate Dubplate.component"
           killall -9 AudioComponentRegistrar 2>/dev/null || true
           sleep 3
-          auval -v aumf Crbs Crte
+          auval -v aufx Crbs Crte
       - name: Build
         run: npm run ${{ matrix.dist }}
       - name: Check the plugins are inside Crate.app
