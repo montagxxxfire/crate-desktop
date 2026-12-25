@@ -1,0 +1,41 @@
+import groovy.json.JsonSlurper
+plugins { id 'com.android.application' }
+
+// The one version number lives in ../package.json, shared with the desktop app.
+def version = new JsonSlurper().parse(file('../../package.json')).version as String
+def (major, minor, patch) = version.tokenize('.').collect { it as int }
+
+android {
+    namespace 'app.crate.android'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'app.crate.android'
+        minSdk 26
+        targetSdk 35
+        versionName version
+        versionCode major * 1000000 + minor * 1000 + patch
+    }
+    // Crate's page and fonts come straight from ../app: the same files as the desktop app.
+    sourceSets.main.assets.srcDirs = ['src/main/assets', '../../app']
+    signingConfigs {
+        // One fixed key, so each new APK installs over the last. It is for direct
+        // installs from this private repo only: a Play Store release needs its own.
+        sideload {
+            storeFile file('sideload.keystore')
+            storePassword 'crate-sideload'
+            keyAlias 'crate'
+            keyPassword 'crate-sideload'
+        }
+    }
+    buildTypes {
+        release { signingConfig signingConfigs.sideload }
+        debug { signingConfig signingConfigs.sideload }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { abortOnError true; checkReleaseBuilds false }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
