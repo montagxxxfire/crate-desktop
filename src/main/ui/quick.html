@@ -27,7 +27,7 @@ function draw() {
   if (!items.length) { const m = document.createElement('p'); m.id = 'm'; m.textContent = 'No sounds match. Try fewer words.'; L.append(m); }
 }
 const mark = () => [...L.children].forEach((r, i) => { r.classList.toggle('sel', i === sel); r.classList.toggle('play', !!items[i] && items[i].id === playing); });
-async function find() { const my = ++n; try { const r = await quick.search($('q').value); if (my !== n || !r) return; items = r.items; playing = r.playing; sel = 0; L.scrollTop = 0; recUI(r.rec); draw(); $('f').textContent = tip; } catch { $('f').textContent = 'Crate is still starting. Try again in a moment.'; } }
+async function find() { const my = ++n; try { const r = await quick.search($('q').value); if (my !== n || !r) return; items = r.items; playing = r.playing; sel = 0; L.scrollTop = 0; recUI(r.rec); draw(); $('f').textContent = tip; } catch { if (my !== n) return; $('f').textContent = 'Crate is still starting…'; setTimeout(() => my === n && find(), 400); } }
 function recUI(on) { $('rec').className = on ? 'on' : ''; $('rec').innerHTML = '<i></i>' + (on ? 'Stop' : 'Record'); }
 async function play(i) { sel = i; const s = items[i]; if (!s) return; const again = playing === s.id; playing = again ? null : s.id; mark(); try { await quick.play(s.id); } catch {} }
 $('q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(find, 90); });
