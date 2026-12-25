@@ -25,6 +25,12 @@ const CATALOG = [
     after: 'Rescan plug-ins in your DAW (or restart it), then put Crate Dubplate on a bass track as an audio effect.'
   },
   {
+    id: 'solstice', name: 'Solstice', dir: 'solstice',
+    files: { vst3: 'Solstice.vst3', au: 'Solstice.component' },
+    about: 'FM growl synth with a built-in vocoder, for talking dubstep basses. 293 presets, each with eight macros, or sidechain a vocal into it. Works in any DAW, without Crate.',
+    after: 'Rescan plug-ins in your DAW (or restart it), then load Solstice as an instrument and play low notes, C1 to G2.'
+  },
+  {
     id: 'bridge', name: 'Crate Bridge', dir: 'bridge',
     files: { vst3: 'Crate Bridge.vst3', au: 'Crate Bridge.component' },
     about: 'Plays Crate’s sounds inside Ableton Live, in time with your session.',

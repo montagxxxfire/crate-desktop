@@ -8,6 +8,10 @@ shot.png
 dist-pocketkit/
 .bass-build/
 dist-bass/
+.solstice-build/
+dist-solstice/
+solstice/JUCE/
+solstice/build/
 crate-bass/JUCE/
 crate-bass/build/
 crate-bass/web/engine.wasm

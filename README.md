@@ -63,10 +63,11 @@ CI runs the app on a simulator (`ios/simulator-test.js`, `ios/smoke.js`).
 
 ## Plug-ins
 
-Crate.app carries three plug-ins (VST3 + AU, universal), built in CI:
+Crate.app carries four plug-ins (VST3 + AU, universal), built in CI:
 
 * **PocketKit** (`pocketkit/`): drum machine with a sound map and kick and snare designers.
 * **Crate Dubplate** (`crate-bass/`): all-in-one bass effects, with Crate's bass chains and macros.
+* **Solstice** (`solstice/`): FM growl synth with a built-in vocoder.
 * **Crate Bridge** (`bridge/`): plays Crate's sounds in Ableton Live.
 
 Install, update or remove them in **Preferences → Plugins → Crate's plug-ins**

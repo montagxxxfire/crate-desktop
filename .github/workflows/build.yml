@@ -78,6 +78,11 @@ jobs:
       - name: Build the Crate Dubplate plugin (VST3 + AU, universal)
         if: runner.os == 'macOS'
         run: npm run build:bass
+      - name: Build the Solstice plugin (VST3 + AU, universal)
+        if: runner.os == 'macOS'
+        run: npm run build:solstice
+        env:
+          TESTS: '1'     # releases too: nothing publishes unless its checks pass
       - name: Validate the Crate Dubplate Audio Unit (test builds)
         if: runner.os == 'macOS' && needs.prepare.outputs.publish != 'true'
         run: |
@@ -86,6 +91,14 @@ jobs:
           killall -9 AudioComponentRegistrar 2>/dev/null || true
           sleep 3
           auval -v aufx Crbs Crte
+      - name: Validate the Solstice Audio Unit
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          ditto dist-solstice/Solstice.component ~/Library/Audio/Plug-Ins/Components/Solstice.component
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          sleep 3
+          auval -v aumu Slst Crte
       - name: Build
         run: npm run ${{ matrix.dist }}
       - name: Check the plugins are inside Crate.app
@@ -95,8 +108,9 @@ jobs:
             ls "$a/Contents/Resources/bridge/Crate Bridge.vst3" "$a/Contents/Resources/bridge/Crate Bridge.component" >/dev/null
             ls "$a/Contents/Resources/pocketkit/PocketKit.vst3" "$a/Contents/Resources/pocketkit/PocketKit.component" >/dev/null
             ls "$a/Contents/Resources/bass/Crate Dubplate.vst3" "$a/Contents/Resources/bass/Crate Dubplate.component" >/dev/null
+            ls "$a/Contents/Resources/solstice/Solstice.vst3" "$a/Contents/Resources/solstice/Solstice.component" >/dev/null
             codesign --verify --deep --strict "$a"
-            echo "$a: Bridge, PocketKit and Crate Dubplate included, signature OK"
+            echo "$a: Bridge, PocketKit, Crate Dubplate and Solstice included, signature OK"
           done
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
