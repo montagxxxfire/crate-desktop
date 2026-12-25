@@ -8,6 +8,7 @@ const run = (c, ...a) => execFileSync(c, a, { encoding: 'utf8', maxBuffer: 1 << 
 const sim = (...a) => run('xcrun', 'simctl', ...a);
 const phones = Object.entries(JSON.parse(sim('list', 'devices', 'available', '-j')).devices).filter(([k]) => k.includes('iOS')).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })).flatMap(([k, v]) => v.filter(d => /^iPhone \d+( Pro)?$/.test(d.name)).map(d => ({ ...d, os: k.split('.').pop() })));
 const phone = phones.pop();
+let docs;
 console.log('using', phone.name, phone.os);
 
 function tone(hz) {
@@ -26,18 +27,18 @@ function shot(name) {
 const phase = (n, want) => new Promise((resolve, reject) => {
   const p = spawn('xcrun', ['simctl', 'launch', '--console-pty', '--terminate-running-process', phone.udid, ID], { env: { ...process.env, SIMCTL_CHILD_CRATE_SMOKE: path.join(__dirname, 'smoke.js'), SIMCTL_CHILD_CRATE_PHASE: String(n) } });
   let all = '', rest = '';
-  const timer = setTimeout(() => { process.stdout.write(shot('stuck')); p.kill(); reject(new Error('no answer in phase ' + n + '\n' + all.slice(-3000))); }, 180000);
+  const timer = setTimeout(() => { process.stdout.write(shot('stuck')); p.kill(); reject(new Error('no answer in phase ' + n + '\n' + all.slice(-3000))); }, 240000);
   p.stdout.on('data', d => {
     all += d; rest += d;
     const lines = rest.split(/\r?\n/); rest = lines.pop();
-    for (const l of lines) { if (l.startsWith('SHOT ')) process.stdout.write(shot(l.slice(5).trim())); else if (/^(ok |PHASE|IOS APP)/.test(l)) console.log(l); }
+    for (const l of lines) { if (l.startsWith("SHOT ")) { const n = l.slice(5).trim(); process.stdout.write(shot(n)); fs.writeFileSync(path.join(docs, 'shot-' + n), ''); } else if (/^(ok |PHASE|IOS APP)/.test(l)) console.log(l); }
   });
   p.on('exit', () => { clearTimeout(timer); if (all.includes(want)) resolve(); else reject(new Error('phase ' + n + ' failed\n' + all.slice(-3000))); });
 });
 (async () => {
   sim('boot', phone.udid); sim('bootstatus', phone.udid, '-b');
   sim('install', phone.udid, APP);
-  const docs = path.join(sim('get_app_container', phone.udid, ID, 'data').trim(), 'Documents');
+  docs = path.join(sim('get_app_container', phone.udid, ID, 'data').trim(), 'Documents');
   for (const [f, hz] of [['Music/Pack/Test Kick.wav', 60], ['Music/Pack/Test Lead A.wav', 440], ['Elsewhere/Drive Pack/Picked Snare.wav', 200]]) { fs.mkdirSync(path.dirname(path.join(docs, f)), { recursive: true }); fs.writeFileSync(path.join(docs, f), tone(hz)); }
   await phase(1, 'PHASE 1 OK');
   await phase(2, 'IOS APP OK');

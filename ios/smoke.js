@@ -5,7 +5,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const $ = id => document.getElementById(id);
 const must = (v, what) => { if (!v) throw new Error(what); };
 async function until(what, f, ms = 40000) { const end = Date.now() + ms; let v; while (Date.now() < end) { v = await f(); if (v) return v; await sleep(200); } throw new Error('timed out: ' + what); }
-const shot = async n => { await sleep(700); await say('SHOT ' + n); await sleep(3500); };
+// the simulator test answers each SHOT with a file once the picture is taken
+const shot = async n => { await sleep(900); await say('SHOT ' + n); const d = await claude.use('desktop'); await until('picture ' + n, () => d.fs.exists('/Crate/shot-' + n), 60000); };
 const mine = () => document.querySelectorAll('#list .row[data-id^="u:"]');
 const errors = []; window.addEventListener('error', e => errors.push(e.message));
 try {
@@ -51,7 +52,8 @@ try {
 
   // hold a finger on a sound: its menu opens, and letting go presses nothing
   const row = mine()[1], at = row.getBoundingClientRect(), pe = n => row.querySelector('.nm').dispatchEvent(new PointerEvent(n, { bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: true, clientX: at.x + 90, clientY: at.y + 20 }));
-  pe('pointerdown'); await until('menu on hold', () => !$('ctxmenu').hidden, 3000); pe('pointerup'); await shot('menu');
+  pe('pointerdown'); await until('menu on hold', () => !$('ctxmenu').hidden, 3000); pe('pointerup');
+  const was = $('pname').innerText; row.querySelector('.nm').click(); must($('pname').innerText === was && !$('ctxmenu').hidden, 'letting go presses nothing'); await shot('menu');
   must(crateBack(), 'menu closes'); await say('ok   holding a sound opens its menu');
 
   $('pexp').click();
