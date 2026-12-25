@@ -33,10 +33,12 @@ if(UNIX AND NOT APPLE)
   list(APPEND DEFS JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0 JUCE_USE_XCURSOR=0 JUCE_USE_XINPUT=0 JUCE_ALSA=0 JUCE_JACK=0)
 endif()
 
-juce_add_plugin(CrateBass PRODUCT_NAME "Crate Bass" COMPANY_NAME "Crate" BUNDLE_ID com.crate.bass
+# Keep BUNDLE_ID and both codes: projects made when this was called Crate Bass find it by them.
+juce_add_plugin(CrateBass PRODUCT_NAME "Crate Dubplate" COMPANY_NAME "Crate" BUNDLE_ID com.crate.bass
   DESCRIPTION "All-in-one bass effects" PLUGIN_MANUFACTURER_CODE Crte PLUGIN_CODE Crbs FORMATS ${FORMATS}
-  IS_SYNTH FALSE NEEDS_MIDI_INPUT TRUE NEEDS_MIDI_OUTPUT FALSE COPY_PLUGIN_AFTER_BUILD ${CRATE_BASS_COPY}
-  VST3_CATEGORIES Fx Distortion AU_MAIN_TYPE kAudioUnitType_MusicEffect)
+  IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE NEEDS_MIDI_OUTPUT FALSE COPY_PLUGIN_AFTER_BUILD ${CRATE_BASS_COPY}
+  # A plain audio effect. With MIDI input the Audio Unit becomes a "music effect", which Logic lists with the instruments.
+  VST3_CATEGORIES Fx Distortion AU_MAIN_TYPE kAudioUnitType_Effect)
 target_sources(CrateBass PRIVATE ${SOURCES})
 target_compile_definitions(CrateBass PUBLIC ${DEFS})
 target_link_libraries(CrateBass PRIVATE CrateBassFonts juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)

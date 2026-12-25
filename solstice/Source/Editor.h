@@ -165,7 +165,7 @@ private:
     };
 
     void timerCallback() override;
-    int mapping = -1, slow = 0;
+    int mapping = -1;
     juce::uint32 flashUntil = 0;
     juce::TextButton dice { "Dice" }, zero { "Reset" };
     void place (int param, juce::Rectangle<int> area, int band);

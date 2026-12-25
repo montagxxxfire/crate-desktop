@@ -18,10 +18,11 @@ const CATALOG = [
     after: 'Rescan plug-ins in your DAW (or restart it), then load PocketKit as an instrument.'
   },
   {
-    id: 'bass', name: 'Crate Bass', dir: 'bass',
-    files: { vst3: 'Crate Bass.vst3', au: 'Crate Bass.component' },
+    id: 'bass', name: 'Crate Dubplate', dir: 'bass',
+    files: { vst3: 'Crate Dubplate.vst3', au: 'Crate Dubplate.component' },
+    was: { vst3: 'Crate Bass.vst3', au: 'Crate Bass.component' },   // its name in 0.1.13; same plug-in ID, so only one may be installed
     about: 'All-in-one bass effects: Crate’s bass chains and macros, a separate sub section, and resampling. Works in any DAW, without Crate.',
-    after: 'Rescan plug-ins in your DAW (or restart it), then put Crate Bass on a bass track as an audio effect.'
+    after: 'Rescan plug-ins in your DAW (or restart it), then put Crate Dubplate on a bass track as an audio effect.'
   },
   {
     id: 'solstice', name: 'Solstice', dir: 'solstice',
@@ -83,6 +84,7 @@ function status() {
         formats[k] = !!have;
         if (have && available && have !== binarySha(path.join(src, f))) state = 'different';
       }
+      if (Object.entries(p.was || {}).some(([k, f]) => fs.existsSync(path.join(DEST[k], f)))) state = 'different';
       if (state !== 'different' && Object.values(formats).every(Boolean)) state = 'installed';
       return { id: p.id, name: p.name, about: p.about, available, state, formats, where: Object.keys(p.files).map(k => path.join(DEST[k], p.files[k])) };
     })
@@ -107,12 +109,18 @@ async function install(id) {
     fs.mkdirSync(DEST[k], { recursive: true });
     await copyBundle(path.join(src, f), path.join(DEST[k], f));
   }
+  removeOldName(p);
   // Make Logic and Live see the new AU right away.
   if (process.platform === 'darwin') await run('/usr/bin/killall', ['-9', 'AudioComponentRegistrar']).catch(() => {});
 }
 
+function removeOldName(p) {
+  for (const [k, f] of Object.entries(p.was || {})) fs.rmSync(path.join(DEST[k], f), { recursive: true, force: true });
+}
+
 function remove(id) {
   const p = find(id);
+  removeOldName(p);
   for (const [k, f] of Object.entries(p.files)) fs.rmSync(path.join(DEST[k], f), { recursive: true, force: true });
 }
 

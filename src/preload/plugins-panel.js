@@ -1,5 +1,5 @@
 'use strict';
-// Adds "Crate's plug-ins" (PocketKit, Crate Bass, Solstice and Crate Bridge, which
+// Adds "Crate's plug-ins" (PocketKit, Crate Dubplate, Solstice and Crate Bridge, which
 // ship inside Crate.app) to the page's Preferences → Plugins section, with Install /
 // Update / Remove buttons. The page itself is never edited: this watches the
 // Preferences body (#prefb) and appends the block whenever the page draws

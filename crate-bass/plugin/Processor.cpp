@@ -16,7 +16,6 @@ CrateBassProcessor::CrateBassProcessor() : AudioProcessor(buses()), engine(std::
     for (int i = 0; i < rp::NPARAM; i++) param[i] = addF("p" + String(i), String(rp::moduleName(jmin(i / 4, (int) rp::NMOD))) + " " + rp::pinfo(i).name, rp::pinfo(i).def, i);
     for (int i = 0; i < rp::NMOD; i++) on[i] = addB("on" + String(i), String(rp::moduleName(i)) + " on", false);
     monitor = addB("monitor", "Hear print only", false); sync = addB("sync", "Lock loop to host", false);
-    for (auto& c : cc) c = -1; for (auto& v : ccVal) v = -1;
     formats.registerBasicFormats(); patch.init(); loadPreset(0, false); startTimerHz(60);
 }
 CrateBassProcessor::~CrateBassProcessor() { stopTimer(); pool.removeAllJobs(true, 20000); }
@@ -27,7 +26,7 @@ bool CrateBassProcessor::isBusesLayoutSupported(const BusesLayout& l) const {
 void CrateBassProcessor::prepareToPlay(double s, int) { sr = s; engine = std::make_unique<rp::Engine>(); engine->prepare((float) s); capture = 0; capBuf.setSize(2, (int) (maxSeconds * s)); wasPreview = wasSynced = false; }
 
 // ---------------- audio thread ----------------
-void CrateBassProcessor::processBlock(AudioBuffer<float>& b, MidiBuffer& midi) {
+void CrateBassProcessor::processBlock(AudioBuffer<float>& b, MidiBuffer&) {
     ScopedNoDenormals nd; const int n = b.getNumSamples(); if (n == 0) return;
     if (getMainBusNumInputChannels() == 1 && b.getNumChannels() > 1) b.copyFrom(1, 0, b, 0, 0, n);
     for (int c = getMainBusNumInputChannels() == 1 ? 2 : getTotalNumInputChannels(); c < b.getNumChannels(); c++) b.clear(c, 0, n);
@@ -49,23 +48,14 @@ void CrateBassProcessor::processBlock(AudioBuffer<float>& b, MidiBuffer& midi) {
     }
     const bool sy = sync->getValue() > .5f && rolling, pv = preview; auto& e = *engine; e.monitorPrint = monitor->getValue() > .5f && playing != nullptr;
     if (sy != wasSynced || pv != wasPreview) { if (sy || pv) e.playLoop(); else if (e.mode == rp::LOOPING) e.stop(); wasSynced = sy; wasPreview = pv; }
-    int un = uiNote; if (un != lastUi) { if (un >= 0) e.noteOn(un); else e.noteOff(lastUi); lastUi = un; }
     rp::Sample s; if (playing) s = playing->view();
     int at = 0; auto run = [&](int to) { if (to > at) { e.process(live, s, L + at, R + at, to - at, bpm, rolling && !(pv && !sy) ? ppq + at * bpm / 60 / sr : -1); at = to; } };
-    for (const auto m : midi) {
-        auto msg = m.getMessage(); run(jlimit(at, n, m.samplePosition));
-        if (msg.isNoteOn()) { if (playing) e.noteOn(msg.getNoteNumber()); }
-        else if (msg.isNoteOff()) e.noteOff(msg.getNoteNumber());
-        else if (msg.isAllNotesOff() || msg.isAllSoundOff()) e.stop();
-        else if (msg.isController()) { int c = msg.getControllerNumber(), k = learn.exchange(-1); if (k >= 0) { for (auto& q : cc) if (q == k) q = -1; cc[c] = k; } if (cc[c] >= 0) ccVal[cc[c]] = msg.getControllerValue() / 127.f; }
-    }
-    run(n); midi.clear(); { int w = scopeAt; for (int i = 0; i < n; i++) scope[(w + i) & (scopeN - 1)] = (L[i] + R[i]) * .5f; scopeAt = (w + n) & (scopeN - 1); }
+    run(n); { int w = scopeAt; for (int i = 0; i < n; i++) scope[(w + i) & (scopeN - 1)] = (L[i] + R[i]) * .5f; scopeAt = (w + n) & (scopeN - 1); }
     playhead = e.mode == rp::STOPPED ? -1.f : e.mode == rp::SLICE ? (e.slice + (float) (e.spos / jmax(1, s.len) * 16)) / 16 : (float) (e.ph - std::floor(e.ph)); peak = e.peak;
 }
 
 // ---------------- message thread ----------------
 void CrateBassProcessor::timerCallback() {
-    for (int i = 0; i < rp::NMACRO; i++) { float v = ccVal[i].exchange(-1); if (v >= 0) { macro[i]->beginChangeGesture(); set(macro[i], v); macro[i]->endChangeGesture(); } }
     if (capReady.exchange(false)) finishCapture();
     keep.erase(std::remove_if(keep.begin(), keep.end(), [](auto& c) { return c->getReferenceCount() == 1; }), keep.end());
 }
@@ -76,7 +66,7 @@ rp::State CrateBassProcessor::snapshot() const {
 }
 void CrateBassProcessor::edit(std::function<void(rp::State&)> f) { auto s = patch; f(s); { const SpinLock::ScopedLockType l(lock); patch = s; } revision++; updateHostDisplay(ChangeDetails().withNonParameterStateChanged(true)); }
 void CrateBassProcessor::loadPatch(const String& text) {
-    rp::State s; if (!rp::parsePatch(text.toRawUTF8(), s)) { status = "That text is not a Crate Bass patch"; revision++; return; }
+    rp::State s; if (!rp::parsePatch(text.toRawUTF8(), s)) { status = "That text is not a Crate Dubplate patch"; revision++; return; }
     status = {}; applyState(s);
 }
 void CrateBassProcessor::applyState(const rp::State& s) {
@@ -121,18 +111,17 @@ bool CrateBassProcessor::writeWav(const File& f) const {
     if (gen < 0) return false; auto c = gens[(size_t) gen]; f.deleteFile(); auto os = f.createOutputStream(); if (!os) return false; WavAudioFormat w;
     std::unique_ptr<AudioFormatWriter> wr(w.createWriterFor(os.get(), c->sr, 2, 24, {}, 0)); if (!wr) return false; os.release(); return wr->writeFromAudioSampleBuffer(c->buf, 0, c->buf.getNumSamples());
 }
-File CrateBassProcessor::writeTempWav() const { auto f = File::getSpecialLocation(File::tempDirectory).getChildFile("Crate Bass").getNonexistentChildFile(File::createLegalFileName(gen < 0 ? "Crate Bass" : gens[(size_t) gen]->label + " gen " + String(gen)), ".wav"); f.getParentDirectory().createDirectory(); return writeWav(f) ? f : File(); }
+File CrateBassProcessor::writeTempWav() const { auto f = File::getSpecialLocation(File::tempDirectory).getChildFile("Crate Dubplate").getNonexistentChildFile(File::createLegalFileName(gen < 0 ? "Crate Dubplate" : gens[(size_t) gen]->label + " gen " + String(gen)), ".wav"); f.getParentDirectory().createDirectory(); return writeWav(f) ? f : File(); }
 
 void CrateBassProcessor::getStateInformation(MemoryBlock& mb) {
-    ValueTree t("Crate Bass"); t.setProperty("patch", patchText(), nullptr); t.setProperty("monitor", monitor->getValue(), nullptr); t.setProperty("sync", sync->getValue(), nullptr);
-    StringArray m; for (auto& c : cc) m.add(String(c.load())); t.setProperty("cc", m.joinIntoString(" "), nullptr);
+    ValueTree t("Crate Bass"); // the plug-in's first name; kept so older projects load
+    t.setProperty("patch", patchText(), nullptr); t.setProperty("monitor", monitor->getValue(), nullptr); t.setProperty("sync", sync->getValue(), nullptr);
     if (gen >= 0) { auto c = gens[(size_t) gen]; MemoryBlock a; FlacAudioFormat f; { std::unique_ptr<AudioFormatWriter> w(f.createWriterFor(new MemoryOutputStream(a, false), c->sr, 2, 24, {}, 5)); if (w) w->writeFromAudioSampleBuffer(c->buf, 0, c->buf.getNumSamples()); }
         t.setProperty("audio", a, nullptr); t.setProperty("beats", c->beats, nullptr); t.setProperty("label", c->label, nullptr); }
     MemoryOutputStream os(mb, false); t.writeToStream(os);
 }
 void CrateBassProcessor::setStateInformation(const void* d, int n) {
     auto t = ValueTree::readFromData(d, (size_t) n); if (!t.hasType("Crate Bass")) return; loadPatch(t["patch"].toString()); set(monitor, t["monitor"]); set(sync, t["sync"]);
-    auto m = StringArray::fromTokens(t["cc"].toString(), " ", ""); for (int i = 0; i < jmin(128, m.size()); i++) cc[i] = jlimit(-1, rp::NMACRO - 1, m[i].getIntValue());
     if (auto* a = t["audio"].getBinaryData()) { FlacAudioFormat f; std::unique_ptr<AudioFormatReader> r(f.createReaderFor(new MemoryInputStream(*a, false), true)); if (r && r->lengthInSamples > 64) { Clip::Ptr c = new Clip; c->sr = r->sampleRate; c->buf.setSize(2, (int) r->lengthInSamples); r->read(&c->buf, 0, (int) r->lengthInSamples, 0, true, true); c->beats = t["beats"]; c->label = t["label"].toString(); addClip(c, true); } }
     else { gens.clear(); gen = -1; publish(); }
 }

@@ -75,24 +75,24 @@ jobs:
       - name: Build the PocketKit plugin (VST3 + AU, universal)
         if: runner.os == 'macOS'
         run: npm run build:pocketkit
-      - name: Build the Crate Bass plugin (VST3 + AU, universal)
+      - name: Build the Crate Dubplate plugin (VST3 + AU, universal)
         if: runner.os == 'macOS'
         run: npm run build:bass
       - name: Build the Solstice plugin (VST3 + AU, universal)
         if: runner.os == 'macOS'
         run: npm run build:solstice
         env:
-          TESTS: ${{ needs.prepare.outputs.publish != 'true' && '1' || '0' }}
-      - name: Validate the Crate Bass Audio Unit (test builds)
+          TESTS: '1'     # releases too: nothing publishes unless its checks pass
+      - name: Validate the Crate Dubplate Audio Unit (test builds)
         if: runner.os == 'macOS' && needs.prepare.outputs.publish != 'true'
         run: |
           mkdir -p ~/Library/Audio/Plug-Ins/Components
-          ditto "dist-bass/Crate Bass.component" ~/Library/Audio/Plug-Ins/Components/"Crate Bass.component"
+          ditto "dist-bass/Crate Dubplate.component" ~/Library/Audio/Plug-Ins/Components/"Crate Dubplate.component"
           killall -9 AudioComponentRegistrar 2>/dev/null || true
           sleep 3
-          auval -v aumf Crbs Crte
-      - name: Validate the Solstice Audio Unit (test builds)
-        if: runner.os == 'macOS' && needs.prepare.outputs.publish != 'true'
+          auval -v aufx Crbs Crte
+      - name: Validate the Solstice Audio Unit
+        if: runner.os == 'macOS'
         run: |
           mkdir -p ~/Library/Audio/Plug-Ins/Components
           ditto dist-solstice/Solstice.component ~/Library/Audio/Plug-Ins/Components/Solstice.component
@@ -107,10 +107,10 @@ jobs:
           for a in dist/mac-arm64/Crate.app dist/mac/Crate.app; do
             ls "$a/Contents/Resources/bridge/Crate Bridge.vst3" "$a/Contents/Resources/bridge/Crate Bridge.component" >/dev/null
             ls "$a/Contents/Resources/pocketkit/PocketKit.vst3" "$a/Contents/Resources/pocketkit/PocketKit.component" >/dev/null
-            ls "$a/Contents/Resources/bass/Crate Bass.vst3" "$a/Contents/Resources/bass/Crate Bass.component" >/dev/null
+            ls "$a/Contents/Resources/bass/Crate Dubplate.vst3" "$a/Contents/Resources/bass/Crate Dubplate.component" >/dev/null
             ls "$a/Contents/Resources/solstice/Solstice.vst3" "$a/Contents/Resources/solstice/Solstice.component" >/dev/null
             codesign --verify --deep --strict "$a"
-            echo "$a: Bridge, PocketKit, Crate Bass and Solstice included, signature OK"
+            echo "$a: Bridge, PocketKit, Crate Dubplate and Solstice included, signature OK"
           done
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
