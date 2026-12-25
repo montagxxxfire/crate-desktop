@@ -16,14 +16,14 @@ h2{font-size:18px;font-weight:700;margin:0 0 6px}
 button,select{font:600 16px Rubik,system-ui,sans-serif;color:inherit;border:0;border-radius:4px;min-height:44px;cursor:pointer;background:color-mix(in srgb,currentColor 13%,transparent)}
 button:hover,select:hover{background:color-mix(in srgb,currentColor 22%,transparent)}
 :focus-visible{outline:3px solid currentColor;outline-offset:2px}
-option,optgroup{color:#32070f;background:#fff3ee}
+option{color:#32070f;background:#fff3ee}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
 .top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
-.pick{display:flex;gap:6px}.pick button{width:44px}.pick select{width:200px;padding:0 10px}
+.pick{display:flex;gap:6px}.pick{flex:0 1 460px}.pick button{width:44px;flex:none}#preset{flex:1 1 auto;display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--maroon);color:var(--bone);text-align:left}#preset:hover,#preset[aria-expanded=true]{background:var(--red)}#preset b{flex:1;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#preset small{color:var(--pink);font-weight:400;font-size:13px;white-space:nowrap}@media(max-width:480px){#preset small{display:none}}
 #hint{flex:1 1 240px;margin:0}
 .stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center}
 @media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
@@ -39,9 +39,42 @@ option,optgroup{color:#32070f;background:#fff3ee}
 </style>
 <header class="band top" style="--g:var(--bone);--i:var(--maroon)">
   <h1>Solstice</h1>
-  <div class="pick"><button id="prev" aria-label="Previous preset">&lt;</button><select id="preset" aria-label="Preset"></select><button id="next" aria-label="Next preset">&gt;</button></div>
+  <div class="pick"><button id="preset" aria-expanded="false" aria-controls="lib"><svg width="18" height="16" viewBox="0 0 18 16" fill="currentColor" aria-hidden="true"><path d="M0 0h3v3H0zM6 0h12v3H6zM0 6.500h3v3H0zM6 6.500h12v3H6zM0 13h3v3H0zM6 13h12v3H6z"/></svg><b id="pn"></b><small id="pc"></small></button><button id="prev" aria-label="Previous preset">&lt;</button><button id="next" aria-label="Next preset">&gt;</button></div>
   <p id="hint"></p>
 </header>
+<style>
+#lib{display:grid;grid-template-columns:226px minmax(0,1fr) 280px;height:min(680px,calc(100vh - 90px));background:var(--bone)}
+#lib[hidden]{display:none}
+#cats{background:var(--maroon);color:var(--pink);padding:12px 10px;overflow-y:auto}
+#cats button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 12px;background:none;font-size:15px;text-align:left}
+#cats button:hover{background:#ffc4bf26}#cats button[aria-pressed=true]{background:var(--pink);color:var(--maroon)}
+#cats span{font-weight:400;font-size:13px}
+#mid{display:flex;flex-direction:column;padding:16px 20px 0;min-height:0}
+#find{font:16px Rubik,system-ui,sans-serif;height:44px;padding:0 14px;color:var(--maroon);background:#fff;border:1px solid #32070f55;border-radius:4px;width:100%}
+#find::placeholder{color:#32070fb0}
+#tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}#tags button{min-height:34px;padding:0 11px;font-size:14px}#tags button[aria-pressed=true]{background:var(--red);color:var(--bone)}
+#count{margin:0 0 6px 12px;font-size:14px}
+#list{overflow-y:auto;flex:1;margin:0;padding:0 0 12px;list-style:none}
+#list li{display:flex;align-items:center;border-bottom:1px solid #32070f1f}
+#list button{background:none;min-height:44px}
+#list .h{width:44px;flex:none;color:var(--red);display:grid;place-items:center}
+#list .n{flex:1;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:0 14px 0 2px}
+#list small{font-weight:400;font-size:13px}
+#list li:hover{background:#32070f0d}#list li.on{background:var(--red);color:var(--bone);border-radius:4px}#list li.on .h{color:var(--bone)}
+#info{background:var(--red);color:var(--bone);padding:20px 22px;display:flex;flex-direction:column;overflow-y:auto}
+#info h2{font-size:29px;line-height:1.1;margin:0 0 6px}#info strong{color:var(--pink);font-size:15px}#info p{margin:10px 0 18px}
+#info .m{font-size:14px;margin-bottom:12px}#info .m i{display:block;height:9px;border-radius:5px;background:#32070f66;margin-top:4px}#info .m u{display:block;height:9px;border-radius:5px;background:var(--bone);min-width:9px}
+#chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 18px}#chips span{background:var(--maroon);color:var(--pink);font-weight:600;font-size:13px;padding:3px 10px;border-radius:4px}
+#info button{width:100%;margin-top:8px;flex:none}#like{margin-top:auto!important}
+@media(max-width:900px){#lib{grid-template-columns:190px minmax(0,1fr)}#info{display:none}#shut2{display:block!important}}
+@media(max-width:600px){#lib{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}#cats{display:flex;overflow-x:auto;padding:8px 12px}#cats button{width:auto;white-space:nowrap;flex:none}#mid{padding:12px 16px 0}}
+#shut2{display:none;margin:0 0 12px;flex:none}
+</style>
+<section id="lib" aria-label="Preset browser" hidden>
+  <nav id="cats" aria-label="Categories"></nav>
+  <div id="mid"><input id="find" type="search" placeholder="Search names and descriptions" aria-label="Search presets" autocomplete="off"><div id="tags"></div><p id="count" role="status"></p><ul id="list"></ul><button id="shut2">Close</button></div>
+  <aside id="info"><h2 id="in"></h2><strong id="ic"></strong><p id="ih"></p><div id="im"></div><div id="chips"></div><button id="like"></button><button id="shut">Close</button></aside>
+</section>
 <section class="band" style="--g:var(--red);--i:var(--bone);--a:var(--bone)">
   <div class="stage">
     <canvas id="maw" role="img" aria-label="A mouth whose shape is the current vowel and whose teeth are the vocoder bands. Drag across for the vowel, up and down for growl."></canvas>
@@ -255,15 +288,51 @@ T.params.forEach((p, i) => {
     setP(i, p.step ? Math.min(p.max, Math.max(p.min, vals[i] + Math.sign(d))) : toVal(p, toPos(p, vals[i]) + d * .02));
   };
 });
-$('preset').innerHTML = T.groups.map((g, k) => `<optgroup label="${g.name}">${T.presets.map((p, i) => p.g === k ? `<option value="${i}">${p.name}</option>` : '').join('')}</optgroup>`).join('');
+// ---- preset browser: same categories, tags and favorites as the plugin
+let favs = []; try { favs = JSON.parse(localStorage.getItem('solstice-favorites')) || []; } catch {}
+if (!Array.isArray(favs)) favs = [];
+let cat = -1, tagMask = 0, shown = T.presets.map((_, i) => i);
+const liked = i => favs.includes(T.presets[i].name);
+const HEART = on => `<svg width="18" height="17" viewBox="0 0 18 17" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 15.500C-3 7.500 2-1.500 9 4c7-5.500 12 3.500 0 11.500z"/></svg>`;
+const inCat = (i, c) => c === -1 || (c === -2 ? liked(i) : T.presets[i].g === c);
+const fits = (i, c) => { const p = T.presets[i], hay = `${p.name} ${p.hint} ${T.groups[p.g].name}`.toLowerCase(); return inCat(i, c) && (p.t & tagMask) === tagMask && $('find').value.toLowerCase().split(/\s+/).every(w => hay.includes(w)); };
+function drawLib() {
+  shown = T.presets.map((_, i) => i).filter(i => fits(i, cat));
+  const row = (c, n) => `<button data-c="${c}" aria-pressed="${c === cat}">${n}<span>${T.presets.filter((_, i) => fits(i, c)).length}</span></button>`;
+  $('cats').innerHTML = row(-1, 'All presets') + row(-2, 'Favorites') + T.groups.map((x, c) => row(c, x.name)).join('');
+  $('tags').innerHTML = T.tags.map((t, k) => `<button data-t="${k}" aria-pressed="${!!(tagMask >> k & 1)}">${t}</button>`).join('');
+  $('count').textContent = shown.length ? shown.length + (shown.length === 1 ? ' preset' : ' presets') : 'Nothing matches. Clear the search or a tag.';
+  $('list').innerHTML = shown.map(i => `<li data-i="${i}"><button class="h" aria-pressed="${liked(i)}" aria-label="Favorite ${T.presets[i].name}">${HEART(liked(i))}</button><button class="n">${T.presets[i].name}<small>${T.groups[T.presets[i].g].name}</small></button></li>`).join('');
+  markLib();
+}
+function markLib() {
+  const p = T.presets[preset];
+  for (const li of $('list').children) { const on = +li.dataset.i === preset; li.classList.toggle('on', on); li.lastChild.setAttribute('aria-current', on); if (on && !$('lib').hidden) li.scrollIntoView({ block: 'nearest' }); }
+  $('in').textContent = p.name; $('ic').textContent = T.groups[p.g].name; $('ih').textContent = p.hint;
+  $('im').innerHTML = ['Growl', 'Talk', 'Dirt', 'Size'].map((n, k) => `<div class="m">${n}<i><u style="width:${p.m[k] * 100}%"></u></i></div>`).join('');
+  $('chips').innerHTML = T.tags.filter((_, k) => p.t >> k & 1).map(t => `<span>${t}</span>`).join('');
+  $('like').textContent = liked(preset) ? 'Remove from favorites' : 'Add to favorites';
+}
+function like(i) { const n = T.presets[i].name; favs = liked(i) ? favs.filter(f => f !== n) : [...favs, n]; try { localStorage.setItem('solstice-favorites', JSON.stringify(favs)); } catch {} drawLib(); }
+function openLib(on) { $('lib').hidden = !on; $('preset').setAttribute('aria-expanded', on); if (on) { drawLib(); if (matchMedia('(hover:hover)').matches) $('find').focus(); } else $('preset').focus(); }
+$('preset').onclick = () => openLib($('lib').hidden); $('shut').onclick = $('shut2').onclick = () => openLib(false);
+$('find').oninput = drawLib; $('like').onclick = () => like(preset);
+$('cats').onclick = e => { const b = e.target.closest('button'); if (b) { cat = +b.dataset.c; drawLib(); $('list').scrollTop = 0; $('cats').querySelector('[aria-pressed=true]').focus(); } };
+$('tags').onclick = e => { const b = e.target.closest('button'); if (b) { tagMask ^= 1 << b.dataset.t; drawLib(); $('tags').children[b.dataset.t].focus(); } };
+$('list').onclick = e => { const li = e.target.closest('li'); if (!li) return; const i = +li.dataset.i; if (e.target.closest('.h')) { like(i); $('list').querySelector(`[data-i="${i}"] .h`)?.focus(); } else choose(i); };
+$('lib').onkeydown = e => {
+  if (e.key === 'Escape') { e.preventDefault(); openLib(false); }
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !e.target.closest('#cats,#tags')) { e.preventDefault(); step(e.key === 'ArrowDown' ? 1 : -1); }
+};
+function step(d) { const l = shown.length ? shown : T.presets.map((_, i) => i), k = l.indexOf(preset); choose(k < 0 ? (d > 0 ? l[0] : l[l.length - 1]) : l[(k + d + l.length) % l.length]); }
 function choose(i) {
   preset = (i + T.presets.length) % T.presets.length; vals = T.presets[preset].v.slice();
   send({ clear: 1 }); send({ vals }); T.params.forEach((_, k) => paint(k)); paintTop(); save();
   if (vals[ix.vsrc] === 2 && !vocal) $('say').textContent = 'This preset needs a voice: press Load a vocal and pick any recording.';
 }
-$('preset').onchange = e => choose(+e.target.value); $('prev').onclick = () => choose(preset - 1); $('next').onclick = () => choose(preset + 1);
+$('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
 function paintTop() {
-  $('preset').value = preset; $('hint').textContent = T.groups[T.presets[preset].g].name + ': ' + T.presets[preset].hint;
+  $('pn').textContent = T.presets[preset].name; $('pc').textContent = T.groups[T.presets[preset].g].name; $('hint').textContent = T.presets[preset].hint; markLib();
   $('tempo').value = bpm; $('bpm').textContent = bpm; $('drums').setAttribute('aria-pressed', drums);
 }
 

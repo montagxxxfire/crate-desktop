@@ -17,6 +17,7 @@ JUCE 8.0.15 and installs the plugin. `TESTS=1 bash build.sh` also runs the engin
 - There are 135 presets in 13 categories: Growls, Talking, Metal, Screeches, Fills and Stutters, Reese and Neuro,
   Subs and 808s, Leads, Robots and Choirs, Stabs and Plucks, Effects, Your Voice (needs a vocal on the sidechain)
   and Building Blocks. They are matched in loudness.
+- Click the preset name to open the browser: categories, search, tags and favorites. Sounds load as you click or arrow through them.
 - **Wobble > Rate** is the main performance control. Automate it: 1/8, then 1/16T, then 1/4.
 - Drag the mouth: across changes the vowel, up and down changes growl.
 - Mod wheel pushes the vowel towards "ee". Pitch bend is 12 semitones.

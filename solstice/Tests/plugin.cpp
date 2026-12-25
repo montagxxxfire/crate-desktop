@@ -1,6 +1,6 @@
 // Loads the built VST3 the way a host does, plays it, and saves a picture of the editor.
 // Usage: PluginTests path/to/Solstice.vst3 editor.png
-#include "../Source/Plugin.h"
+#include "../Source/Editor.h"
 #include <iostream>
 using namespace juce;
 
@@ -77,17 +77,41 @@ int main (int argc, char** argv)
     p.prepareToPlay (48000.0, 512);
     {
         std::unique_ptr<AudioProcessorEditor> ed (p.createEditor());
-        for (auto* child : ed->getChildren())      // the preset menu must offer every preset once
-            for (auto* c : child->getChildren())
-                if (auto* box = dynamic_cast<ComboBox*> (c))
-                {
-                    check (box->getNumItems() == sol::NumPresets, "preset menu lists all " + String (box->getNumItems()));
-                    p.applyPreset (sol::NumPresets - 1);
-                    MessageManager::getInstance()->runDispatchLoopUntil (400);
-                    check (box->getText() == sol::kPresets[sol::NumPresets - 1].name, "menu follows the current preset: " + box->getText());
-                    box->setSelectedId (1, sendNotificationSync);
-                    check (p.getCurrentProgram() == 0, "choosing from the menu loads the preset");
-                }
+        auto* editor = dynamic_cast<SolsticeEditor*> (ed.get());
+        auto& br = editor->browser;
+        editor->showBrowser (true);
+        check (br.isVisible() && (int) br.shown.size() == sol::NumPresets, "browser lists all " + String ((int) br.shown.size()) + " presets");
+        for (int g = 0, total = 0; g < sol::NumPresetGroups; ++g)
+        {
+            br.category = g; br.refresh(); total += (int) br.shown.size();
+            if (g == sol::NumPresetGroups - 1) check (total == sol::NumPresets, "every preset is in one category");
+        }
+        br.category = PresetBrowser::All; br.search.setText ("yoi", false); br.refresh();
+        check (br.shown.size() == 4, "search finds the four yois, found " + String ((int) br.shown.size()));
+        br.search.clear();
+        for (unsigned t = 0; t < sol::NumTags; ++t)
+        {
+            br.tags = 1u << t; br.refresh();
+            check (br.shown.size() > 5 && br.shown.size() < 110, String ("tag ") + sol::kTagNames[t] + ": " + String ((int) br.shown.size()));
+        }
+        br.tags = 0; br.category = 2; br.refresh();
+        p.applyPreset (br.shown.back()); br.step (1);
+        check (p.getCurrentProgram() == br.shown.front(), "next stays inside the chosen category");
+        const bool was = br.isFavorite (3);
+        br.setFavorite (3, true); br.open(); check (br.isFavorite (3), "favorites are remembered");
+        br.setFavorite (3, was);
+        br.category = 0; br.setFavorite (0, true); br.setFavorite (2, true); p.applyPreset (4); br.refresh();
+        if (argc > 3)
+        {
+            MessageManager::getInstance()->runDispatchLoopUntil (400);
+            File file (File::getCurrentWorkingDirectory().getChildFile (String (argv[3])));
+            file.deleteFile();
+            FileOutputStream out (file);
+            PNGImageFormat().writeImageToStream (ed->createComponentSnapshot (ed->getLocalBounds()), out);
+        }
+        br.setFavorite (0, false); br.setFavorite (2, false);
+        editor->showBrowser (false);
+        p.applyPreset (0);
         AudioBuffer<float> buf (2, 512);
         MidiBuffer m;
         m.addEvent (MidiMessage::noteOn (1, 29, 1.0f), 0);

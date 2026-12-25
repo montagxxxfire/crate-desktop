@@ -1,4 +1,5 @@
 #include "Editor.h"
+#include <algorithm>
 using namespace juce;
 
 namespace
@@ -71,7 +72,8 @@ Font SolsticeLook::getComboBoxFont (ComboBox& c) { return makeFont (c.getHeight(
 
 void SolsticeLook::drawButtonBackground (Graphics& g, Button& b, const Colour&, bool over, bool down)
 {
-    g.setColour (maroon.withAlpha (down ? 0.3f : (over ? 0.22f : 0.13f)));
+    const auto ink = b.findColour (TextButton::textColourOffId);
+    g.setColour (b.getToggleState() ? red : ink.withAlpha (down ? 0.3f : (over ? 0.22f : 0.13f)));
     g.fillRoundedRectangle (b.getLocalBounds().toFloat(), 4.0f);
 }
 
@@ -218,32 +220,330 @@ void SolsticeEditor::Control::resized()
     if (menu != nullptr) menu->setBounds (r.withSizeKeepingCentre (jmin (getWidth() - 6, 96), 26).translated (0, -8));
 }
 
+// ---------------------------------------------------------------- preset bar and browser
+static Path heartPath (Rectangle<float> r)
+{
+    Path p;
+    p.startNewSubPath (0.5f, 0.95f);
+    p.cubicTo (-0.25f, 0.45f, 0.05f, -0.10f, 0.5f, 0.24f);
+    p.cubicTo (0.95f, -0.10f, 1.25f, 0.45f, 0.5f, 0.95f);
+    p.closeSubPath();
+    p.applyTransform (AffineTransform::scale (r.getWidth(), r.getHeight()).translated (r.getX(), r.getY()));
+    return p;
+}
+
+void PresetBar::paintButton (Graphics& g, bool over, bool)
+{
+    const auto b = getLocalBounds().toFloat();
+    g.setColour (over || getToggleState() ? red : maroon);
+    g.fillRoundedRectangle (b, 4.0f);
+    g.setColour (bone);
+    for (int i = 0; i < 3; ++i)                 // library shelves
+    {
+        g.fillRect (14.0f, 12.0f + 6.5f * (float) i, 3.0f, 3.0f);
+        g.fillRect (20.0f, 12.0f + 6.5f * (float) i, 12.0f, 3.0f);
+    }
+    g.setFont (makeFont (18.0f, true));
+    g.drawText (name, 44, 0, 180, getHeight(), Justification::centredLeft);
+    g.setColour (pink);
+    g.setFont (makeFont (13.0f));
+    g.drawText (category, getWidth() - 160, 0, 126, getHeight(), Justification::centredRight);
+    Path arrow;
+    const float ax = b.getRight() - 18.0f, ay = b.getCentreY(), d = getToggleState() ? -1.0f : 1.0f;
+    arrow.addTriangle (ax - 5.0f, ay - 3.0f * d, ax + 5.0f, ay - 3.0f * d, ax, ay + 4.0f * d);
+    g.fillPath (arrow);
+}
+
+namespace { constexpr int catW = 226, infoW = 286, rowH = 38; }
+
+PresetBrowser::PresetBrowser (SolsticeProcessor& p) : proc (p)
+{
+    PropertiesFile::Options o;
+    o.applicationName = "Solstice";
+    o.folderName = "Crate";
+    o.filenameSuffix = ".settings";
+    o.osxLibrarySubFolder = "Application Support";
+    settings = std::make_unique<PropertiesFile> (o);
+
+    float v[sol::NumParams];
+    for (int i = 0; i < sol::NumPresets; ++i) { sol::loadPreset (i, v); presetTag.push_back (sol::presetTags (v)); }
+
+    setOpaque (true);
+    setWantsKeyboardFocus (true);
+    for (auto* l : { &categoryList, &presetList })
+    {
+        l->setColour (ListBox::backgroundColourId, Colours::transparentBlack);
+        l->setRowHeight (rowH);
+        addAndMakeVisible (*l);
+    }
+    categoryList.setModel (&categoryRows);
+    presetList.setModel (&presetRows);
+    categoryList.setTitle ("Categories");
+    presetList.setTitle ("Presets");
+    presetList.getViewport()->setScrollBarThickness (10);
+    presetList.getVerticalScrollBar().setColour (ScrollBar::thumbColourId, maroon.withAlpha (0.45f));
+
+    search.setTextToShowWhenEmpty ("Search names and descriptions", maroon.withAlpha (0.65f));
+    search.setTitle ("Search presets");
+    search.setFont (makeFont (16.0f));
+    search.setIndents (12, 9);
+    search.setColour (TextEditor::backgroundColourId, Colours::white);
+    search.setColour (TextEditor::textColourId, maroon);
+    search.setColour (TextEditor::outlineColourId, maroon.withAlpha (0.25f));
+    search.setColour (TextEditor::focusedOutlineColourId, red);
+    search.setColour (TextEditor::highlightColourId, pink);
+    search.setColour (CaretComponent::caretColourId, red);
+    search.onTextChange = [this] { refresh(); };
+    search.onEscapeKey = [this] { if (search.isEmpty()) { if (onClose) onClose(); } else { search.clear(); refresh(); } };
+    search.onReturnKey = [this] { if (! shown.empty()) { load (shown.front()); presetList.grabKeyboardFocus(); } };
+    addAndMakeVisible (search);
+
+    for (int t = 0; t < sol::NumTags; ++t)
+    {
+        auto* b = tagButtons.add (new TextButton (sol::kTagNames[t]));
+        b->setClickingTogglesState (true);
+        b->setColour (TextButton::textColourOffId, maroon);
+        b->setColour (TextButton::textColourOnId, bone);
+        b->onClick = [this, b, t] { tags = b->getToggleState() ? tags | (1u << t) : tags & ~(1u << t); refresh(); };
+        addAndMakeVisible (b);
+    }
+    for (auto* b : { &close, &like })
+    {
+        b->setColour (TextButton::textColourOffId, bone);
+        addAndMakeVisible (*b);
+    }
+    close.onClick = [this] { if (onClose) onClose(); };
+    like.onClick = [this] { const int i = proc.getCurrentProgram(); setFavorite (i, ! isFavorite (i)); };
+    refresh();
+}
+
+PresetBrowser::~PresetBrowser()
+{
+    categoryList.setModel (nullptr);
+    presetList.setModel (nullptr);
+}
+
+bool PresetBrowser::matches (int i, int inCategory) const
+{
+    const auto& p = sol::kPresets[i];
+    if (inCategory == Favorites ? ! isFavorite (i) : (inCategory != All && p.group != inCategory)) return false;
+    if ((presetTag[(size_t) i] & tags) != tags) return false;
+    const String hay = String (p.name) + " " + p.hint + " " + sol::kPresetGroups[p.group].name;
+    for (auto& word : StringArray::fromTokens (search.getText(), " ", ""))
+        if (word.isNotEmpty() && ! hay.containsIgnoreCase (word)) return false;
+    return true;
+}
+
+int PresetBrowser::countIn (int inCategory) const
+{
+    int n = 0;
+    for (int i = 0; i < sol::NumPresets; ++i) n += matches (i, inCategory) ? 1 : 0;
+    return n;
+}
+
+void PresetBrowser::open()
+{
+    settings->reload();                         // another instance may have changed them
+    favorites = StringArray::fromTokens (settings->getValue ("favorites"), "|", "");
+    refresh();
+}
+
+void PresetBrowser::refresh()
+{
+    shown.clear();
+    for (int i = 0; i < sol::NumPresets; ++i) if (matches (i, category)) shown.push_back (i);
+    categoryList.updateContent();
+    presetList.updateContent();
+    categoryList.repaint();
+    followCurrent();
+}
+
+void PresetBrowser::followCurrent()
+{
+    const ScopedValueSetter<bool> guard (updating, true);
+    const int current = proc.getCurrentProgram();
+    const auto at = std::find (shown.begin(), shown.end(), current);
+    if (at != shown.end()) presetList.selectRow ((int) (at - shown.begin()));
+    else                   presetList.deselectAllRows();
+    categoryList.selectRow (category == All ? 0 : (category == Favorites ? 1 : category + 2));
+    like.setButtonText (isFavorite (current) ? "Remove from favorites" : "Add to favorites");
+    repaint();
+    presetList.repaint();
+}
+
+void PresetBrowser::step (int delta)
+{
+    const int current = proc.getCurrentProgram(), n = (int) shown.size();
+    const auto at = std::find (shown.begin(), shown.end(), current);
+    if (n == 0)                 load ((current + delta + sol::NumPresets) % sol::NumPresets);
+    else if (at == shown.end()) load (delta > 0 ? shown.front() : shown.back());
+    else                        load (shown[(size_t) (((int) (at - shown.begin()) + delta + n) % n)]);
+}
+
+void PresetBrowser::load (int i)
+{
+    proc.applyPreset (i);
+    followCurrent();
+    if (onLoad) onLoad();
+}
+
+void PresetBrowser::setFavorite (int i, bool on)
+{
+    const String name (sol::kPresets[i].name);
+    if (on) favorites.addIfNotAlreadyThere (name); else favorites.removeString (name);
+    settings->setValue ("favorites", favorites.joinIntoString ("|"));
+    settings->saveIfNeeded();
+    refresh();
+}
+
+bool PresetBrowser::keyPressed (const KeyPress& k)
+{
+    if (k == KeyPress::escapeKey) { if (onClose) onClose(); return true; }
+    return false;
+}
+
+void PresetBrowser::resized()
+{
+    const int mid = getWidth() - catW - infoW, x = catW + 20, w = mid - 40;
+    categoryList.setBounds (10, 52, catW - 20, 15 * rowH);
+    search.setBounds (x, 16, w, 38);
+    const int bw = (w - 7 * 6) / 8;
+    for (int t = 0; t < tagButtons.size(); ++t) tagButtons[t]->setBounds (x + t * (bw + 6), 64, bw, 28);
+    presetList.setBounds (x, 126, w, getHeight() - 126 - 12);
+    const int ix = getWidth() - infoW + 22, iw = infoW - 44;
+    like.setBounds (ix, getHeight() - 100, iw, 36);
+    close.setBounds (ix, getHeight() - 56, iw, 36);
+}
+
+void PresetBrowser::paint (Graphics& g)
+{
+    g.fillAll (bone);
+    g.setColour (maroon);
+    g.fillRect (0, 0, catW, getHeight());
+    g.setColour (pink);
+    g.setFont (makeFont (18.0f, true));
+    g.drawText ("Library", 22, 14, 180, 30, Justification::centredLeft);
+    g.setColour (maroon);
+    g.setFont (makeFont (14.0f));
+    const int n = (int) shown.size();
+    g.drawText (n == 0 ? "Nothing matches. Clear the search or a tag." : (n == 1 ? "1 preset" : String (n) + " presets"),
+                catW + 32, 98, 400, 24, Justification::centredLeft);
+
+    // details of the loaded preset
+    const int x = getWidth() - infoW, ix = x + 22, iw = infoW - 44;
+    g.setColour (red);
+    g.fillRect (x, 0, infoW, getHeight());
+    const int i = proc.getCurrentProgram();
+    const auto& p = sol::kPresets[i];
+    float v[sol::NumParams];
+    sol::loadPreset (i, v);
+    g.setColour (bone);
+    g.setFont (makeFont (30.0f, true));
+    g.drawFittedText (p.name, ix, 18, iw, 70, Justification::bottomLeft, 2, 0.9f);
+    g.setColour (pink);
+    g.setFont (makeFont (15.0f, true));
+    g.drawText (sol::kPresetGroups[p.group].name, ix, 92, iw, 22, Justification::centredLeft);
+    g.setColour (bone);
+    AttributedString text;
+    text.append (p.hint, makeFont (16.0f), bone);
+    text.setLineSpacing (3.0f);
+    text.draw (g, Rectangle<int> (ix, 124, iw, 76).toFloat());
+    for (int k = 0; k < 4; ++k)
+    {
+        const int y = 212 + k * 46;
+        g.setColour (bone);
+        g.setFont (makeFont (14.0f));
+        g.drawText (sol::kMeterNames[k], ix, y, iw, 18, Justification::centredLeft);
+        g.setColour (maroon.withAlpha (0.4f));
+        g.fillRoundedRectangle ((float) ix, (float) y + 22.0f, (float) iw, 9.0f, 4.5f);
+        g.setColour (bone);
+        g.fillRoundedRectangle ((float) ix, (float) y + 22.0f, jmax (9.0f, (float) iw * sol::presetMeter (v, k)), 9.0f, 4.5f);
+    }
+    int tx = ix, ty = 408;
+    g.setFont (makeFont (13.0f, true));
+    for (int t = 0; t < sol::NumTags; ++t)
+        if (presetTag[(size_t) i] & (1u << t))
+        {
+            const int w = 20 + (int) GlyphArrangement::getStringWidth (makeFont (13.0f, true), sol::kTagNames[t]);
+            if (tx + w > ix + iw) { tx = ix; ty += 32; }
+            g.setColour (maroon);
+            g.fillRoundedRectangle ((float) tx, (float) ty, (float) w, 25.0f, 4.0f);
+            g.setColour (pink);
+            g.drawText (sol::kTagNames[t], tx, ty, w, 25, Justification::centred);
+            tx += w + 6;
+        }
+}
+
+int PresetBrowser::Rows::getNumRows() { return isCategories ? sol::NumPresetGroups + 2 : (int) owner.shown.size(); }
+
+String PresetBrowser::Rows::getNameForRow (int row)
+{
+    if (isCategories) { const int c = categoryForRow (row); return c == All ? "All presets" : (c == Favorites ? "Favorites" : sol::kPresetGroups[c].name); }
+    return isPositiveAndBelow (row, (int) owner.shown.size()) ? String (sol::kPresets[owner.shown[(size_t) row]].name) : String();
+}
+
+void PresetBrowser::Rows::paintListBoxItem (int row, Graphics& g, int w, int h, bool selected)
+{
+    if (row < 0 || row >= getNumRows()) return;
+    const Rectangle<float> r (0.0f, 1.0f, (float) w, (float) h - 2.0f);
+    if (isCategories)
+    {
+        const int n = owner.countIn (categoryForRow (row));
+        if (selected) { g.setColour (pink); g.fillRoundedRectangle (r, 4.0f); }
+        g.setColour ((selected ? maroon : pink).withAlpha (n == 0 && ! selected ? 0.6f : 1.0f));
+        g.setFont (makeFont (15.0f, true));
+        g.drawText (getNameForRow (row), 12, 0, w - 56, h, Justification::centredLeft);
+        g.setFont (makeFont (13.0f));
+        g.drawText (String (n), w - 50, 0, 38, h, Justification::centredRight);
+        return;
+    }
+    const int i = owner.shown[(size_t) row];
+    const auto ink = selected ? bone : maroon;
+    if (selected) { g.setColour (red); g.fillRoundedRectangle (r, 4.0f); }
+    else          { g.setColour (maroon.withAlpha (0.12f)); g.fillRect (0, h - 1, w, 1); }
+    const auto heart = heartPath ({ 12.0f, (float) h * 0.5f - 7.5f, 16.0f, 15.0f });
+    g.setColour (selected ? bone : red);
+    if (owner.isFavorite (i)) g.fillPath (heart);
+    else { g.setColour (ink.withAlpha (0.55f)); g.strokePath (heart, PathStrokeType (1.4f)); }
+    g.setColour (ink);
+    g.setFont (makeFont (16.0f, true));
+    g.drawText (sol::kPresets[i].name, 40, 0, w - 200, h, Justification::centredLeft);
+    g.setFont (makeFont (13.0f));
+    g.drawText (sol::kPresetGroups[sol::kPresets[i].group].name, w - 170, 0, 156, h, Justification::centredRight);
+}
+
+void PresetBrowser::Rows::listBoxItemClicked (int row, const MouseEvent& e)
+{
+    if (isCategories || e.x > 36 || ! isPositiveAndBelow (row, (int) owner.shown.size())) return;
+    const int i = owner.shown[(size_t) row];
+    owner.setFavorite (i, ! owner.isFavorite (i));
+}
+
+void PresetBrowser::Rows::selectedRowsChanged (int row)
+{
+    if (owner.updating || row < 0) return;
+    // a click on the heart only changes the favorite, it doesn't load the sound
+    if (! isCategories && ModifierKeys::getCurrentModifiers().isAnyMouseButtonDown() && owner.presetList.getMouseXYRelative().x < 36) { owner.followCurrent(); return; }
+    if (isCategories) { owner.category = categoryForRow (row); owner.refresh(); }
+    else if (row < (int) owner.shown.size() && owner.shown[(size_t) row] != owner.proc.getCurrentProgram()) owner.load (owner.shown[(size_t) row]);
+}
+
+void PresetBrowser::Rows::returnKeyPressed (int) { if (owner.onClose) owner.onClose(); }
+
 // ---------------------------------------------------------------- editor
-SolsticeEditor::SolsticeEditor (SolsticeProcessor& p) : AudioProcessorEditor (p), proc (p), maw (p)
+SolsticeEditor::SolsticeEditor (SolsticeProcessor& p) : AudioProcessorEditor (p), browser (p), proc (p), maw (p)
 {
     setLookAndFeel (&look);
     addAndMakeVisible (page);
     page.addAndMakeVisible (backdrop);
     page.addAndMakeVisible (maw);
 
-    // one submenu per category; item ids are preset index + 1
-    for (int g = 0; g < sol::NumPresetGroups; ++g)
-    {
-        PopupMenu sub;
-        for (int i = 0; i < sol::NumPresets; ++i)
-            if (sol::kPresets[i].group == g) sub.addItem (i + 1, sol::kPresets[i].name);
-        presets.getRootMenu()->addSubMenu (sol::kPresetGroups[g].name, sub);
-    }
-    presets.setColour (ComboBox::textColourId, maroon);
-    presets.setTitle ("Preset");
-    presets.onChange = [this]
-    {
-        const int i = presets.getSelectedId() - 1;
-        if (i >= 0 && i != proc.getCurrentProgram()) proc.applyPreset (i);
-        timerCallback();
-    };
-    prev.onClick = [this] { proc.applyPreset ((proc.getCurrentProgram() + sol::NumPresets - 1) % sol::NumPresets); timerCallback(); };
-    next.onClick = [this] { proc.applyPreset ((proc.getCurrentProgram() + 1) % sol::NumPresets); timerCallback(); };
+    presets.setTooltip ("Browse presets");
+    presets.onClick = [this] { showBrowser (! browser.isVisible()); };
+    browser.onClose = [this] { showBrowser (false); };
+    browser.onLoad  = [this] { timerCallback(); };
+    prev.onClick = [this] { browser.step (-1); timerCallback(); };
+    next.onClick = [this] { browser.step (1); timerCallback(); };
     prev.setTitle ("Previous preset");
     next.setTitle ("Next preset");
     for (auto* b : { &prev, &next })
@@ -286,6 +586,7 @@ SolsticeEditor::SolsticeEditor (SolsticeProcessor& p) : AudioProcessorEditor (p)
               { "Filth",  { P_DriveType, P_Drive, P_Crush, P_Squash } },
               { "Output", { P_Sub, P_SubOct, P_Width, P_Space, P_Out } } });
 
+    page.addChildComponent (browser);          // last, so it covers the controls
     timerCallback();
     startTimerHz (6);
     setResizable (true, true);
@@ -306,9 +607,25 @@ void SolsticeEditor::place (int param, Rectangle<int> area, int band)
 void SolsticeEditor::timerCallback()
 {
     const int i = proc.getCurrentProgram();
-    if (presets.getSelectedId() != i + 1) presets.setSelectedId (i + 1, dontSendNotification);
     const auto& preset = sol::kPresets[i];
-    hint.setText (String (sol::kPresetGroups[preset.group].name) + ": " + preset.hint, dontSendNotification);
+    const String category (sol::kPresetGroups[preset.group].name);
+    if (presets.name != preset.name || presets.category != category)
+    {
+        presets.name = preset.name;
+        presets.category = category;
+        presets.setTitle ("Preset: " + presets.name + ", " + category + ". Open the browser");
+        presets.repaint();
+        browser.followCurrent();
+    }
+    hint.setText (preset.hint, dontSendNotification);
+}
+
+void SolsticeEditor::showBrowser (bool shouldShow)
+{
+    if (shouldShow) browser.open();
+    browser.setVisible (shouldShow);
+    if (shouldShow) browser.toFront (true);
+    presets.setToggleState (shouldShow, dontSendNotification);
 }
 
 void SolsticeEditor::paint (Graphics& g) { g.fillAll (maroon); }
@@ -330,8 +647,9 @@ void SolsticeEditor::resized()
     page.setTransform (AffineTransform::scale ((float) getWidth() / (float) W, (float) getHeight() / (float) H));
     backdrop.setBounds (0, 0, W, H);
     maw.setBounds (16, 60, 530, 276);
-    prev.setBounds (196, 10, 32, 32);
-    presets.setBounds (234, 10, 220, 32);
-    next.setBounds (460, 10, 32, 32);
-    hint.setBounds (506, 10, 560, 32);
+    presets.setBounds (186, 6, 360, 40);
+    prev.setBounds (552, 6, 36, 40);
+    next.setBounds (592, 6, 36, 40);
+    hint.setBounds (638, 6, 430, 40);
+    browser.setBounds (0, 52, W, H - 52);
 }

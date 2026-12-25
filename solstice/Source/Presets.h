@@ -812,4 +812,33 @@ inline void loadPreset (int i, float* values)
     for (int p = 0; p < NumParams; ++p) values[p] = kParams[p].def;
     for (const PV* v = kPresets[i].v; v->p >= 0; ++v) values[v->p] = v->v;
 }
+
+// ---- what the preset browser filters by, worked out from each preset's own settings
+inline const char* const kTagNames[] = { "Talking", "Wobble", "Fast", "Dirty", "Clean", "Wide", "Poly", "Long tail" };
+inline constexpr int NumTags = 8;
+
+inline float absf (float x) { return x < 0 ? -x : x; }
+
+inline unsigned presetTags (const float* v)
+{
+    const bool wob = absf (v[P_LfoFm]) >= .3f || absf (v[P_LfoVowel]) >= 1.5f || absf (v[P_LfoCut]) >= 1.5f;
+    const bool on[NumTags] = {
+        v[P_VocMix] >= .6f && (absf (v[P_LfoVowel]) >= 1.5f || absf (v[P_ModVowel]) >= 1.5f || v[P_VocSource] == 2),
+        wob, wob && v[P_LfoRate] >= 7, v[P_Drive] >= 14 || v[P_Crush] >= .3f, v[P_Drive] <= 5 && v[P_Crush] < .05f,
+        v[P_Width] >= .6f, v[P_Mode] == 2, v[P_Release] >= 500 || v[P_Space] >= .5f };
+    unsigned bits = 0;
+    for (int t = 0; t < NumTags; ++t) if (on[t]) bits |= 1u << t;
+    return bits;
+}
+
+inline const char* const kMeterNames[] = { "Growl", "Talk", "Dirt", "Size" };
+inline float presetMeter (const float* v, int k)   // 0..1
+{
+    float x = 0;
+    if (k == 0) x = v[P_Fm] + .5f * absf (v[P_LfoFm]) + .3f * absf (v[P_ModFm]);
+    if (k == 1) x = v[P_VocMix] * (.25f + .22f * (absf (v[P_LfoVowel]) + absf (v[P_ModVowel])));
+    if (k == 2) x = v[P_Drive] / 26 + .6f * v[P_Crush];
+    if (k == 3) x = .5f * v[P_Width] + .6f * v[P_Space];
+    return x > 1 ? 1 : x;
+}
 } // namespace sol
