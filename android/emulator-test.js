@@ -92,7 +92,7 @@ const launch = () => sh(`am start -W -n ${PKG}/.MainActivity`);
   const at = await ev(() => { const r = document.querySelector('#cnav [data-n="tools"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, devicePixelRatio]; });
   const top = Number((sh('dumpsys window | grep -m1 -oE "type=statusBars frame=\\[0,0\\]\\[720,[0-9]+" || true').match(/,(\d+)$/) || [0, 0])[1]);
   sh(`input tap ${Math.round(at[0] * at[2])} ${Math.round(top + at[1] * at[2])}`);
-  await until('tools open', () => ev(() => document.body.classList.contains('docked')), 8000); await shot('tools');
+  await until('tools open', () => ev(() => document.body.classList.contains('docked')), 8000); await sleep(1500); await shot('tools');
   sh('input keyevent 4'); await until('back to sounds', () => ev(() => !document.body.classList.contains('docked')), 8000);
   console.log('ok   touch and back button');
 
@@ -104,7 +104,11 @@ const launch = () => sh(`am start -W -n ${PKG}/.MainActivity`);
 
   const bad = adb('logcat', '-d', '-s', 'Crate:E', 'AndroidRuntime:E').split('\n').filter(l => /Uncaught|FATAL/.test(l)); assert.deepEqual(bad, []);
   // the build people download installs over this one and starts
-  adb('install', '-r', RELEASE); adb('logcat', '-c'); launch(); await sleep(8000);
+  adb('install', '-r', RELEASE); adb('logcat', '-c'); launch();
+  // it can't be inspected like the debug build, so read the screen the way a screen reader does
+  const screen = () => { sh('uiautomator dump /sdcard/ui.xml'); return sh('cat /sdcard/ui.xml'); }, t0 = Date.now();
+  await until('phone layout in the release build', () => { const x = screen(); return x.includes('Sketchpad') && x.includes('Details') && x.includes('Pack') && !x.includes('DAW key'); }, 60000);
+  console.log('ok   release build installs over it, keeps the library and shows the phone layout after', Date.now() - t0, 'ms');
   assert(sh(`pidof ${PKG}`)); assert(!/FATAL/.test(adb('logcat', '-d', '-s', 'AndroidRuntime:E'))); await shot('release');
   console.log('ANDROID APP OK'); process.exit(0);
 })().catch(async e => { console.error('ANDROID APP FAILED', e.message); try { await shot('failed'); console.error(adb('logcat', '-d', '-t', '150', '-s', 'Crate', 'AndroidRuntime:E', 'chromium')); } catch {} process.exit(1); });

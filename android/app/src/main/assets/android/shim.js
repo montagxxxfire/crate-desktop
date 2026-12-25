@@ -4,6 +4,11 @@
 // Calls go over the origin-bound CrateNative message port as JSON; file reads
 // come back as plain responses from /__fs/read, so sounds never pass as text.
 (() => {
+  // Keep the first moments dark: the phone layout loads after the page's own.
+  const veil = document.createElement('style');
+  veil.id = 'cveil';
+  veil.textContent = 'body{visibility:hidden}';
+  document.head.appendChild(veil);
   const port = window.CrateNative;
   let seq = 0;
   const waiting = new Map();

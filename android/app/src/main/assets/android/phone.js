@@ -4,6 +4,7 @@
 // file permission. It only presses the page's own buttons and calls its own
 // functions, so a new page drops in without edits here.
 (() => {
+  document.getElementById('cveil')?.remove();
   const $ = id => document.getElementById(id), body = document.body;
   const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   const nav = document.createElement('nav');
