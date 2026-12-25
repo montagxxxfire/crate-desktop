@@ -3,6 +3,9 @@
 // travel, so +0.5 moves a knob half a turn from wherever the preset has it.
 #pragma once
 #include "Presets.h"
+#ifndef SOL_WASM
+ #include <cmath>
+#endif
 
 namespace sol
 {
