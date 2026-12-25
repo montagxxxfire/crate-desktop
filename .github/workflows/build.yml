@@ -94,6 +94,7 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - name: Keep the installers of a test build for download
         if: needs.prepare.outputs.publish != 'true'
+        continue-on-error: true   # a full artifact storage quota shouldn't fail the build
         uses: actions/upload-artifact@v4
         with:
           name: Crate-test-${{ runner.os }}
