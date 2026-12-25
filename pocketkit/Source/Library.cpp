@@ -6,7 +6,7 @@
 
 namespace pkit
 {
-static constexpr int kCacheVersion = 5;
+static constexpr int kCacheVersion = 6;
 
 juce::File Library::dataDir()
 {
@@ -224,7 +224,7 @@ void Library::run()
         working = true;
         const auto stop = [this] { return threadShouldExit() || again.load(); };
 
-        const auto fac = dataDir().getChildFile ("Sounds"), designed = musicDir().getChildFile ("Designed");
+        const auto fac = dataDir().getChildFile ("Sounds");
         if (useFactory) makeFactory (fac);
 
         auto known = loadCache();
@@ -234,7 +234,7 @@ void Library::run()
         // what's on disk now
         setState ("Looking through your folders");
         juce::StringArray where = folders();
-        if (designed.isDirectory()) where.add (designed.getFullPathName());
+        for (auto* own : { "Designed", "Generated", "Loops", "Breaks" }) { const auto d = musicDir().getChildFile (own); if (d.isDirectory()) where.add (d.getFullPathName()); }
         if (useFactory) where.add (fac.getFullPathName());
         std::vector<Sound> have, fresh;
         std::set<juce::String> seen;
@@ -289,7 +289,22 @@ void Library::run()
                 idx.push_back (i); f.insert (f.end(), s.f, s.f + kFeat); ty.push_back ((std::uint8_t) s.type); st.push_back (s.x); st.push_back (s.y);
             }
             MapInput in; in.n = (int) idx.size(); in.dims = kFeat; in.f = f.data(); in.type = ty.data(); in.start = st.data();
-            const auto pos = layoutMap (in, cores, stop);
+            // a handful of new sounds: slot each in beside the ones most like it and leave the rest of the map alone
+            std::vector<float> pos; int unplaced = 0; for (size_t i = 0; i < idx.size(); ++i) unplaced += std::isnan (st[i * 2]);
+            if (idx.size() > 60 && unplaced <= std::max (24, (int) idx.size() / 25))
+            {
+                pos = st; juce::Random jit (7);
+                for (int i = 0; i < in.n; ++i)
+                {
+                    if (! std::isnan (st[(size_t) i * 2])) continue;
+                    std::vector<std::pair<float, int>> d; for (int j = 0; j < in.n; ++j) if (! std::isnan (st[(size_t) j * 2])) d.push_back ({ dist2 (in.f + (size_t) i * kFeat, in.f + (size_t) j * kFeat, kFeat) + typeGap (ty[(size_t) i], ty[(size_t) j]), j });
+                    const size_t k = std::min<size_t> (3, d.size()); std::partial_sort (d.begin(), d.begin() + (long) k, d.end());
+                    const float room = 0.5f / std::sqrt ((float) in.n), a = jit.nextFloat() * 6.283f; const int j = d[0].second;       // next to the closest, leaning toward the other two
+                    float mx = 0, my = 0; for (size_t q = 0; q < k; ++q) { mx += st[(size_t) d[q].second * 2] / (float) k; my += st[(size_t) d[q].second * 2 + 1] / (float) k; }
+                    pos[(size_t) i * 2] = juce::jlimit (0.0f, 1.0f, st[(size_t) j * 2] * 0.8f + mx * 0.2f + std::cos (a) * room); pos[(size_t) i * 2 + 1] = juce::jlimit (0.0f, 1.0f, st[(size_t) j * 2 + 1] * 0.8f + my * 0.2f + std::sin (a) * room);
+                }
+            }
+            else pos = layoutMap (in, cores, stop);
             if (pos.size() != idx.size() * 2 || stop()) break;
             for (size_t i = 0; i < idx.size(); ++i) { have[(size_t) idx[i]].x = pos[i * 2]; have[(size_t) idx[i]].y = pos[i * 2 + 1]; }
             mapDirty = false;
