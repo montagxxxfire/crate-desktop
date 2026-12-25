@@ -165,6 +165,7 @@ public:
         const auto& p = proc.pads[v];
         const auto n = juce::String (pk::voiceName (v));
         if (p.source == srcSample) { const auto w = proc.canWalk (v); return { n, p.missing ? "Missing: " + p.name : p.name + (w.isNotEmpty() ? "  " + w : juce::String()) }; }
+        if (p.source == srcAcoustic) return { n, "Acoustic " + juce::String (Processor::padPieceName (v)) };
         return { n, p.source == srcDesign ? "Designed: " + proc.designs[v == 0 ? 0 : 1].name : juce::String ("Synth") };
     }
 

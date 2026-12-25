@@ -10,13 +10,13 @@ class BreakView : public juce::Component, public juce::FileDragAndDropTarget, pu
 {
 public:
     std::function<void (const juce::String&)> say;
-    enum Lane { lSlice, lLevel, lPitch, lPan, lLen, lRep, lRev };
+    enum Lane { lSlice, lLevel, lPitch, lPan, lLen, lRep, lRev, lStretch, lSlide, kLanes };
 
     explicit BreakView (Processor& p) : proc (p)
     {
-        for (juce::Component* c : std::initializer_list<juce::Component*> { &source, &make, &add, &cut, &half, &twice, &save, &toPads, &original, &chopB, &reverse, &stutter, &clearB }) addAndMakeVisible (c);
-        for (int i = 0; i < 4; ++i) source.addItem (juce::String (pk::breakName (i)) + " (played by the synth)", i + 1);
-        source.onChange = [this] { const int i = source.getSelectedId(); if (i < 1 || i > 4) return; proc.mark(); proc.setBuiltinBreak (i - 1); };
+        for (juce::Component* c : std::initializer_list<juce::Component*> { &source, &make, &add, &cut, &half, &twice, &save, &toPads, &original, &chopB, &jungle, &more }) addAndMakeVisible (c);
+        for (int i = 0; i < 4; ++i) source.addItem (juce::String (pk::breakName (i)) + " (played by the synth)", i + 1); source.addItem ("Acoustic drummer", 5);
+        source.onChange = [this] { const int i = source.getSelectedId(); if (i < 1 || i > 5) return; proc.mark(); if (i == 5) proc.newTake(); else proc.setBuiltinBreak (i - 1); };
         make.setTooltip ("A brand-new break, played and recorded to suit the genre and style"); make.onClick = [this] { proc.mark(); if (! proc.makeNewBreak() && say) say ("Couldn't save the new break"); };
         add.setTooltip ("Use a break of your own. You can also drop a file here"); add.onClick = [this] { browse(); };
         cut.addItem ("Cut at the hits", 1); cut.addItem ("8 slices", 8); cut.addItem ("16 slices", 16); cut.addItem ("32 slices", 32); cut.addItem ("64 slices", 64); cut.setTextWhenNothingSelected ("Slices");
@@ -26,11 +26,10 @@ public:
         toPads.setTooltip ("Put the break's best kick, snare, hats and so on onto the pads"); toPads.onClick = [this] { proc.mark(); const int n = proc.slicesToPads(); if (say) say (n > 0 ? "Put " + juce::String (n) + " sounds from the break on the pads" : "No clear single hits in this break"); };
         original.setTooltip ("Every slice back where it was recorded"); original.onClick = [this] { proc.mark(); proc.breakOriginal(); done(); };
         chopB.setTooltip ("Rearrange it: swaps, repeats, rolls, reverses. Press again to go further"); chopB.onClick = [this] { proc.mark(); proc.chop (0.6f); done(); };
-        reverse.setTooltip ("Reverse a few slices"); reverse.onClick = [this] { proc.mark(); each ([this] (Pattern::Slice& s, int) { if (rnd.nextFloat() < 0.2f) s.rev = ! s.rev; }); };
-        stutter.setTooltip ("Roll a few slices"); stutter.onClick = [this] { proc.mark(); each ([this] (Pattern::Slice& s, int) { if (rnd.nextFloat() < 0.18f) s.rep = 2 + rnd.nextInt (3); }); };
-        clearB.setTooltip ("Silence every step"); clearB.onClick = [this] { proc.mark(); for (auto& b : proc.engine.pattern.brk) for (auto& s : b) s.plain (kRest); done(); };
-        const char* ln[7] = { "Slice", "Level", "Pitch", "Pan", "Length", "Repeat", "Reverse" };
-        for (int i = 0; i < 7; ++i) { auto* c = lanes.add (new Chip (ln[i])); c->onClick = [this, i] { lane = i; sync(); }; addAndMakeVisible (c); }
+        jungle.setTooltip ("Four bars cut the way jungle cuts them: late snares, rushes, slides, stretches. Press again for another"); jungle.onClick = [this] { proc.mark(); proc.jungleEdit(); done(); };
+        more.onClick = [this] { moreMenu(); };
+        const char* ln[kLanes] = { "Slice", "Level", "Pitch", "Pan", "Length", "Repeat", "Reverse", "Stretch", "Slide" }; const char* lt[kLanes] = { "Which slice plays", "", "In semitones", "", "How much of the slice sounds", "Rolls: up to eight in one step", "", "Drawn out in tiny repeats, like an old sampler's time-stretch", "Pitch glides up or down while it plays" };
+        for (int i = 0; i < kLanes; ++i) { auto* c = lanes.add (new Chip (ln[i])); c->setTooltip (lt[i]); c->onClick = [this, i] { lane = i; sync(); }; addAndMakeVisible (c); }
         for (int i = 0; i < 4; ++i) { auto* c = bars.add (new Chip (juce::String (i + 1))); c->onClick = [this, i] { bar = i; sync(); }; addAndMakeVisible (c); }
         const char* kn[9] = { "Level", "Tune", "Slice length", "Groove", "Punch", "Low cut", "High cut", "Drive", "Crush" }; const char* id[9] = { "break_level", "break_tune", "break_len", "break_groove", "break_punch", "break_low", "break_high", "break_drive", "break_crush" };
         for (int i = 0; i < 9; ++i) { auto* k = knobs.add (new Knob (kn[i], i < 1 ? look::ink : i < 4 ? look::cyan : i < 5 ? look::gold : look::violet)); addAndMakeVisible (k); k->onDragStart = [this] { proc.mark(); }; att.add (new juce::AudioProcessorValueTreeState::SliderAttachment (proc.apvts, id[i], *k)); }
@@ -40,7 +39,7 @@ public:
     void sync()
     {
         bar = juce::jlimit (0, proc.engine.pattern.brkBars - 1, bar);
-        source.setSelectedId (proc.brk.builtin >= 0 ? proc.brk.builtin + 1 : 0, juce::dontSendNotification); source.setTextWhenNothingSelected (proc.brk.missing ? "Missing: " + proc.brk.name : proc.brk.name);
+        source.setSelectedId (proc.drummerOn() ? 5 : proc.brk.builtin >= 0 ? proc.brk.builtin + 1 : 0, juce::dontSendNotification); source.setTextWhenNothingSelected (proc.brk.missing ? "Missing: " + proc.brk.name : proc.brk.name);
         for (int i = 0; i < lanes.size(); ++i) lanes[i]->setToggleState (i == lane, juce::dontSendNotification);
         for (int i = 0; i < 4; ++i) { bars[i]->setVisible (proc.engine.pattern.brkBars > 1 && i < proc.engine.pattern.brkBars); bars[i]->setToggleState (i == bar, juce::dontSendNotification); }
         knobs.getLast()->setValue (proc.brk.sense, juce::dontSendNotification);
@@ -56,7 +55,7 @@ public:
         r.removeFromTop (6); auto kr = r.removeFromBottom (56); const float w = (float) kr.getWidth() / (float) knobs.size(); for (int i = 0; i < knobs.size(); ++i) knobs[i]->setBounds (juce::Rectangle<float> ((float) kr.getX() + w * (float) i, (float) kr.getY(), w, 56).toNearestInt());
         r.removeFromBottom (4); wave = r.removeFromTop (r.getHeight() * 44 / 100); r.removeFromTop (5);
         auto bar_ = r.removeFromTop (25); for (auto* c : lanes) { c->setBounds (bar_.removeFromLeft (c->idealWidth() + 2)); bar_.removeFromLeft (4); }
-        for (auto* b : { &clearB, &stutter, &reverse, &chopB, &original }) { b->setBounds (bar_.removeFromRight (b == &original || b == &reverse || b == &stutter ? 66 : 54)); bar_.removeFromRight (5); }
+        for (auto* b : { &more, &jungle, &chopB, &original }) { b->setBounds (bar_.removeFromRight (b == &jungle ? 84 : b == &original ? 64 : 50)); bar_.removeFromRight (5); }
         for (int i = 4; --i >= 0;) { bars[i]->setBounds (bar_.removeFromRight (34)); bar_.removeFromRight (3); }
         r.removeFromTop (5); grid = r;
     }
@@ -82,7 +81,7 @@ public:
             else if (sl >= 0)
             {
                 const auto col = colour (sl); float v = 0; juce::String t; bool mid = false;
-                switch (lane) { case lSlice: v = ((float) sl + 1) / (float) std::max<size_t> (1, cuts.size()); t = juce::String (sl + 1); break; case lLevel: v = q.level / 1.5f; t = juce::String (juce::roundToInt (q.level * 100)); break; case lPitch: v = (q.pitch + 12) / 24; mid = true; t = (q.pitch > 0 ? "+" : "") + juce::String (juce::roundToInt (q.pitch.load())); break; case lPan: v = (q.pan + 1) / 2; mid = true; t = std::abs (q.pan) < 0.02f ? juce::String ("C") : (q.pan < 0 ? "L" : "R") + juce::String (juce::roundToInt (std::abs (q.pan) * 100)); break; case lLen: v = q.len; t = juce::String (juce::roundToInt (q.len * 100)); break; case lRep: v = (float) q.rep / 8.0f; t = "x" + juce::String (q.rep.load()); break; default: v = q.rev ? 1.0f : 0.12f; t = q.rev ? "Rev" : ""; }
+                switch (lane) { case lStretch: v = (q.stretch - 1) / 7; t = q.stretch > 1.05f ? juce::String (q.stretch, 1) + "x" : juce::String(); break; case lSlide: v = (q.slide + 12) / 24; mid = true; t = std::abs (q.slide) < 0.5f ? juce::String() : (q.slide > 0 ? "+" : "") + juce::String (juce::roundToInt (q.slide.load())); break; case lSlice: v = ((float) sl + 1) / (float) std::max<size_t> (1, cuts.size()); t = juce::String (sl + 1); break; case lLevel: v = q.level / 1.5f; t = juce::String (juce::roundToInt (q.level * 100)); break; case lPitch: v = (q.pitch + 12) / 24; mid = true; t = (q.pitch > 0 ? "+" : "") + juce::String (juce::roundToInt (q.pitch.load())); break; case lPan: v = (q.pan + 1) / 2; mid = true; t = std::abs (q.pan) < 0.02f ? juce::String ("C") : (q.pan < 0 ? "L" : "R") + juce::String (juce::roundToInt (std::abs (q.pan) * 100)); break; case lLen: v = q.len; t = juce::String (juce::roundToInt (q.len * 100)); break; case lRep: v = (float) q.rep / 8.0f; t = "x" + juce::String (q.rep.load()); break; default: v = q.rev ? 1.0f : 0.12f; t = q.rev ? "Rev" : ""; }
                 g.setColour (col.withAlpha (0.22f)); g.fillRoundedRectangle (c, 5); g.setColour (col.withAlpha (0.85f)); v = juce::jlimit (0.03f, 1.0f, v);
                 if (mid) { const float y = c.getBottom() - v * c.getHeight(), m = c.getCentreY(); g.fillRect (c.getX(), std::min (y, m) - 1, c.getWidth(), std::abs (y - m) + 2); } else g.fillRoundedRectangle (c.withTop (c.getBottom() - v * c.getHeight()), 5);
                 g.setColour (look::ink); g.setFont (font (11.5f, true)); g.drawText (t, c.withTrimmedTop (2).withHeight (15), juce::Justification::centred, false);
@@ -141,9 +140,14 @@ private:
         switch (lane)
         {
             case lSlice: { const int was = q.slice; const int to = first && was < 0 && sel >= 0 ? sel : juce::jlimit (0, n - 1, (int) (v * (float) n)); if (was < 0) q.plain (to); else q.slice = to; if (first) proc.playSlice (q.slice); break; }
-            case lLevel: q.level = v * 1.5f; break; case lPitch: q.pitch = std::round (v * 24 - 12); break; case lPan: q.pan = std::abs (v * 2 - 1) < 0.08f ? 0.0f : v * 2 - 1; break; case lLen: q.len = std::max (0.05f, v); break; case lRep: q.rep = juce::jlimit (1, 8, 1 + (int) (v * 7.99f)); break;
+            case lStretch: q.stretch = v < 0.05f ? 1.0f : 1 + 7 * v; break; case lSlide: q.slide = std::abs (v * 24 - 12) < 0.8f ? 0.0f : std::round (v * 24 - 12); break; case lLevel: q.level = v * 1.5f; break; case lPitch: q.pitch = std::round (v * 24 - 12); break; case lPan: q.pan = std::abs (v * 2 - 1) < 0.08f ? 0.0f : v * 2 - 1; break; case lLen: q.len = std::max (0.05f, v); break; case lRep: q.rep = juce::jlimit (1, 8, 1 + (int) (v * 7.99f)); break;
             default: if (first) paintRev = ! q.rev; q.rev = paintRev; }
         repaint();
+    }
+    void moreMenu()
+    {
+        juce::PopupMenu m; m.addItem (1, "Reverse a few"); m.addItem (2, "Roll a few"); m.addItem (3, "Stretch a few"); m.addItem (4, "Slide a few"); m.addSeparator(); m.addItem (5, "Clear the effects, keep the order"); m.addItem (6, "Silence every step"); juce::Component::SafePointer<BreakView> sp (this);
+        m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&more), [sp] (int r) { if (sp == nullptr || r <= 0) return; auto& me = *sp; me.proc.mark(); if (r == 6) { for (auto& b : me.proc.engine.pattern.brk) for (auto& s : b) s.plain (kRest); me.done(); return; } me.each ([&me, r] (Pattern::Slice& s, int) { const bool go = me.rnd.nextFloat() < 0.18f; if (r == 5) s.plain (s.slice); else if (! go) return; else if (r == 1) s.rev = ! s.rev; else if (r == 2) s.rep = 2 + me.rnd.nextInt (3); else if (r == 3) s.stretch = (float) (2 + me.rnd.nextInt (3)); else s.slide = (float) (me.rnd.nextInt (19) - 9); }); });
     }
     void menu (int s)
     {
@@ -152,7 +156,7 @@ private:
     }
     Processor& proc; int bar = 0, lane = 0, sel = -1, hot = -1, drag = -1, step = -1; bool drawing = false, drop = false, paintRev = false; float top = 1; juce::Random rnd;
     SampleData::Ptr shown; std::vector<float> peaks; juce::Rectangle<int> wave, grid, lenBox;
-    juce::ComboBox source, cut; juce::TextButton make { "New break" }, add { "Add file" }, half { "/2" }, twice { "x2" }, save { "Save" }, toPads { "Slices to pads" }, original { "Original" }, chopB { "Chop" }, reverse { "Reverse" }, stutter { "Stutter" }, clearB { "Clear" };
+    juce::ComboBox source, cut; juce::TextButton make { "New break" }, add { "Add file" }, half { "/2" }, twice { "x2" }, save { "Save" }, toPads { "Slices to pads" }, original { "Original" }, chopB { "Chop" }, jungle { "Jungle edit" }, more { "More" };
     juce::OwnedArray<Chip> lanes, bars; juce::OwnedArray<Knob> knobs; juce::OwnedArray<juce::AudioProcessorValueTreeState::SliderAttachment> att; std::unique_ptr<juce::FileChooser> chooser;
 };
 } // namespace pkit

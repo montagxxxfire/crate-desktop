@@ -4,6 +4,7 @@
 #pragma once
 #include <JuceHeader.h>
 #include "Design.h"
+#include "SoundTypes.h"
 #include "Styles.h"
 
 namespace pkit
