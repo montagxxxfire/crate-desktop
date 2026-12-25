@@ -5,6 +5,8 @@
 // functions, so a new page drops in without edits here.
 (() => {
   document.getElementById('cveil')?.remove();
+  const ios = window.CratePlatform === 'ios';
+  document.documentElement.classList.toggle('ios', ios);
   const $ = id => document.getElementById(id), body = document.body;
   const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   const nav = document.createElement('nav');
@@ -97,10 +99,33 @@
     for (const v of vols) {
       const b = document.createElement('button');
       b.className = 'chip'; b.dataset.vol = v.path; b.textContent = v.name;
-      b.onclick = e => { e.stopPropagation(); $('fdp').value = v.path; $('fdgo').click(); };
-      $('fdq').appendChild(b);
+      b.onclick = async e => {
+        e.stopPropagation();
+        // iPhone: Apple's own Files picker gives Crate the folder; adding it needs no second tap
+        const path = v.pick ? await crateAndroid.call('folder.pick') : v.path;
+        if (!path) return;
+        $('fdp').value = path; $('fdgo').click();
+        if (v.pick) $('fdok').click();
+      };
+      if (v.pick) { b.classList.add('cpick'); $('fdq').prepend(b); } else $('fdq').appendChild(b);
     }
   }).observe($('fdq'), { childList: true });
+
+  // iPhones don't send the page a right-click when a finger is held down, so do it here.
+  if (ios) {
+    let t = 0, x = 0, y = 0, fired = false;
+    const stop = () => { clearTimeout(t); t = 0; };
+    document.addEventListener('pointerdown', e => {
+      stop(); fired = false;
+      if (e.pointerType !== 'touch' || !e.isPrimary || e.target.closest('input,select,textarea,canvas')) return;
+      x = e.clientX; y = e.clientY;
+      t = setTimeout(() => { fired = !e.target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2, view: window })); }, 500);
+    }, true);
+    document.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - x, e.clientY - y) > 10) stop(); }, true);
+    for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, stop, true);
+    // lifting the finger after a menu opened must not also press what was under it
+    document.addEventListener('click', e => { if (fired) { fired = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  }
 
   // The page says "Show in Finder"; here the same button shares the file.
   $('ca-daw') && ($('ca-daw').textContent = 'Share');

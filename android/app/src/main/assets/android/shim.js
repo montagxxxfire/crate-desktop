@@ -1,6 +1,7 @@
 'use strict';
-// Android's side of window.claude.use('desktop'): the same calls the desktop
-// app offers (src/preload/preload.js), answered by MainActivity/Host.java.
+// The phone side of window.claude.use('desktop'): the same calls the desktop
+// app offers (src/preload/preload.js), answered by Host.java on Android and
+// Host.swift on iPhone (ios/, which also sets window.CratePlatform).
 // Calls go over the origin-bound CrateNative message port as JSON; file reads
 // come back as plain responses from /__fs/read, so sounds never pass as text.
 (() => {
@@ -88,7 +89,7 @@
     app: { dock: { setIcon: nothing, setBadge: nothing, setProgress: nothing, setMenu: nothing } },
     fs,
     childProcess: { exec: (c, o) => call('exec', { c: String(c), timeout: (o && o.timeout) || 0 }), spawn },
-    os: { platform: async () => 'android', homedir: () => call('os.home') },
+    os: { platform: async () => window.CratePlatform || 'android', homedir: () => call('os.home') },
     shell: { openPath: p => call('shell.show', { p }), showItemInFolder: p => call('shell.show', { p }) }
   };
   window.claude = { use: name => new Promise(r => setTimeout(() => r(name === 'desktop' ? desktop : null), 0)) };
@@ -98,6 +99,8 @@
   const Native = window.AudioContext, live = new Set(), slept = new Set();
   window.crateAndroid.audio = () => { const c = [...live].pop(); return c ? { state: c.state, time: c.currentTime } : null; };   // for the emulator test
   window.AudioContext = class extends Native { constructor(...a) { super(...a); live.add(this); } };
+  // iPhone: play like a music app, even with the ring switch on silent.
+  if (window.CratePlatform === 'ios' && navigator.audioSession) navigator.audioSession.type = 'playback';
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { for (const c of live) if (c.state === 'running') { slept.add(c); c.suspend(); } else if (c.state === 'closed') live.delete(c); }
     else { for (const c of slept) c.resume(); slept.clear(); }

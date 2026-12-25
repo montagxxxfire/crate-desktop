@@ -1,4 +1,4 @@
-/* Crate on Android: loaded after the page's own styles, which stay as they are. */
+/* Crate on phones (Android and iPhone): loaded after the page's own styles, which stay as they are. */
 html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
@@ -9,6 +9,10 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 #fdq [data-q="Desktop"],#fdq [data-q="Splice"],#fdq [data-q="Music/Ableton"]{display:none!important}
 
 #cnav{display:none}
+/* iPhone: no web MIDI, no shared Downloads folder; holding a sound opens its menu rather than dragging it */
+.ios #midibtn,.ios #prefnav [data-ps="midi"],.ios #fdq [data-q="Documents"],.ios #fdq [data-q="Downloads"]{display:none!important}
+.ios [draggable]{-webkit-user-drag:none}
+#fdq .cpick{background:var(--ac);color:#1a0c10;border-color:var(--ac);font-weight:600;min-height:40px}
 #cask{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:#000a;padding:20px}
 #cask>div{max-width:380px;background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:20px}
 #cask h3{margin:0 0 8px;font:700 19px Sora,Inter,sans-serif}#cask p{margin:0 0 16px;color:var(--mu);font-size:15px;line-height:1.5}
