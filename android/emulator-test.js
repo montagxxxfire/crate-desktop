@@ -2,6 +2,7 @@
 // Drives the real app on a running emulator (adb must see one device).
 //   node android/emulator-test.js <debug.apk> <release.apk>
 // Uses adb plus the WebView's own debugging port; no packages needed.
+process.exitCode = 1;   // only reaching the last line counts as a pass
 const { execFileSync } = require('node:child_process');
 const assert = require('node:assert'), fs = require('node:fs');
 const [DEBUG, RELEASE] = process.argv.slice(2), PKG = 'app.crate.android';
@@ -20,7 +21,10 @@ async function page() {
   const ws = new WebSocket(t.webSocketDebuggerUrl), wait = new Map(); let n = 0;
   await new Promise((r, j) => { ws.onopen = r; ws.onerror = () => j(new Error('devtools')); });
   ws.onmessage = e => { const m = JSON.parse(e.data); if (wait.has(m.id)) { wait.get(m.id)(m); wait.delete(m.id); } };
+  let closed = false;
+  ws.onclose = () => { closed = true; for (const f of wait.values()) f({ error: 'the page went away' }); wait.clear(); };
   return async (f, ...args) => {
+    if (closed) throw new Error('the page went away');
     const r = await new Promise(res => { wait.set(++n, res); ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression: `(${f})(...${JSON.stringify(args)})`, awaitPromise: true, returnByValue: true, userGesture: true } })); });
     if (r.error || r.result.exceptionDetails) throw new Error(JSON.stringify(r.error || r.result.exceptionDetails.exception.description));
     return r.result.result.value;
@@ -111,4 +115,4 @@ const launch = () => sh(`am start -W -n ${PKG}/.MainActivity`);
   console.log('ok   release build installs over it, keeps the library and shows the phone layout after', Date.now() - t0, 'ms');
   assert(sh(`pidof ${PKG}`)); assert(!/FATAL/.test(adb('logcat', '-d', '-s', 'AndroidRuntime:E'))); await shot('release');
   console.log('ANDROID APP OK'); process.exit(0);
-})().catch(async e => { console.error('ANDROID APP FAILED', e.message); try { await shot('failed'); console.error(adb('logcat', '-d', '-t', '150', '-s', 'Crate', 'AndroidRuntime:E', 'chromium')); } catch {} process.exit(1); });
+})().catch(async e => { console.error('ANDROID APP FAILED', e.message); try { console.error('pid now:', sh(`pidof ${PKG} || true`)); console.error(adb('logcat', '-d', '-v', 'time').split('\n').filter(l => /app\.crate|lowmemorykiller|lmkd|FATAL|Fatal signal|DEBUG  |died|Crate/.test(l)).slice(-120).join('\n')); await shot('failed'); console.error(adb('logcat', '-d', '-t', '150', '-s', 'Crate', 'AndroidRuntime:E', 'chromium')); } catch {} process.exit(1); });
