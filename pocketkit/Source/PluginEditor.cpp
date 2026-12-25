@@ -4,13 +4,13 @@
 namespace pkit
 {
 Editor::Editor (Processor& p)
-    : AudioProcessorEditor (p), proc (p), map (p, filter), list (p, filter), rows (p), kick (p, 0), snare (p, 1), breaks (p), loops (p),
+    : AudioProcessorEditor (p), proc (p), map (p, filter), list (p, filter), rows (p), kick (p, 0), snare (p, 1), breaks (p), loops (p), drums (p),
       dragM ("Drag MIDI", [this] { return proc.dragMidi(); }), dragA ("Drag audio", [this] { proc.atTempo(); return proc.dragAudio(); }),
       dragR ("Drag rack", [this] { proc.atTempo(); const auto f = proc.dragRack(); if (! f.existsAsFile()) say ("The rack needs Ableton Live on this computer. The sounds and MIDI are in Music/PocketKit/Exports"); return f; })
 {
     setLookAndFeel (&lookAndFeel.getObject());
-    for (juce::Component* c : std::initializer_list<juce::Component*> { &map, &list, &rows, &kick, &snare, &breaks, &loops, &genreBox, &styleBox, &barsBox, &fillBox, &fillLenBox, &both, &beat, &sounds, &gen, &kits, &undoB, &play, &fillB, &noFill, &clear,
-                                                                       &exportB, &folders, &srcSynthB, &srcSampleB, &srcDesignB, &roll, &dragM, &dragA, &dragR, &swap, &hover, &sync, &search }) addAndMakeVisible (c);
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &map, &list, &rows, &kick, &snare, &breaks, &loops, &drums, &genreBox, &styleBox, &barsBox, &fillBox, &fillLenBox, &both, &beat, &sounds, &gen, &kits, &undoB, &play, &fillB, &noFill, &clear,
+                                                                       &exportB, &folders, &srcSynthB, &srcSampleB, &srcDesignB, &srcAcousticB, &roll, &dragM, &dragA, &dragR, &swap, &hover, &sync, &search }) addAndMakeVisible (c);
 
     for (int i = 0; i < pk::kNumGenres; ++i) genreBox.addItem (pk::genreProfile (i).name, i + 1);
     genreBox.setTooltip ("Pick a genre for a new kit and beat");
@@ -26,8 +26,8 @@ Editor::Editor (Processor& p)
     play.onClick = [this] { proc.playButton = ! proc.playButton; };
     folders.onClick = [this] { foldersMenu(); };
 
-    const char* pn[5] = { "Sound map", "Kick designer", "Snare designer", "Break editor", "Perc loop" };
-    for (int i = 0; i < 5; ++i) { auto* c = pages.add (new Chip (pn[i], i == 0 ? look::lilac : i == 3 ? juce::Colour (0xffa9b2c9) : i == 4 ? juce::Colour (0xffff9f43) : padColour (i - 1))); c->onClick = [this, i] { showPage (i); }; addAndMakeVisible (c); }
+    const char* pn[6] = { "Sound map", "Kick", "Snare", "Break", "Perc loop", "Acoustic drummer" };
+    for (int i = 0; i < 6; ++i) { auto* c = pages.add (new Chip (pn[i], i == 0 ? look::lilac : i == 3 ? juce::Colour (0xffa9b2c9) : i == 4 ? juce::Colour (0xffff9f43) : i == 5 ? juce::Colour (0xffd9a066) : padColour (i - 1))); c->onClick = [this, i] { showPage (i); }; addAndMakeVisible (c); }
     for (int t = 0; t < kNumTypes; ++t)
     {
         auto* c = types.add (new Chip (typeName (t), soundColour (t)));
@@ -49,8 +49,9 @@ Editor::Editor (Processor& p)
     list.onPick = [this] (const juce::String& s, bool put) { proc.selectedSound = s; map.setCursor (s); map.reveal (s); pick (s, put, true); };
     rows.onSelect = [this] { syncPad(); const auto& pd = proc.pads[proc.selected]; if (pd.source == srcSample) { proc.selectedSound = pd.path; map.setCursor (pd.path); list.setCursor (pd.path); } map.repaint(); };
     rows.onOpen = [this] (int v) { showPage (v == 8 ? 3 : 4); };
-    rows.say = kick.say = snare.say = breaks.say = loops.say = [this] (const juce::String& s) { say (s); };
+    rows.say = kick.say = snare.say = breaks.say = loops.say = drums.say = [this] (const juce::String& s) { say (s); };
 
+    drums.onEdit = [this] { showPage (3); };
     barsBox.addItem ("1 bar", 1); barsBox.addItem ("2 bars", 2); barsBox.addItem ("3 bars", 3); barsBox.addItem ("4 bars", 4);
     barsBox.onChange = [this] { if (barsBox.getSelectedId() != proc.engine.pattern.bars) { rows.bar = std::min (rows.bar, barsBox.getSelectedId() - 1); proc.setBars (barsBox.getSelectedId()); } };
     for (int i = 0; i < kMaxBars; ++i) { auto* c = barChips.add (new Chip (juce::String (i + 1))); c->setTooltip ("Edit bar " + juce::String (i + 1)); c->onClick = [this, i] { rows.bar = i; syncAll(); }; addAndMakeVisible (c); }
@@ -68,6 +69,7 @@ Editor::Editor (Processor& p)
     srcSynthB.onClick = [this] { proc.mark(); proc.setSource (proc.selected, srcSynth); };
     srcSampleB.onClick = [this] { proc.mark(); proc.setSource (proc.selected, srcSample); };
     srcDesignB.onClick = [this] { proc.mark(); const int w = proc.selected == 0 ? 0 : 1; proc.useDesign (w); showPage (w + 1); };
+    srcAcousticB.setTooltip ("This drum of the acoustic kit, soft to hard, never the same hit twice"); srcAcousticB.onClick = [this] { proc.mark(); proc.setSource (proc.selected, srcAcoustic); };
     roll.setTooltip ("A new sound for this pad: a generated sample if it plays samples, a synth sound if not"); roll.onClick = [this] { if (proc.pads[proc.selected].source == srcSample) { proc.mark(); proc.generateSamples (proc.selected); } else proc.rollPad (proc.selected); };
     const char* bn[6] = { "Swing", "Drive", "Room", "Output", "Break", "Loop" }; const char* bi[6] = { "swing", "drive", "room", "output", "break_level", "loop_level" };
     for (int i = 0; i < 6; ++i) { auto* b = busKnobs.add (new Knob (bn[i], i == 0 ? look::cyan : i < 4 ? look::violet : look::gold)); addAndMakeVisible (b); busAtt.add (new SA (proc.apvts, bi[i], *b)); b->onDragStart = [this] { proc.mark(); }; }
@@ -89,11 +91,11 @@ Editor::~Editor() { proc.removeChangeListener (this); proc.library->removeChange
 void Editor::showPage (int i)
 {
     page = i;
-    for (int k = 0; k < 5; ++k) pages[k]->setToggleState (k == i, juce::dontSendNotification);
+    for (int k = 0; k < 6; ++k) pages[k]->setToggleState (k == i, juce::dontSendNotification);
     for (juce::Component* c : std::initializer_list<juce::Component*> { &map, &list, &search, &folders, &swap, &hover }) c->setVisible (i == 0);
     for (auto* c : types) c->setVisible (i == 0);
     kick.setVisible (i == 1); snare.setVisible (i == 2);
-    breaks.setVisible (i == 3); loops.setVisible (i == 4); if (i == 3) breaks.sync(); if (i == 4) loops.sync();
+    breaks.setVisible (i == 3); loops.setVisible (i == 4); drums.setVisible (i == 5); if (i == 5) drums.sync(); if (i == 3) breaks.sync(); if (i == 4) loops.sync();
     if (i == 1 || i == 2) { proc.selected = Processor::designPad (i - 1); (i == 1 ? kick : snare).refresh(); syncPad(); }
     repaint();
 }
@@ -127,7 +129,7 @@ void Editor::changeListenerCallback (juce::ChangeBroadcaster* b)
 }
 void Editor::timerCallback()
 {
-    rows.tick(); if (page == 3) breaks.tick(); if (page == 4) loops.tick();
+    rows.tick(); if (page == 3) breaks.tick(); if (page == 4) loops.tick(); if (page == 5) drums.tick();
     const bool on = proc.playButton;
     if (play.getToggleState() != on) { play.setToggleState (on, juce::dontSendNotification); play.setButtonText (on ? "Stop" : "Play"); }
     if (proc.hostPlaying && on) proc.playButton = false;
@@ -148,7 +150,7 @@ void Editor::syncPad()
     }
     const int s = proc.pads[v].source;
     srcSynthB.setToggleState (s == srcSynth, juce::dontSendNotification); srcSampleB.setToggleState (s == srcSample, juce::dontSendNotification); srcDesignB.setToggleState (s == srcDesign, juce::dontSendNotification);
-    srcSampleB.setEnabled (proc.pads[v].path.isNotEmpty()); srcDesignB.setVisible (v < 2);
+    srcSampleB.setEnabled (proc.pads[v].path.isNotEmpty()); srcDesignB.setVisible (v < 2); srcAcousticB.setToggleState (s == srcAcoustic, juce::dontSendNotification);
     repaint (padArea); rows.repaint();
 }
 void Editor::syncAll()
@@ -161,7 +163,7 @@ void Editor::syncAll()
     for (int i = 0; i < kMaxBars; ++i) { barChips[i]->setVisible (P.bars > 1 && i < P.bars); barChips[i]->setToggleState (i == rows.bar, juce::dontSendNotification); }
     fillB.setToggleState (proc.hasFill, juce::dontSendNotification); noFill.setEnabled (proc.hasFill);
     syncPad();
-    fillStyles(); if (page == 3) breaks.sync(); else if (page == 4) loops.sync(); else if (page > 0) (page == 1 ? kick : snare).refresh();
+    fillStyles(); if (page == 3) breaks.sync(); else if (page == 4) loops.sync(); else if (page == 5) drums.sync(); else if (page > 0) (page == 1 ? kick : snare).refresh();
     map.repaint(); repaint();
 }
 
@@ -172,9 +174,9 @@ void Editor::fillStyles()
 }
 void Editor::soundsMenu()
 {
-    juce::PopupMenu m; m.addItem (1, "New synth sounds"); m.addItem (2, "Generate new samples"); m.addSeparator(); m.addItem (3, "Fill from my library, to suit the genre"); m.addItem (4, "Move each pad to a nearby sound"); m.addItem (5, "Take the drums from the break");
+    juce::PopupMenu m; m.addItem (1, "New synth sounds"); m.addItem (2, "Generate new samples"); m.addSeparator(); m.addItem (3, "Fill from my library, to suit the genre"); m.addItem (4, "Move each pad to a nearby sound"); m.addItem (5, "Take the drums from the break"); m.addItem (6, "Acoustic kit");
     juce::Component::SafePointer<Editor> sp (this);
-    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&sounds), [sp] (int r) { if (sp == nullptr || r <= 0) return; auto& p = sp->proc; if (r == 1) { p.mark(); for (int v = 0; v < kPads; ++v) if (! p.pads[v].locked) p.setSource (v, srcSynth); p.newSounds(); } else if (r == 2) sp->gen.triggerClick(); else if (r == 5) { p.mark(); sp->say ("Put " + juce::String (p.slicesToPads()) + " sounds from the break on the pads"); } else p.shuffleFromLibrary (r == 4); });
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&sounds), [sp] (int r) { if (sp == nullptr || r <= 0) return; auto& p = sp->proc; if (r == 1) { p.mark(); for (int v = 0; v < kPads; ++v) if (! p.pads[v].locked) p.setSource (v, srcSynth); p.newSounds(); } else if (r == 2) sp->gen.triggerClick(); else if (r == 6) { p.mark(); p.kitToPads(); } else if (r == 5) { p.mark(); sp->say ("Put " + juce::String (p.slicesToPads()) + " sounds from the break on the pads"); } else p.shuffleFromLibrary (r == 4); });
 }
 void Editor::exportMenu()
 {
@@ -281,6 +283,7 @@ void Editor::paint (juce::Graphics& g)
         if (lib.busy()) { t = lib.status(); if (lib.numToDo() > 0) t << "  " << juce::roundToInt (lib.progress() * 100) << "% of " << lib.numToDo(); }
         else if (page == 0) t = juce::String (map.numShown()) + " sounds. Click to hear, double-click to put on the pad, sweep to audition, scroll to zoom, right-drag to move.";
         else if (page == 3) t = "Drag the lines to move cuts, double-click to add or remove one. Draw in the steps below; right-click a step for silence or hold.";
+        else if (page == 5) t = "Draw strokes; Shift for ghost notes, Alt-click for flams, drags, doubles, buzzes and rimshots, right-drag for how hard.";
         else if (page == 4) t = "Click a name to change the instrument, draw the hits, right-drag for velocity. Drop a sample of yours on any layer.";
         else t = juce::String (page == 1 ? "Plays from the Kick pad." : "Plays from the Snare pad.") + " Drag points or bend the lines. Double-click adds or removes a point. Shift while dragging pitch lands on notes.";
     }
@@ -309,9 +312,10 @@ void Editor::resized()
     {
         auto p = side.reduced (12, 9); p.removeFromTop (24);
         auto s = p.removeFromTop (24);
-        put (s, srcSynthB, 50, 4); put (s, srcSampleB, 56, 4); put (s, srcDesignB, 66, 4); roll.setBounds (s.removeFromRight (36));
+        put (s, srcSynthB, 46, 3); put (s, srcSampleB, 52, 3); srcAcousticB.setBounds (s.removeFromRight (58)); srcDesignB.setBounds (s.withTrimmedRight (3));
         p.removeFromTop (6);
         const int kh = std::min (72, p.getHeight() / 2);
+        roll.setBounds (juce::Rectangle<int> (p.getX() + p.getWidth() / 4 * 3, p.getY() + kh + 2, p.getWidth() / 4, kh).withSizeKeepingCentre (44, 26));
         for (int i = 0; i < 7; ++i) { const int row = i / 4, col = i % 4, w = p.getWidth() / 4; padKnobs[i]->setBounds (p.getX() + col * w, p.getY() + row * (kh + 2), w, kh); }
     }
     {
@@ -326,13 +330,13 @@ void Editor::resized()
     }
 
     // upper half: pages
-    auto tabs = r.removeFromTop (28); for (auto* c : pages) put (tabs, *c, c->idealWidth() + 14);
+    auto tabs = r.removeFromTop (28); for (int i : { 0, 1, 2, 5, 3, 4 }) put (tabs, *pages[i], pages[i]->idealWidth() + 8);
     sideArea = tabs.removeFromRight (0);
     folders.setBounds (tabs.removeFromRight (74)); tabs.removeFromRight (10);
     hover.setBounds (tabs.removeFromRight (124)); swap.setBounds (tabs.removeFromRight (148));
     r.removeFromTop (6);
     statusArea = r.removeFromBottom (18); r.removeFromBottom (4);
-    kick.setBounds (r); snare.setBounds (r); breaks.setBounds (r); loops.setBounds (r);
+    kick.setBounds (r); snare.setBounds (r); breaks.setBounds (r); loops.setBounds (r); drums.setBounds (r);
     headArea = r;
     auto right = r.removeFromRight (juce::jlimit (240, 330, r.getWidth() / 4)); r.removeFromRight (10);
     search.setBounds (right.removeFromTop (30)); right.removeFromTop (8); list.setBounds (right);

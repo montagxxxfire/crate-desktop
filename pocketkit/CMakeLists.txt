@@ -1,7 +1,7 @@
 # PocketKit: a drum machine plugin (VST3, and AU on the Mac) with a sound map and kick and snare designers.
 # Shares its drum engine, genres, Drum Rack export and colours with the Crate Bridge (../bridge/Source).
 cmake_minimum_required(VERSION 3.22)
-project(PocketKit VERSION 1.1.0 LANGUAGES C CXX)
+project(PocketKit VERSION 1.2.0 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJC OBJCXX)
 endif()

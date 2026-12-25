@@ -21,6 +21,8 @@ struct SampleData : public juce::ReferenceCountedObject
     double beats = 4.0;       // loops only
     float gain = 1.0f;        // loops only: brings every loop to a steady level
     std::vector<Cut> cuts;    // breaks only
+    std::vector<Ptr> alts;    // pads only: the same drum hit softer and harder, several takes of each (softest first)
+    int takes = 1;
     bool straight = false;    // breaks only: played on the grid, so it takes the kit's swing
 };
 
@@ -32,9 +34,9 @@ struct Pattern
     std::atomic<float> nudge[kPads];                        // ms behind (+) or ahead (-) of the beat
     std::atomic<int> bars { 1 };
     // the break: which slice each step plays, and how
-    struct Slice { std::atomic<int> slice { kRest }, rep { 1 }; std::atomic<float> level { 1.0f }, pitch { 0.0f }, pan { 0.0f }, len { 1.0f }; std::atomic<bool> rev { false };
-                   void set (const Slice& o) { slice = o.slice.load(); rep = o.rep.load(); level = o.level.load(); pitch = o.pitch.load(); pan = o.pan.load(); len = o.len.load(); rev = o.rev.load(); }
-                   void plain (int s) { slice = s; rep = 1; level = 1.0f; pitch = 0.0f; pan = 0.0f; len = 1.0f; rev = false; } };
+    struct Slice { std::atomic<int> slice { kRest }, rep { 1 }; std::atomic<float> level { 1.0f }, pitch { 0.0f }, pan { 0.0f }, len { 1.0f }, stretch { 1.0f }, slide { 0.0f }; std::atomic<bool> rev { false };
+                   void set (const Slice& o) { slice = o.slice.load(); rep = o.rep.load(); level = o.level.load(); pitch = o.pitch.load(); pan = o.pan.load(); len = o.len.load(); stretch = o.stretch.load(); slide = o.slide.load(); rev = o.rev.load(); }
+                   void plain (int s) { slice = s; rep = 1; level = 1.0f; pitch = 0.0f; pan = 0.0f; len = 1.0f; stretch = 1.0f; slide = 0.0f; rev = false; } };
     Slice brk[kMaxBars][kSteps];
     std::atomic<int> brkBars { 1 };
     Pattern() { clear(); for (auto& n : nudge) n = 0.0f; }
@@ -62,9 +64,10 @@ struct Transport { bool playing = false; double ppq = 0, bpm = 120; };
 class SampleVoice
 {
 public:
-    void start (SampleData::Ptr s, float velocity, const pk::VoiceParams& p, float sr)
+    // 'alt' picks one of its layers; the voice holds on to the whole set, so nothing is freed while audio runs
+    void start (SampleData::Ptr s, float velocity, const pk::VoiceParams& p, float sr, int alt = -1)
     {
-        d = std::move (s);
+        owner = std::move (s); d = owner.get(); if (d != nullptr && alt >= 0 && alt < (int) d->alts.size()) d = d->alts[(size_t) alt].get();
         if (d == nullptr || d->audio.getNumSamples() < 2) { on = false; return; }
         on = true; pos = 0; t = 0; vel = velocity;
         inc = d->rate / sr * std::pow (2.0, p.tune / 12.0);
@@ -86,7 +89,7 @@ public:
     }
     void fade (float seconds, float sr) { if (on) fadeCoef = std::min (fadeCoef, pk::decayCoef (seconds, sr)); }
     bool active() const { return on; }
-    void release() { d = nullptr; on = false; }
+    void release() { owner = nullptr; d = nullptr; on = false; }
     void render (float& l, float& r)
     {
         const int n = d->audio.getNumSamples(), i = (int) pos;
@@ -118,7 +121,7 @@ public:
     }
 private:
     float fadeEnv() { if (t == 0) fadeNow = 1.0f; fadeNow *= fadeCoef; return fadeNow; }
-    SampleData::Ptr d;
+    SampleData::Ptr owner; const SampleData* d = nullptr;
     bool on = false;
     double pos = 0, inc = 1;
     juce::int64 t = 0;
@@ -131,10 +134,10 @@ private:
 class SliceVoice
 {
 public:
-    void start (SampleData::Ptr s, const Cut& c, float gl, float gr, double ratio, bool reverse, int samples, float punchAmt, float sr)
+    void start (SampleData::Ptr s, const Cut& c, float gl, float gr, double ratio, bool reverse, int samples, float punchAmt, float sr, float stretchBy = 1, float slideBy = 0)
     {
         d = std::move (s); if (d == nullptr) { on = false; return; }
-        cut = c; l = gl; r = gr; inc = ratio * d->rate / sr; rev = reverse; left = std::max (32, samples); pos = 0; t = 0; on = true; fadeNow = 1; fadeCoef = 1; click = 1; clickCoef = pk::decayCoef (0.03f, sr); punch = punchAmt;
+        cut = c; l = gl; r = gr; inc = ratio * d->rate / sr; rev = reverse; left = std::max (32, samples); pos = 0; t = 0; on = true; fadeNow = 1; fadeCoef = 1; click = 1; clickCoef = pk::decayCoef (0.03f, sr); punch = punchAmt; stretch = std::max (1.0f, stretchBy); grain = 0.042 * d->rate; bend = std::abs (slideBy) > 0.01f ? std::pow (2.0, slideBy / 12.0 / left) : 1.0;
     }
     void fade (float sr) { if (on) fadeCoef = pk::decayCoef (0.008f, sr); }
     bool active() const { return on; }
@@ -142,19 +145,23 @@ public:
     void render (float& L, float& R)
     {
         const int n = d->audio.getNumSamples(), ch = d->audio.getNumChannels(); const double len = cut.to - cut.from;
-        if (rev && pos >= len) { on = false; return; }
+        if (rev && pos >= len * stretch) { on = false; return; }
         float g = std::min (1.0f, (float) (t + 1) / 24.0f) * std::min (1.0f, (float) left / 96.0f) * fadeNow * (1.0f + punch * click);
+        // stretched the way an old sampler did it: short pieces repeated, so it grinds instead of changing pitch
+        double at = pos, next = 0; float mix = 0;
+        if (stretch > 1.01f) { const double k = std::floor (pos / grain), o = pos - k * grain; at = k * grain / stretch + o; if (o > grain * 0.75) { next = (k + 1) * grain / stretch + (o - grain); mix = (float) ((o / grain - 0.75) * 4); } }
         for (int c = 0; c < 2; ++c)
         {
             const float* x = d->audio.getReadPointer (std::min (c, ch - 1));
-            const float q = rev ? readSlice (x, len - 1 - pos, cut.from, cut.to, n) : readSlice (x, pos, cut.from, cut.to, n);
+            auto read = [&] (double p) { return rev ? readSlice (x, len - 1 - p, cut.from, cut.to, n) : readSlice (x, p, cut.from, cut.to, n); };
+            float q = read (at); if (mix > 0) q += (read (std::max (0.0, next)) - q) * mix;
             (c ? R : L) += q * g * (c ? r : l);
         }
-        pos += inc; ++t; fadeNow *= fadeCoef; click *= clickCoef;
+        pos += inc; inc *= bend; ++t; fadeNow *= fadeCoef; click *= clickCoef;
         if (--left <= 0 || fadeNow < 1.0e-3f) on = false;
     }
 private:
-    SampleData::Ptr d; Cut cut; bool on = false, rev = false; double pos = 0, inc = 1; float l = 1, r = 1, fadeNow = 1, fadeCoef = 1, click = 0, clickCoef = 0, punch = 0; int left = 0, t = 0;
+    SampleData::Ptr d; Cut cut; bool on = false, rev = false; double pos = 0, inc = 1, grain = 2000, bend = 1; float stretch = 1, l = 1, r = 1, fadeNow = 1, fadeCoef = 1, click = 0, clickCoef = 0, punch = 0; int left = 0, t = 0;
 };
 
 class Engine
@@ -321,7 +328,9 @@ private:
         synth[v].choke();
         for (auto& s : smp[v]) s.fade (0.01f, sr);     // the last hit gives way to this one without a click
         turn[v] ^= 1;
-        smp[v][turn[v]].start (pad[v], ev.vel, c.pad[v], sr);
+        int alt = -1;
+        if (const int have = (int) pad[v]->alts.size(); have > 0) { const int t = std::max (1, pad[v]->takes), levels = std::max (1, have / t); alt = juce::jlimit (0, levels - 1, (int) (ev.vel * (float) levels)) * t + (take[v]++ % t); }
+        smp[v][turn[v]].start (pad[v], ev.vel, c.pad[v], sr, alt);
     }
     void fireSlice (const Ev& ev)
     {
@@ -333,7 +342,7 @@ private:
         const int reps = juce::jlimit (1, 8, b.rep.load()); const float a = (juce::jlimit (-1.0f, 1.0f, b.pan.load()) + 1.0f) * juce::MathConstants<float>::pi * 0.25f;
         for (auto& s : slices) s.fade (sr);
         turnB ^= 1;
-        slices[turnB].start (breakData, breakData->cuts[(size_t) sl], std::cos (a) * 1.41421356f * ev.vel, std::sin (a) * 1.41421356f * ev.vel, std::pow (2.0, (b.pitch + brTuneNow) / 12.0), b.rev, (int) (stepSamples * (reps > 1 ? 1.0 / reps : steps + 0.25) * juce::jlimit (0.05f, 1.0f, b.len * brLenNow)), brPunchNow, sr);
+        slices[turnB].start (breakData, breakData->cuts[(size_t) sl], std::cos (a) * 1.41421356f * ev.vel, std::sin (a) * 1.41421356f * ev.vel, std::pow (2.0, (b.pitch + brTuneNow) / 12.0), b.rev, (int) (stepSamples * (reps > 1 ? 1.0 / reps : steps + 0.25) * juce::jlimit (0.05f, 1.0f, b.len * brLenNow)), brPunchNow, sr, b.stretch, b.slide);
     }
     // the loop follows the song position, so it's always in time (its pitch moves with the tempo)
     void loop (float& L, float& R, double ppq, bool on, float level, float smooth)
@@ -365,7 +374,7 @@ private:
     float sr = 44100.0f;
     pk::DrumVoice synth[kPads];
     SampleVoice smp[kPads][2], preview;
-    int turn[kPads] {};
+    int turn[kPads] {}, take[kPads] {};
     SliceVoice slices[2]; int turnB = 0, since[kPads + 1] {}, heldN = 0;
     pk::Biquad brF[4]; float lowNow = -1, highNow = -1, brTuneNow = 0, brLenNow = 1, brPunchNow = 0, heldB[2] {}; double stepSamples = 5000;
     juce::Reverb verb;

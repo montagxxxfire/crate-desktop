@@ -10,9 +10,15 @@ the Mac. It doesn't need Crate running or installed.
   puts the ones that sound alike next to each other.
 * **Kick and snare designers:** draw the pitch and volume curves, then add
   harmonics, clicks, noise and drive.
+* **Acoustic drummer:** a modelled drum kit and someone to play it. Twelve ways
+  of playing, from jungle and drumfunk to halftime and jazz funk, with ghost
+  notes, flams, drags, buzzes and rimshots. Redraw any stroke; tune the drums;
+  move the mics; choose the tape, sampler and record speed. **Chop it** opens the
+  take in the break editor, **Kit to pads** plays the kit from the pads.
 * **Break editor:** generate a break, add your own or use a built-in one. Cut
   it at the hits or evenly, then draw each step's slice, level, pitch, pan,
-  length, repeats and direction. Tune, groove, punch, filters, drive and crush
+  length, repeats, direction, stretch and slide. **Jungle edit** cuts four bars
+  for you. Tune, groove, punch, filters, drive and crush
   for the whole break. **Slices to pads** turns it into a kit.
 * **Perc loop:** loops of up to eight players, woven from rhythms that belong
   to the style. Change instruments, redraw parts, or use your own samples.
@@ -47,6 +53,7 @@ Copy `build\PocketKit_artefacts\Release\VST3\PocketKit.vst3` to
 | Move round the map | Scroll to zoom, right-drag to move, double-click a gap to reset |
 | Draw steps | Click or drag. Shift for soft hits, right-drag up or down for velocity |
 | Split a step into a roll | Alt-click it |
+| Draw the drummer's part | Click. Shift for ghost notes, right-drag for how hard, Alt-click for flams, drags, doubles, buzzes and rimshots |
 | Edit the break or perc loop | Click its name, or drop a file of yours on its row |
 | Use a sample as the designer's click | Select it on the map, then designer → Click → Sample |
 | Get it into the DAW | **Drag MIDI**, **Drag audio**, **Drag rack**, or **Export** (Drum Rack, MIDI file, or everything) |
@@ -74,6 +81,8 @@ Kits, designs, generated samples, loops, breaks and exports are saved in
 | `Design.h` | Kick and snare designers: curves, rendering, matching a sample |
 | `Styles.h` | What each genre and style is: grooves, feel, sound, percussion |
 | `Make.h` | Makes samples, percussion loops and breaks |
+| `AcousticKit.h` | The modelled drums, cymbals, mics, room, tape and sampler |
+| `Drummer.h` | Ways of playing, kits and recordings; plays a part |
 | `Slices.h` | Finds hits; changes a loop's tempo without its pitch |
 | `Analysis.h`, `SoundTypes.h` | What a sound is like, and what kind of drum it is |
 | `MapLayout.h` | Neighbours and the 2-D layout |

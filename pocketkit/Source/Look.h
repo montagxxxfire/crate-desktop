@@ -93,4 +93,21 @@ inline void drawPeaks (juce::Graphics& g, juce::Rectangle<float> r, const juce::
     for (int i = n; --i >= 0;) w.lineTo (r.getX() + dx * (float) i, m + std::max (0.5f, h * (float) p[i] / 255.0f));
     w.closeSubPath(); g.fillPath (w);
 }
+
+// a button you drag out of: into the DAW's timeline, a pad, or a folder
+class DragButton : public juce::TextButton
+{
+public:
+    DragButton (const juce::String& t, std::function<juce::File()> f) : juce::TextButton (t), make (std::move (f)) {}
+    void mouseDrag (const juce::MouseEvent& e) override
+    {
+        if (going || e.getDistanceFromDragStart() < 6) return;
+        going = true;
+        const auto f = make();
+        if (f.existsAsFile()) juce::DragAndDropContainer::performExternalDragDropOfFiles ({ f.getFullPathName() }, false, this);
+    }
+    void mouseUp (const juce::MouseEvent& e) override { going = false; juce::TextButton::mouseUp (e); }
+private:
+    std::function<juce::File()> make; bool going = false;
+};
 } // namespace pkit

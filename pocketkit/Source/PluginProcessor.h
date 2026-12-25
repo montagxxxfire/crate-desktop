@@ -5,21 +5,22 @@
 #include "Engine.h"
 #include "Library.h"
 #include "Make.h"
+#include "Drummer.h"
 
 namespace pkit
 {
-enum Source { srcSynth, srcSample, srcDesign };
+enum Source { srcSynth, srcSample, srcDesign, srcAcoustic, kNumSources };
 
 struct PadState
 {
     int source = srcSynth;
     juce::String path, name;          // the sample
     bool missing = false, locked = false;
-    pk::VoiceParams kept[3];          // each source remembers its own knob settings
-    bool has[3] {};
+    pk::VoiceParams kept[kNumSources];          // each source remembers its own knob settings
+    bool has[kNumSources] {};
 };
 struct LoopState { juce::String path, name; double beats = 4; bool missing = false, made = false; };      // made: PocketKit's own, from 'spec'
-struct BreakState { int builtin = 0; juce::uint32 seed = 1; juce::String path, name; double beats = 4; std::vector<float> cuts; float sense = 0.55f; bool missing = false; };      // builtin < 0: a recording
+struct BreakState { int builtin = 0; juce::uint32 seed = 1; juce::String path, name; double beats = 4; std::vector<float> cuts; float sense = 0.55f; bool missing = false; };      // builtin -1: a recording, -2: the acoustic drummer
 
 class Processor : public juce::AudioProcessor, public juce::ChangeBroadcaster, private juce::Timer
 {
@@ -56,6 +57,7 @@ public:
     LoopSpec spec;                    // the perc loop PocketKit makes itself
     BreakState brk;
     int style = 3;
+    DrumSpec drummer; bool haveDrummer = false;      // haveDrummer: there is a take
     Design designs[2];                // kick, snare
     int genre = 1, selected = 0;
     juce::String selectedSound;       // the sound chosen on the map (not saved)
@@ -92,6 +94,18 @@ public:
     int slicesToPads();
     juce::File saveBreak();
     void playSlice (int i);
+    void jungleEdit();                // cuts it up the way jungle does: moved snares, rushes, slides, stretches
+    // ---- acoustic drummer ----
+    bool drummerOn() const { return brk.builtin == -2; }
+    void newTake (int family = -1);   // a new performance; -1: the way of playing that suits the style
+    void retake();                    // the same take again, with the player's settings as they are now
+    void drummerChanged (bool parts = true, bool sound = true);      // worked out in the background; heard as soon as it's ready
+    void drummerNow();                // the same, at once
+    bool drummerBusy() const { return worker.busy; }
+    void kitToPads();                 // play the acoustic kit from the pads
+    juce::File drummerMidi() const;
+    static int padPiece (int v) { static const int m[kPads] = { pcKick, pcSnare, pcRimshot, pcHat, pcOpen, pcTomLo, pcStick, pcRide }; return m[v & 7]; }
+    static const char* padPieceName (int v) { static const char* n[kPads] = { "kick", "snare", "rimshot", "hi-hat", "open hat", "floor tom", "side stick", "ride" }; return n[v & 7]; }
     SampleData::Ptr breakAudio() const { return heldBreak; }
     double breakSteps() const { return brk.beats * 4.0; }
     void classicKitSounds (int i);
@@ -167,5 +181,24 @@ private:
     juce::StringArray loopWalk;
     std::vector<juce::ValueTree> undoStack;
     juce::CriticalSection model;
+    // works out the drummer's part away from the window and the audio
+    struct DrumResult { Played take; SampleData::Ptr pad[kPads]; bool hasTake = false, hasPads = false; };
+    class Worker : public juce::Thread
+    {
+    public:
+        Worker() : juce::Thread ("PocketKit drummer") {}
+        ~Worker() override { quit(); }
+        void quit() { stop = true; stopThread (5000); }
+        void ask (const DrumSpec&, bool take, bool pads);
+        bool collect (DrumResult&);
+        DrumResult now (const DrumSpec&, bool take, bool pads);
+        std::atomic<bool> busy { false };
+    private:
+        void run() override; static DrumResult work (const DrumSpec&, bool take, bool pads, HitCache&, const std::function<bool()>& stop);
+        juce::CriticalSection lock, cacheLock; DrumSpec spec; bool wantTake = false, wantPads = false, ready = false; int round = 0;      // round: anything started before it is out of date
+        std::atomic<bool> stop { false }; DrumResult done; HitCache cache;
+    } worker;
+    void takeResult (DrumResult&); bool acousticPads() const { for (auto& p : pads) if (p.source == srcAcoustic) return true; return false; }
+    SampleData::Ptr drumTake, drumPads[kPads]; std::vector<float> takeCuts; int ticks = 0; bool keepCuts = false;      // opening a project or undoing: the slicing is already as you left it
 };
 } // namespace pkit

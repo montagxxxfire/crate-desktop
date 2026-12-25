@@ -1,0 +1,203 @@
+// PocketKit - the drummer: plays breaks on the acoustic kit. Knows a dozen ways of playing, builds four-bar phrases that
+// answer themselves, has two hands and two feet, and leaves a part you can redraw hit by hit.
+#pragma once
+#include "AcousticKit.h"
+
+namespace pkit
+{
+enum DLane { lnCrash, lnRide, lnOpen, lnHat, lnPedal, lnTomHi, lnTomLo, lnStick, lnSnare, lnKick, kNumLanes };
+enum Art { aPlain, aFlam, aDrag, aDouble, aBuzz, aRim, kNumArts };
+inline const char* laneName (int l) { static const char* n[kNumLanes] = { "Crash", "Ride", "Open hat", "Hi-hat", "Foot hat", "High tom", "Floor tom", "Side stick", "Snare", "Kick" }; return n[l]; }
+inline const char* artName (int a) { static const char* n[kNumArts] = { "Plain", "Flam", "Drag", "Double", "Buzz", "Rimshot" }; return n[a]; }
+inline int laneNote (int l) { static const int n[kNumLanes] = { 49, 51, 46, 42, 44, 48, 43, 37, 38, 36 }; return n[l]; }
+inline bool isHand (int l) { return l != lnKick && l != lnPedal; }
+constexpr int kDSteps = 64;
+
+struct DrumSpec
+{
+    float v[kNumLanes][kDSteps] {}; juce::uint8 art[kNumLanes][kDSteps] {}; float p[kNumDP] {};
+    int bars = 4, family = 0, kit = 0, tape = 0; juce::uint32 seed = 1, kitSeed = 1; double bpm = 165;
+    DrumSpec() { for (int i = 0; i < kNumDP; ++i) p[i] = drummerParams()[i].def; }
+    juce::ValueTree toTree() const
+    {
+        juce::ValueTree t ("DRUMMER"); t.setProperty ("bars", bars, nullptr); t.setProperty ("family", family, nullptr); t.setProperty ("kit", kit, nullptr); t.setProperty ("tape", tape, nullptr); t.setProperty ("seed", (juce::int64) seed, nullptr); t.setProperty ("kitSeed", (juce::int64) kitSeed, nullptr); t.setProperty ("bpm", bpm, nullptr);
+        for (int i = 0; i < kNumDP; ++i) t.setProperty (drummerParams()[i].id, p[i], nullptr);
+        for (int l = 0; l < kNumLanes; ++l) { juce::String a; bool any = false; for (int s = 0; s < kDSteps; ++s) { any = any || v[l][s] > 0; a << juce::roundToInt (v[l][s] * 1000) << (art[l][s] ? "/" + juce::String ((int) art[l][s]) : juce::String()) << (s + 1 < kDSteps ? "," : ""); } if (any) t.setProperty ("lane" + juce::String (l), a, nullptr); }
+        return t;
+    }
+    static DrumSpec fromTree (const juce::ValueTree& t)
+    {
+        DrumSpec d; if (! t.isValid()) return d; d.bars = juce::jlimit (1, 4, (int) t.getProperty ("bars", 4)); d.family = juce::jlimit (0, 63, (int) t.getProperty ("family")); d.kit = juce::jlimit (0, 63, (int) t.getProperty ("kit")); d.tape = juce::jlimit (0, 63, (int) t.getProperty ("tape")); d.seed = (juce::uint32) (juce::int64) t.getProperty ("seed", 1); d.kitSeed = (juce::uint32) (juce::int64) t.getProperty ("kitSeed", 1); d.bpm = juce::jlimit (40.0, 300.0, (double) t.getProperty ("bpm", 165.0));
+        for (int i = 0; i < kNumDP; ++i) { const auto& q = drummerParams()[i]; const float x = (float) t.getProperty (q.id, q.def); d.p[i] = std::isfinite (x) ? juce::jlimit (q.lo, q.hi, x) : q.def; }
+        for (int l = 0; l < kNumLanes; ++l) { const auto a = juce::StringArray::fromTokens (t.getProperty ("lane" + juce::String (l)).toString(), ",", ""); for (int s = 0; s < std::min (kDSteps, a.size()); ++s) { d.v[l][s] = juce::jlimit (0.0f, 1.0f, (float) a[s].getIntValue() / 1000.0f); d.art[l][s] = (juce::uint8) juce::jlimit (0, kNumArts - 1, a[s].fromFirstOccurrenceOf ("/", false, false).getIntValue()); } }
+        return d;
+    }
+};
+
+// ---- ways of playing --------------------------------------------------------------------------------------
+// each bar is "kick|snare": X hard, x medium, o ghost, f flam, d drag, 2 a fast double, . nothing
+struct Family { const char* name; const char* about; int keeper; float rec[2], swing, busy, ghosts, loose; int kit, tape; const char* main[3]; const char* alt[3]; const char* turn[3]; };      // keeper: 0 closed hats, 1 ride, 2 loose hats, 3 sixteenths, 4 side stick
+inline const std::vector<Family>& families()
+{
+    static const std::vector<Family> v = {
+        { "Jungle tumble", "Ride-led funk played loose, with late snares that trip over the bar line", 1, { 130, 140 }, 0.05f, 0.5f, 0.7f, 0.5f, 0, 0, { "X.X.......XX....|....X..o.o..X..o", "X.X.......x.X...|....X..o.o.o...X", "X.X......x.X....|....X..x.o..X..o" }, { "X.X.......X.....|....X..o.o....X.", "X..x......XX....|.o..X..o.o..X.o.", "X.X...x...X.....|....X..o.o.oX..x" }, { "..XX......X.....|.o..X..o.o....X.", "X.X.......X.x...|....X.o..x..X.xx", "x.X......X......|....X..X.o.X..X." } },
+        { "Old-school hardcore", "Two hard backbeats, open hats and a kick that doubles back", 2, { 118, 130 }, 0.04f, 0.5f, 0.45f, 0.35f, 1, 1, { "X.x.......X.X...|....X.......X...", "X..X......X.....|....X..o....X...", "X.X...X...x.....|....X.......X..o" }, { "X.x.....x.X.....|....X..o....X.o.", "X..X..X...X.x...|....X.......X...", "X.......X.X.....|....X..x....X..x" }, { "X..X..X.........|....X...x.x.X.xx", "X.x.......X.X...|....X..o.x..f.x.", "X.X...X...X.....|....X.......2.2." } },
+        { "Two-step", "Kick on one and just before four: the straight drum & bass engine", 3, { 150, 172 }, 0.02f, 0.4f, 0.5f, 0.2f, 2, 5, { "X.........X.....|....X.......X...", "X.........X.....|....X..o.o..X..o", "X.x.......X.....|....X.......X.o." }, { "X.........X..x..|....X..o....X...", "X.......x.X.....|....X....o..X..o", "X.........X.....|.o..X..o.o..X.o." }, { "X.........X.....|....X..o.x..X.xx", "X......X..X.....|....X.....x.X.2.", "X.........X..X..|....X..o.o..f..x" } },
+        { "Rollers", "Smooth and endless, all ghost notes and shuffle", 3, { 148, 168 }, 0.09f, 0.55f, 0.9f, 0.3f, 2, 2, { "X.........X.....|.o..X..o.o.oX..o", "X..x......X.....|....X.oo.o..X.o.", "X.........x.x...|.oo.X..o.oo.X..o" }, { "X......x..X.....|.o..X..o.o..X.oo", "X.........X..x..|.o..X.o..o.oX...", "X..x..x...X.....|....X..o.o..X.oo" }, { "X.........X.....|.o..X..o.ooxX.xo", "X..x......X.x...|.o..X..x.o..Xoxo", "X......x..X.....|.oo.X..o.d..X.2." } },
+        { "Drumfunk", "Restless and conversational: every bar a different sentence", 1, { 138, 156 }, 0.05f, 0.8f, 0.9f, 0.55f, 3, 2, { "X.x...x...x..x..|...oX.o..o.o..X.", "X..x.x....X.....|.o..X..o.o.X.o.o", "x.X....x..X..x..|.o.oX.o..X.o..o." }, { "X.....x.x..x....|..o.X.o..o..o.X.", "..X..x....x.X...|X..o..X.o..o.o.X", "X.x..x......x...|...oX.o.oX.o.oo." }, { "X..x......X..x..|.oXo.oX.o.o.X.d.", "..x.x...x..x..x.|X.o.o.X.o.X.oX.o", "X.x.......x.x...|.o.oX.2.o.2.X.oo" } },
+        { "Tambourine funk", "Bright, straight and insistent, built to loop", 3, { 108, 122 }, 0.07f, 0.45f, 0.55f, 0.4f, 1, 1, { "X.......X.X.....|....X..o....X..o", "X..x....X.X.....|....X..o.o..X...", "X.X.....X.x.....|....X..o....X.o." }, { "X.......X..X....|....X..o.o..X..o", "X.x.....X.X.....|....X..o....X..x", "X..X....x.X.....|.o..X..o....X.o." }, { "X.......X.X.....|....X..o.x..X.xx", "X..x....X.......|....X..o..x.f.xx", "X.X.....X.X.....|....X.x..o..X.2." } },
+        { "Steppers", "A kick on every beat with a rolling snare on top", 0, { 140, 160 }, 0.04f, 0.4f, 0.6f, 0.25f, 4, 5, { "X...X...X...X...|....X..o.o..X..o", "X...X...X...X...|.o..X..o....X.o.", "X...X...X..xX...|....X..o.o..X..o" }, { "X...X...X...X..x|....X..o.o.oX..o", "X...X..xX...X...|....X.o..o..X.o.", "X...X...X...X...|..o.X..x.o..X..x" }, { "X...X...X...X...|....X..o.x..Xxxx", "X...X...X.X.X...|....X..o....X.2.", "X...X...X.......|....X..x..x.f.xx" } },
+        { "Halftime", "The snare waits until three; everything else runs double", 3, { 150, 172 }, 0.03f, 0.5f, 0.7f, 0.25f, 4, 5, { "X.....x..x......|........X......o", "X..x......x.....|...o....X..o..o.", "X.....X.........|..o.....X..o...o" }, { "X..x..x......x..|........X..o.o..", "X.........x..x..|...o.o..X.....o.", "X.....x.....x...|........X..o..oo" }, { "X..x......x.....|........X..x.x.x", "X.....x.........|...o....X..d..2.", "X..x..x..x..x...|........X....x.x" } },
+        { "Hip-hop break", "Slow pocket, lazy snare, open hat on the way out", 0, { 86, 102 }, 0.16f, 0.45f, 0.6f, 0.5f, 5, 1, { "X.x.......xX....|....X..o....X..o", "X......x..X.....|....X..o.o..X...", "X.x...x...X.....|....X.......X..o" }, { "X.x....x..X.....|....X..o.o..X.o.", "X......xX.......|....X..o....X..o", "X..x......X.x...|....X.......X.o." }, { "X.x.......X.....|....X..o..x.X.xx", "X......x..X.....|....X..o.o..f.x.", "X.x...x.........|....X..x.x..X.oo" } },
+        { "Jazz funk", "Light sticks, busy ride, the snare chattering underneath", 1, { 104, 126 }, 0.12f, 0.6f, 0.95f, 0.55f, 6, 4, { "X.....x...x.....|.o..X.oo.o.oX..o", "X..x......x..x..|.oo.X..o.o..X.oo", "x.....x..x......|.o.oX.o..oo.X.o." }, { "X..x..x.....x...|.o..X.o.oo..X..o", "X.....x...x.....|oo..X..oo.o.X.oo", "x..x.....x......|.o.oX..o.o.oX.o." }, { "X.....x.........|.o..X.oo.xoxX.xx", "x..x......x.....|.oo.X..d.o..X.2o", "X.....x..x......|.o.oX.o.X.o.X.oo" } },
+        { "Rush", "Fast, violent edits played by hand: doubles, buzzes, no rest", 2, { 160, 176 }, 0, 0.9f, 0.6f, 0.2f, 3, 3, { "X.X..x..X.x...x.|...xX..2..x.X..2", "X..X..X...X..X..|..x.X..x.2..X.x.", "X.x.x...X..x....|....X.2...x.X.2." }, { "X..x..X..x..X...|..x.X.x..2.xX.x.", "X.X...x.X.......|....X..2..2.X222", "..X..X..X..X..x.|X.x.x..2..x.X..." }, { "X.x.X.x.X.......|.x.x.x.x.2222222", "X..X..X..X..X.X.|..x..x..x..x.x.2", "X...X...X.......|.2...2..222.2222" } },
+        { "Rimshot liquid", "Side stick and brushed hats, with the snare saved for the turn", 4, { 158, 174 }, 0.05f, 0.4f, 0.4f, 0.3f, 6, 4, { "X.........x.....|....x.......x...", "X..x......x.....|....x..o....x...", "X.........x..x..|....x.......x..o" }, { "X......x..x.....|....x..o....x..o", "X.........x.....|....x..o.o..x...", "X..x......x..x..|....x.......x..o" }, { "X.........x.....|....x..o.o..X.xx", "X..x......x.....|....x.....x.X..x", "X......x..x.....|....x..o.d..X.2." } },
+    };
+    return v;
+}
+
+struct Preset { const char* name; const char* about; std::vector<std::pair<int, float>> set; };
+inline const std::vector<Preset>& kitPresets()
+{
+    static const std::vector<Preset> v = {
+        { "Loose '60s", "Slack heads, toms that hum along", { { dKSize, 22 }, { dKTune, 1 }, { dKDamp, 0.35f }, { dKBeater, 0.35f }, { dKRing, 0.6f }, { dSTune, 208 }, { dSDepth, 5.5f }, { dSDamp, 0.15f }, { dSWires, 0.62f }, { dSTight, 0.35f }, { dSShell, 0.45f }, { dSRim, 0.4f }, { dHSize, 14 }, { dHOpen, 0.2f }, { dHBright, 0.4f }, { dRSize, 20 }, { dRPing, 0.4f }, { dCSize, 17 }, { dCLength, 0.55f }, { dTTune, 0 }, { dTDamp, 0.15f }, { dTSymp, 0.75f } } },
+        { "Dry '70s", "Towels on everything, tight and short", { { dKSize, 22 }, { dKTune, -1 }, { dKDamp, 0.85f }, { dKBeater, 0.55f }, { dKRing, 0.05f }, { dSTune, 185 }, { dSDepth, 6.5f }, { dSDamp, 0.75f }, { dSWires, 0.6f }, { dSTight, 0.7f }, { dSShell, 0.15f }, { dSRim, 0.2f }, { dHSize, 14 }, { dHOpen, 0.08f }, { dHBright, 0.4f }, { dRSize, 20 }, { dRPing, 0.6f }, { dCSize, 16 }, { dCLength, 0.35f }, { dTTune, -2 }, { dTDamp, 0.8f }, { dTSymp, 0.15f } } },
+        { "Tight modern", "Focused kick, snappy snare, clean hats", { { dKSize, 20 }, { dKTune, 0 }, { dKDamp, 0.7f }, { dKBeater, 0.75f }, { dKRing, 0.15f }, { dSTune, 225 }, { dSDepth, 5 }, { dSDamp, 0.4f }, { dSWires, 0.65f }, { dSTight, 0.75f }, { dSShell, 0.4f }, { dSRim, 0.45f }, { dHSize, 14 }, { dHOpen, 0.06f }, { dHBright, 0.65f }, { dRSize, 21 }, { dRPing, 0.7f }, { dCSize, 17 }, { dCLength, 0.45f }, { dTTune, 1 }, { dTDamp, 0.45f }, { dTSymp, 0.2f } } },
+        { "Piccolo", "High, ringing, ready to be sped up", { { dKSize, 18 }, { dKTune, 2 }, { dKDamp, 0.45f }, { dKBeater, 0.5f }, { dKRing, 0.4f }, { dSTune, 300 }, { dSDepth, 3.5f }, { dSDamp, 0.15f }, { dSWires, 0.6f }, { dSTight, 0.7f }, { dSShell, 0.75f }, { dSRim, 0.55f }, { dHSize, 13 }, { dHOpen, 0.12f }, { dHBright, 0.6f }, { dRSize, 20 }, { dRPing, 0.55f }, { dCSize, 15 }, { dCLength, 0.4f }, { dTTune, 4 }, { dTDamp, 0.3f }, { dTSymp, 0.45f } } },
+        { "Big and deep", "Large shells, long notes", { { dKSize, 24 }, { dKTune, -1 }, { dKDamp, 0.4f }, { dKBeater, 0.5f }, { dKRing, 0.5f }, { dSTune, 172 }, { dSDepth, 8 }, { dSDamp, 0.3f }, { dSWires, 0.65f }, { dSTight, 0.45f }, { dSShell, 0.2f }, { dSRim, 0.35f }, { dHSize, 15 }, { dHOpen, 0.15f }, { dHBright, 0.45f }, { dRSize, 22 }, { dRPing, 0.5f }, { dCSize, 19 }, { dCLength, 0.7f }, { dTTune, -3 }, { dTDamp, 0.25f }, { dTSymp, 0.45f } } },
+        { "Dusty pocket", "Soft beater, fat snare, dark hats", { { dKSize, 20 }, { dKTune, 1 }, { dKDamp, 0.6f }, { dKBeater, 0.2f }, { dKRing, 0.2f }, { dSTune, 190 }, { dSDepth, 6.5f }, { dSDamp, 0.45f }, { dSWires, 0.55f }, { dSTight, 0.45f }, { dSShell, 0.1f }, { dSRim, 0.25f }, { dHSize, 14 }, { dHOpen, 0.15f }, { dHBright, 0.2f }, { dRSize, 20 }, { dRPing, 0.4f }, { dCSize, 16 }, { dCLength, 0.4f }, { dTTune, -1 }, { dTDamp, 0.5f }, { dTSymp, 0.3f } } },
+        { "Jazz kit", "Small, open and tuned up", { { dKSize, 18 }, { dKTune, 3 }, { dKDamp, 0.15f }, { dKBeater, 0.15f }, { dKRing, 0.8f }, { dSTune, 245 }, { dSDepth, 5 }, { dSDamp, 0.15f }, { dSWires, 0.55f }, { dSTight, 0.5f }, { dSShell, 0.35f }, { dSRim, 0.3f }, { dHSize, 14 }, { dHOpen, 0.12f }, { dHBright, 0.4f }, { dRSize, 22 }, { dRPing, 0.45f }, { dCSize, 18 }, { dCLength, 0.7f }, { dTTune, 4 }, { dTDamp, 0.1f }, { dTSymp, 0.55f } } },
+    };
+    return v;
+}
+inline const std::vector<Preset>& tapePresets()
+{
+    static const std::vector<Preset> v = {
+        { "One mic, 1969", "A single far mic and a hot tape machine", { { dMClose, 0.15f }, { dMOver, 0.85f }, { dMRoom, 0.5f }, { dMSize, 0.35f }, { dMCrush, 0.4f }, { dMBleed, 0.8f }, { dMWidth, 0 }, { dRTape, 0.5f }, { dRComp, 0.42f }, { dRSampler, 0.3f }, { dRVinyl, 0.3f }, { dRLow, 45 }, { dRTone, 0.55f } } },
+        { "Off the record", "Funk 45, sampled and crunched", { { dMClose, 0.45f }, { dMOver, 0.6f }, { dMRoom, 0.3f }, { dMSize, 0.25f }, { dMCrush, 0.4f }, { dMBleed, 0.6f }, { dMWidth, 0.1f }, { dRTape, 0.6f }, { dRComp, 0.5f }, { dRSampler, 0.6f }, { dRVinyl, 0.6f }, { dRLow, 55 }, { dRTone, 0.42f } } },
+        { "Sampler, 1994", "Resampled, squashed, bright: the darkside sound", { { dMClose, 0.5f }, { dMOver, 0.65f }, { dMRoom, 0.35f }, { dMSize, 0.3f }, { dMCrush, 0.65f }, { dMBleed, 0.5f }, { dMWidth, 0.25f }, { dRTape, 0.5f }, { dRComp, 0.6f }, { dRSampler, 0.5f }, { dRVinyl, 0.15f }, { dRLow, 60 }, { dRTone, 0.68f } } },
+        { "Blown out", "Everything too loud", { { dMClose, 0.6f }, { dMOver, 0.6f }, { dMRoom, 0.7f }, { dMSize, 0.4f }, { dMCrush, 1 }, { dMBleed, 0.6f }, { dMWidth, 0.3f }, { dRTape, 1 }, { dRComp, 1 }, { dRSampler, 0.65f }, { dRVinyl, 0.1f }, { dRLow, 50 }, { dRTone, 0.6f } } },
+        { "Good room", "Open, natural, wide", { { dMClose, 0.45f }, { dMOver, 0.75f }, { dMRoom, 0.55f }, { dMSize, 0.55f }, { dMCrush, 0.2f }, { dMBleed, 0.5f }, { dMWidth, 0.65f }, { dRTape, 0.2f }, { dRComp, 0.25f }, { dRSampler, 0 }, { dRVinyl, 0 }, { dRLow, 30 }, { dRTone, 0.5f } } },
+        { "Studio punch", "Close mics up front, clean and hard", { { dMClose, 0.9f }, { dMOver, 0.5f }, { dMRoom, 0.25f }, { dMSize, 0.3f }, { dMCrush, 0.6f }, { dMBleed, 0.25f }, { dMWidth, 0.5f }, { dRTape, 0.4f }, { dRComp, 0.55f }, { dRSampler, 0.08f }, { dRVinyl, 0 }, { dRLow, 42 }, { dRTone, 0.6f } } },
+    };
+    return v;
+}
+inline void usePreset (DrumSpec& d, bool kit, int i) { const auto& v = kit ? kitPresets() : tapePresets(); i = juce::jlimit (0, (int) v.size() - 1, i); for (auto& q : v[(size_t) i].set) d.p[q.first] = q.second; (kit ? d.kit : d.tape) = i; }
+
+// ---- playing ----------------------------------------------------------------------------------------------
+inline void compose (DrumSpec& d)
+{
+    const auto& F = families()[(size_t) juce::jlimit (0, (int) families().size() - 1, d.family)]; pk::Rng r ((juce::uint64) d.seed * 0x9E3779B97F4A7C15ull + 99); std::memset (d.v, 0, sizeof (d.v)); std::memset (d.art, 0, sizeof (d.art)); const float busy = d.p[dBusy], gh = d.p[dGhosts], vary = d.p[dVary], fill = d.p[dFills];
+    const int m0 = r.below (3), a0 = r.below (3); auto hit = [&] (int l, int s, float x, int a = 0) { d.v[l][s] = juce::jlimit (0.0f, 1.0f, x); d.art[l][s] = (juce::uint8) a; };
+    for (int bar = 0; bar < d.bars; ++bar)
+    {
+        const bool last = bar == d.bars - 1 && d.bars > 1; const char* src = last && r.next01() < 0.35f + 0.65f * fill ? F.turn[r.below (3)] : bar % 2 == 0 ? F.main[r.next01() < vary * 0.5f ? r.below (3) : m0] : r.next01() < 0.25f + 0.75f * vary ? F.alt[r.next01() < vary ? r.below (3) : a0] : F.main[m0];
+        const int o = bar * 16; for (int s = 0; s < 16; ++s) { const char k = src[s], q = src[17 + s]; if (k != '.') hit (lnKick, o + s, k == 'X' ? 0.95f : 0.72f); const int sn = F.keeper == 4 && q == 'x' ? lnStick : lnSnare; if (q == 'X') hit (sn, o + s, 0.96f, r.next01() < d.p[dSRim] * 0.5f ? aRim : 0); else if (q == 'x') hit (sn, o + s, sn == lnStick ? 0.85f : 0.68f); else if (q == 'o') { if (r.next01() < 0.25f + gh) hit (lnSnare, o + s, 0.2f + 0.12f * r.next01()); } else if (q == 'f') hit (sn, o + s, 0.92f, aFlam); else if (q == 'd') hit (sn, o + s, 0.6f, aDrag); else if (q == '2') hit (sn, o + s, 0.62f, aDouble); }
+        // more ghosts where the left hand is free, thicker around the backbeats
+        static const float where[16] = { 0, 0.15f, 0.12f, 0.4f, 0, 0.2f, 0.28f, 0.6f, 0.08f, 0.6f, 0.25f, 0.45f, 0, 0.22f, 0.3f, 0.55f };
+        for (int s = 0; s < 16; ++s) if (d.v[lnSnare][o + s] <= 0 && d.v[lnStick][o + s] <= 0 && r.next01() < where[s] * std::max (0.0f, gh - 0.35f) * (d.v[lnKick][o + s] > 0 ? 0.3f : 0.8f)) hit (lnSnare, o + s, 0.16f + 0.13f * r.next01(), r.next01() < 0.08f * gh ? aDrag : 0);
+        // extra kicks: between the beats, never on top of a loud snare
+        for (int s = 1; s < 16; ++s) if (d.v[lnKick][o + s] <= 0 && d.v[lnSnare][o + s] < 0.5f && s % 4 != 0 && r.next01() < 0.16f * std::max (0.0f, busy - 0.4f)) hit (lnKick, o + s, 0.6f + 0.15f * r.next01());
+        if (busy < 0.35f) for (int s = 1; s < 16; ++s) if (d.v[lnKick][o + s] > 0 && d.v[lnKick][o + s] < 0.8f && r.next01() < 0.7f - 2 * busy) hit (lnKick, o + s, 0);
+        // the right hand keeps time
+        const int hand = F.keeper == 1 ? lnRide : lnHat; for (int s = 0; s < 16; ++s) { const bool eighth = s % 2 == 0; const bool six = F.keeper == 3 ? r.next01() < 0.55f + 0.45f * busy : r.next01() < 0.35f * std::max (0.0f, busy - 0.45f); if (! eighth && ! six) continue; const float acc = s % 4 == 0 ? 0.8f : eighth ? 0.68f : 0.38f; hit (hand, o + s, acc * (0.9f + 0.2f * r.next01())); }
+        if (F.keeper == 1) { for (int s : { 4, 12 }) if (r.next01() < 0.7f) hit (lnPedal, o + s, 0.45f); if (r.next01() < 0.3f * busy) for (int s = 0; s < 16; s += 4) hit (lnPedal, o + s, 0.4f); }
+        if (F.keeper == 2) for (int s = 2; s < 16; s += 4) if (r.next01() < 0.3f + 0.3f * busy) { hit (lnOpen, o + s, 0.75f); hit (lnHat, o + s, 0); }
+        if (F.keeper != 1 && r.next01() < 0.2f + 0.4f * vary) { const int s = r.next01() < 0.7f ? 14 : 6 + 4 * r.below (2); hit (lnOpen, o + s, 0.72f); hit (lnHat, o + s, 0); }
+        // the fill
+        if (last && r.next01() < fill)
+        {
+            const int len = fill > 0.7f && r.next01() < 0.5f ? 8 : r.next01() < 0.5f ? 4 : 6, from = 16 - len, kind = r.below (5); for (int s = from; s < 16; ++s) for (int l : { (int) lnHat, (int) lnRide, (int) lnOpen, (int) lnPedal }) hit (l, o + s, 0);
+            for (int s = from; s < 16; ++s)
+            {
+                const float up = 0.5f + 0.45f * (float) (s - from + 1) / (float) len; const int i = s - from, a = o + s; if (kind != 4) { d.v[lnSnare][a] = 0; d.art[lnSnare][a] = 0; }
+                if (kind == 0) { hit (lnSnare, a, up, i == len - 1 ? aFlam : 0); hit (lnKick, a, i % 4 == 0 ? 0.85f : 0); }                              // straight run, growing
+                else if (kind == 1) { const int l = i < len / 3 ? lnSnare : i < len * 2 / 3 ? lnTomHi : lnTomLo; hit (l, a, up); hit (lnKick, a, i % 4 == 0 ? 0.8f : 0); }   // round the kit
+                else if (kind == 2) { if (i % 3 == 0) { hit (lnKick, a, 0.9f); } else { hit (lnKick, a, 0); hit (i % 3 == 1 ? lnSnare : lnTomLo, a, 0.75f); } }          // threes against the beat, one limb at a time
+                else if (kind == 3) { hit (lnKick, a, i % 2 ? 0.75f : 0); if (i % 2 == 0) hit (lnSnare, a, 0.9f, i == len - 2 ? aDouble : 0); }                         // hands and foot trading
+                else { if (d.v[lnSnare][a] <= 0 && (i & 1)) hit (lnSnare, a, 0.5f, aBuzz); hit (lnHat, a, i % 2 == 0 ? 0.6f : 0); }                                      // buzzes under the time
+            }
+        }
+        // crash: over the top, or falling late in the turnaround the way old breaks do
+        if (bar == 0 && r.next01() < d.p[dCrash] * 0.45f) { hit (lnCrash, o, 0.8f); hit (hand, o, 0); d.v[lnKick][o] = std::max (d.v[lnKick][o], 0.9f); }
+        if (last && r.next01() < d.p[dCrash]) { const int s = 10 + r.below (2); hit (lnCrash, o + s, 0.88f); hit (lnKick, o + s, 0.85f); }
+        // a drummer has two hands: time-keeping gives way first
+        if (last) { bool same = true; for (int l = 0; l < kNumLanes; ++l) for (int s = 0; s < 16; ++s) same = same && (d.v[l][s] > 0) == (d.v[l][o + s] > 0); if (same) { hit (lnSnare, o + 14, 0.7f, aFlam); hit (lnTomLo, o + 15, 0.75f); } }      // always some answer at the end
+        for (int s = o; s < o + 16; ++s) { int hands = 0; for (int l = 0; l < kNumLanes; ++l) hands += isHand (l) && d.v[l][s] > 0; for (int l : { (int) lnHat, (int) lnOpen, (int) lnRide, (int) lnStick, (int) lnTomLo, (int) lnTomHi }) if (hands > 2 && d.v[l][s] > 0) { d.v[l][s] = 0; d.art[l][s] = 0; --hands; } if (d.v[lnHat][s] > 0 && d.v[lnOpen][s] > 0) d.v[lnHat][s] = 0; if (d.v[lnPedal][s] > 0 && (d.v[lnHat][s] > 0 || d.v[lnOpen][s] > 0)) d.v[lnPedal][s] = 0; }
+    }
+}
+inline DrumSpec makeDrummer (int family, int bars, double bpm, juce::uint32 seed)
+{
+    DrumSpec d; d.family = juce::jlimit (0, (int) families().size() - 1, family); const auto& F = families()[(size_t) d.family]; pk::Rng r ((juce::uint64) seed * 7 + 3); d.bars = bars; d.bpm = bpm; d.seed = seed; d.kitSeed = r.nextU32() | 1u; usePreset (d, true, F.kit); usePreset (d, false, F.tape);
+    d.p[dBusy] = F.busy; d.p[dGhosts] = F.ghosts; d.p[dLoose] = F.loose; d.p[dSwing] = F.swing; d.p[dRTempo] = std::round (r.in ({ F.rec[0], F.rec[1] })); compose (d); return d;
+}
+// which family suits a style of the kit's genres
+inline int familyFor (int genre, const char* style) { const juce::String s (style); switch (genre) { case 5: return s == "Jungle" ? 0 : s == "Rollers" ? 3 : 2; case 0: return 7; case 1: return 8; case 2: return 9; case 3: return 6; case 4: return 6; case 8: return 5; case 9: return s == "Hip-hop break" ? 8 : s == "Big beat" ? 1 : 0; case 10: return 11; case 11: return 5; case 12: return 1; case 13: return 9; case 14: return 9; case 15: return 2; case 16: return 10; default: return 8; } }
+
+struct Played { juce::AudioBuffer<float> audio; std::vector<float> cuts; };
+using HitCache = std::map<juce::String, Mono>;
+inline juce::String kitKey (const DrumSpec& d, int piece)      // the settings this piece's sound depends on
+{
+    auto range = [&] (int a, int b) { juce::String s; for (int i = a; i <= b; ++i) s << juce::String (d.p[i], 2) << ","; return s; }; const juce::String s = juce::String (d.kitSeed) + "/";
+    if (piece == pcKick) return s + range (dKSize, dKRing); if (piece <= pcStick) return s + range (dSTune, dSRim); if (piece <= pcPedal) return s + range (dHSize, dHBright); if (piece <= pcCrash) return s + range (dHBright, dHBright) + range (dRSize, dCLength); return s + range (dTTune, dTDamp);
+}
+inline const Mono& getHit (HitCache& c, const DrumSpec& d, int piece, float vel, int take)
+{
+    const int lv = juce::jlimit (0, 5, (int) (vel * 5.99f)); const bool cym = piece == pcRide || piece == pcBell || piece == pcCrash; const int takes = piece == pcCrash ? 2 : cym ? 3 : piece == pcOpen ? 3 : 5, level = cym ? (lv > 3 ? 5 : 2) : lv; take = ((take % takes) + takes) % takes;
+    const auto k = juce::String (piece) + ":" + juce::String (level) + ":" + juce::String (take) + ":" + kitKey (d, piece); auto it = c.find (k); if (it == c.end()) { if (c.size() > 900) c.clear(); it = c.emplace (k, pieceHit (piece, ((float) level + 0.7f) / 6.0f, d.p, d.kitSeed, level * 10 + take)).first; } return it->second;
+}
+inline int pieceFor (int lane, int art) { static const int m[kNumLanes] = { pcCrash, pcRide, pcOpen, pcHat, pcPedal, pcTomHi, pcTomLo, pcStick, pcSnare, pcKick }; return lane == lnSnare && art == aRim ? pcRimshot : lane == lnRide && art == aRim ? pcBell : m[lane]; }
+struct Stroke { int lane, piece; double at; float g, vel; int take, step; };      // at: samples, at the tempo it was recorded at
+inline std::vector<Stroke> strokes (const DrumSpec& d)
+{
+    std::vector<Stroke> out; pk::Rng r ((juce::uint64) d.seed * 40503 + 5); const double sr = kMakeRate, step = 15.0 / d.p[dRTempo] * sr; const float loose = d.p[dLoose]; float drift = 0; const int total = d.bars * 16;
+    const float scale = 0.45f + 0.9f * d.p[dDynamics]; auto gauss = [&] { return (r.next01() + r.next01() + r.next01() - 1.5f) * 1.2f; };
+    for (int s = 0; s < total; ++s)
+    {
+        drift = drift * 0.86f + gauss() * 2.4f; const float home = std::min (1.0f, (float) (total - s) / 6.0f) * std::min (1.0f, (float) s / 4.0f);      // the drift comes home at the loop point
+        for (int l = 0; l < kNumLanes; ++l)
+        {
+            float v = d.v[l][s]; const float j = gauss(), jv = gauss(); const int take = (int) (r.nextU32() & 0xffff); if (v <= 0) continue; const int a = d.art[l][s];
+            if (l == lnSnare && v < 0.4f) v *= 0.35f + 1.3f * d.p[dGhostLev]; v = juce::jlimit (0.05f, 1.0f, v * (1 + jv * 0.13f * (0.3f + loose)));
+            const float ms = (drift * home + j * (l == lnKick || l == lnRide ? 2.4f : 3.4f) + (v < 0.4f ? j * 2 : 0)) * loose + (l == lnSnare || l == lnStick ? (v > 0.5f ? d.p[dBehind] : 0) : 0);
+            const double at = (s + ((s & 1) ? d.p[dSwing] : 0.0f)) * step + ms * 0.001 * sr; auto add = [&] (double off, float vel, int pc, int t) { out.push_back ({ l, pc, at + off, std::pow (vel, 1.0f + scale), vel, t, s }); }; const int pc = pieceFor (l, a);
+            switch (a) { case aFlam: add (-0.027 * sr, v * 0.42f, pc, take + 1); add (0, v, pc, take); break; case aDrag: add (-0.062 * sr, v * 0.38f, pc, take + 1); add (-0.031 * sr, v * 0.42f, pc, take + 2); add (0, v, pc, take); break; case aDouble: add (0, v, pc, take); add (step * 0.5, v * 0.84f, pc, take + 1); break;
+                         case aBuzz: for (int k = 0; k < 6; ++k) add (step * k / 6.0 * (1 + 0.04 * k), v * (0.7f - 0.07f * (float) k), pc, take + k); break; default: add (0, v, pc, take); }
+        }
+    }
+    std::sort (out.begin(), out.end(), [] (const Stroke& a, const Stroke& b) { return a.at < b.at; }); return out;
+}
+inline juce::AudioBuffer<float> respeed (const juce::AudioBuffer<float>& b, int want)
+{
+    const int n = b.getNumSamples(); juce::AudioBuffer<float> o (b.getNumChannels(), want); const double k = (double) n / want;
+    for (int c = 0; c < b.getNumChannels(); ++c) { const float* x = b.getReadPointer (c); auto* y = o.getWritePointer (c); for (int i = 0; i < want; ++i) { const double p = i * k; const int j = (int) p; const float f = (float) (p - j); auto at = [&] (int q) { return x[((q % n) + n) % n]; }; const float a = at (j - 1), b0 = at (j), e = at (j + 1), g = at (j + 2), k0 = (e - a) * 0.5f, k1 = a - 2.5f * b0 + 2 * e - 0.5f * g, k2 = 0.5f * (g - a) + 1.5f * (b0 - e); y[i] = ((k2 * f + k1) * f + k0) * f + b0; } }
+    return o;
+}
+inline Played play (const DrumSpec& d, HitCache& cache, const std::function<bool()>& stop = {})
+{
+    Played o; const double sr = kMakeRate, step = 15.0 / d.p[dRTempo] * sr; const int total = d.bars * 16, n = (int) std::round (total * step); Studio st (d.p, n, true); const auto all = strokes (d); std::vector<double> first ((size_t) total, 1.0e12);
+    for (size_t i = 0; i < all.size(); ++i)
+    {
+        if (stop && stop()) return o; const auto& q = all[i]; int choke = 1 << 30;
+        // the next stroke on the hats shuts an open one
+        if (q.piece == pcOpen) { for (size_t k = 1; k <= all.size(); ++k) { const auto& w = all[(i + k) % all.size()]; const double at = w.at + (i + k >= all.size() ? n : 0); if (w.lane == lnHat || w.lane == lnPedal || w.lane == lnOpen) { choke = std::max (600, (int) (at - q.at)); break; } } }
+        st.put (q.piece, getHit (cache, d, q.piece, q.vel, q.take), q.at, q.g, choke);
+        const float sy = d.p[dTSymp]; if (sy > 0.02f && (q.piece == pcSnare || q.piece == pcRimshot) && q.vel > 0.35f) { st.put (pcTomHi, getHit (cache, d, pcTomHi, 0.2f, 0), q.at + 60, q.g * sy * 0.17f); st.put (pcTomLo, getHit (cache, d, pcTomLo, 0.2f, 0), q.at + 90, q.g * sy * 0.15f); }
+        if (sy > 0.02f && (q.piece == pcKick || q.piece == pcTomHi || q.piece == pcTomLo)) st.put (pcSnare, getHit (cache, d, pcSnare, 0.1f, q.take), q.at + 150, q.g * sy * 0.07f);
+        const bool main = q.lane >= lnTomHi || q.lane == lnCrash || q.step % 2 == 0; if (main) first[(size_t) q.step] = std::min (first[(size_t) q.step], q.at);
+    }
+    auto mix = st.mix (d.seed); st.record (mix, d.seed); const int want = std::max (64, (int) std::round (total * 15.0 / d.bpm * sr)); o.audio = want == n ? mix : respeed (mix, want); const float top = o.audio.getMagnitude (0, want); if (top > 1.0e-5f) o.audio.applyGain (0.93f / top);
+    // we know where every hit is, so the slices are exact
+    o.cuts.push_back (0); for (int s = 1; s < total && o.cuts.size() < 64; ++s) if (first[(size_t) s] < 1.0e11) { const float c = (float) ((first[(size_t) s] - 0.0025 * sr) / n); if (c > o.cuts.back() + 0.35f / (float) total && c < 0.998f) o.cuts.push_back (c); }
+    return o;
+}
+// a single hit through the same mics and tape, for the pads
+inline juce::AudioBuffer<float> padHit (const DrumSpec& d, HitCache& cache, int piece, float vel, int take)
+{
+    float p[kNumDP]; std::copy (d.p, d.p + kNumDP, p); p[dRVinyl] = 0; p[dRComp] *= 0.3f; p[dMCrush] *= 0.5f; const Mono& x = getHit (cache, d, piece, vel, take); const int n = (int) x.size() + (int) ((0.12f + 0.7f * p[dMSize] * p[dMRoom]) * (float) kMakeRate); Studio st (p, n, false); st.put (piece, x, 0, 1);
+    if (p[dTSymp] > 0.02f && piece == pcSnare && vel > 0.35f) st.put (pcTomLo, getHit (cache, d, pcTomLo, 0.2f, 0), 60, p[dTSymp] * 0.15f);
+    auto b = st.mix (1); st.record (b, 1); const double k = d.bpm / d.p[dRTempo]; if (std::abs (k - 1) > 0.01) b = respeed (b, (int) (n / juce::jlimit (0.5, 2.0, k)));
+    int len = b.getNumSamples(); const float top = std::max (1.0e-5f, b.getMagnitude (0, len)); b.applyGain (0.92f / top); while (len > 480 && b.getMagnitude (len - 240, 240) < 0.0015f) len -= 240; int from = 0; while (from < 960 && b.getMagnitude (from, 8) < 0.02f) from += 8; from = std::max (0, from - 16);
+    juce::AudioBuffer<float> o (2, len - from); for (int c = 0; c < 2; ++c) o.copyFrom (c, 0, b, c, from, len - from); const int f = std::min (o.getNumSamples() / 4, 480); o.applyGainRamp (o.getNumSamples() - f, f, 1, 0); return o;
+}
+} // namespace pkit
