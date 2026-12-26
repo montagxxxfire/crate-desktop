@@ -54,17 +54,59 @@ static juce::MouseEvent mouse (juce::Component& c, juce::Point<float> at, juce::
 }
 template <typename T> static T* child (juce::Component& c) { for (auto* k : c.getChildren()) if (auto* t = dynamic_cast<T*> (k)) return t; return nullptr; }
 
+static void faces (const juce::File& out)
+{
+    { auto pr = std::make_unique<Processor>(); auto& p = *pr; p.newKit (17, 0);
+        { const auto l = p.exportLogic(); juce::FileInputStream in (l.midi); juce::MidiFile mf; mf.readFrom (in); bool ok = mf.getNumTracks() == 2; int hits = 0; if (ok) for (auto* e : *mf.getTrack (1)) if (e->message.isNoteOn()) { ++hits; ok = ok && e->message.getNoteNumber() >= 36 && e->message.getNoteNumber() < 36 + l.sounds.size(); }
+          check (l.sounds.size() >= kPads && ok && hits > 0 && l.sounds[0].contains ("01 ") && ! p.logicNotes, "the Logic kit has a sound per pad and a beat that matches: " + juce::String (l.sounds.size()) + " sounds, " + juce::String (hits) + " hits"); }
+    }
+
+    std::cout << "Faces, jungle and growing\n";
+    Processor p; Head h; h.bpm = 172; p.setPlayHead (&h); p.setRateAndBufferSizeDetails (48000, 256); p.prepareToPlay (48000, 256);
+    auto rows = [&] { juce::String s; for (int b = 0; b < p.engine.pattern.bars; ++b) for (int v = 0; v < kPads; ++v) for (int k = 0; k < 16; ++k) s << (p.engine.pattern.steps[b][v][k] > 0 ? "x" : "."); return s; };
+    auto brk = [&] { juce::String s; for (int b = 0; b < p.engine.pattern.brkBars; ++b) for (auto& q : p.engine.pattern.brk[b]) s << q.slice.load() << "/" << q.rep.load() << "/" << juce::String (q.pitch.load(), 0) << (q.rev ? "r" : "") << " "; return s; };
+    for (int f = 0; f < pk::kNumFaces; ++f) { p.face = f; const auto b4 = rows(), k4 = brk(); p.inspire (0); check (f == pk::JungleFace ? brk() != k4 : rows() != b4, juce::String (pk::faceName (f)) + ": Inspire me changes the beat"); p.undo(); check (rows() == b4 && brk() == k4, "  and undo brings it back"); }
+    p.pads[1].locked = true; p.setBars (2); auto snare = [&] { juce::String s; for (int k = 0; k < 16; ++k) s << (p.engine.pattern.steps[0][1][k] > 0 ? "x" : "."); return s; }; const auto sn = snare(); for (int i = 0; i < 40; ++i) { p.face = i % 6 == 4 ? 0 : i % 6; p.inspire (0); } check (snare() == sn, "a locked pad never changes");
+    p.pads[1].locked = false; p.allBars = false; p.engine.pattern.clear(); p.pull (1); p.faces.set (0, pk::even (5)); p.push (1); int n0 = 0, n1 = 0; for (int k = 0; k < 16; ++k) { n0 += p.engine.pattern.steps[0][0][k] > 0; n1 += p.engine.pattern.steps[1][0][k] > 0; } check (n0 == 0 && n1 == 5, "one bar only means one bar only"); p.allBars = true;
+    p.engine.pattern.steps[0][0][0] = 0.4f; p.pull (0); auto r = p.faces.row[0]; r[0] = true; r[8] = true; p.faces.row[0] = r; p.push (0); check (std::abs (p.engine.pattern.steps[0][0][0] - 0.4f) < 1e-6f, "hits you keep stay as loud as they were");
+    // jungle
+    p.setOwnBreak(); check (p.brk.cuts.size() == 16 && p.sliceKinds()[4] == 1 && p.sliceKinds()[0] == 0, "a break you write is cut into 16, kick first, snare on 5");
+    const auto a1 = p.breakAudio(); p.brk.own[0][6] = 'x'; p.ownChanged(); check (p.breakAudio() != a1 && p.sliceKinds()[6] == 0, "editing its steps plays them");
+    for (int m = 0; m < pk::kNumMoves; ++m) { p.breakCut (0, 0); const auto b4 = brk(); p.breakMove (0, m); check (brk() != b4, juce::String ("move: ") + pk::moveName (m)); h.ppq = 0; const auto a = play (p, h, 48000, 1.5, 256); check (sane (a), "  plays cleanly"); }
+    p.breakBars (4); for (int c = 0; c < 8; ++c) p.breakCut (c % 4, c); h.ppq = 0; check (sane (play (p, h, 48000, 5.6, 256)), "ready cuts play");
+    // saved
+    { p.faces.word = "Tick tock"; p.faces.bo[3].b = 0.7f; p.face = 3; juce::MemoryBlock m; p.getStateInformation (m); Processor q; q.prepareToPlay (48000, 256); q.setStateInformation (m.getData(), (int) m.getSize()); juce::String x, y; for (int i = 0; i < 4; ++i) { x << p.brk.own[i]; y << q.brk.own[i]; } check (q.brk.builtin == 4 && x == y && q.faces.word == "Tick tock" && std::abs (q.faces.bo[3].b - 0.7f) < 0.01f && q.face == 3, "a project reopens with your break and faces"); }
+    // MIDI out and recording
+    { p.set ("midi_out", 1); p.engine.pattern.clear(); p.engine.pattern.bars = 1; for (int k = 0; k < 16; k += 4) p.engine.pattern.steps[0][0][k] = 1; h.ppq = 0; int on = 0, off = 0; juce::AudioBuffer<float> b (p.getTotalNumOutputChannels(), 256); for (int i = 0; i < 48000 * 60 / 172 * 8 / 256; ++i) { b.clear(); juce::MidiBuffer m; p.processBlock (b, m); for (const auto x : m) x.getMessage().isNoteOn() ? ++on : ++off; h.ppq += 256 * 172 / 60.0 / 48000; } check (on == 8 && off >= 7, "the beat goes out as MIDI: " + juce::String (on) + " notes in two bars"); p.set ("midi_out", 0); }
+    { p.engine.pattern.clear(); p.recording = true; h.ppq = 1.02; juce::MidiBuffer m; m.addEvent (juce::MidiMessage::noteOn (1, 38, 0.8f), 3); play (p, h, 48000, 0.4, 256, m); p.recording = false; check (std::abs (p.engine.pattern.steps[0][1][4] - 0.8f) < 0.02f, "a recorded note lands on the nearest step"); }
+    // growing and finding
+    { const auto g = p.geneOf (0); check (! g.sampled, "a synth pad grows from its settings"); const auto was = p.padParams (0); check (p.growKit (0.6f) == 8 && std::abs (p.padParams (0).tune - was.tune) + std::abs (p.padParams (0).decay - was.decay) > 0.001f, "the whole kit grows");
+      juce::AudioBuffer<float> hit (1, 9000); for (int i = 0; i < 9000; ++i) hit.setSample (0, i, std::sin ((float) i * 0.02f) * std::exp (-(float) i / 2000)); const auto f = out.getChildFile ("seed.wav"); writeWav (f, hit, 44100); p.loadPad (0, f, false); const auto s = p.geneOf (0); check (s.sampled, "a sample grows from its sound"); const auto a = pk::renderGene (s, 48000); p.useGrown (0, s, a, 48000); check (p.pads[0].path.contains ("Grown") && ! p.pads[0].missing, "a grown sample is saved and on its pad");
+      const auto t = p.findFromLibrary(); std::cout << "        " << t << std::endl; check (t.isNotEmpty(), "finding library samples says what happened"); }
+    { check (pk::kNumGenres == 19, "19 genres"); for (int g : { 17, 18 }) { p.newKit (g); h.ppq = 0; const auto a = play (p, h, 48000, 2, 256); check (sane (a) && a.getMagnitude (0, a.getNumSamples()) > 0.1f && styles()[(size_t) p.style].genre == g, juce::String (pk::genreProfile (g).name) + " " + styles()[(size_t) p.style].name + " makes a kit and beat"); } }
+    // the window, page by page
+    std::unique_ptr<Editor> e (new Editor (p)); auto snap = [&] (const juce::String& n) { pump (150); auto im = e->createComponentSnapshot (e->getLocalBounds(), true, 1.3f); const auto f = out.getChildFile (n + ".png"); f.deleteFile(); juce::FileOutputStream o (f); juce::PNGImageFormat().writeImageToStream (im, o); };
+    p.setBars (1); p.newKit (5); h.ppq = 0; snap ("page-map");
+    for (int f = 0; f < pk::kNumFaces; ++f) { e->showPage (6 + f); if (f == pk::JungleFace) { p.setOwnBreak(); p.breakBars (2); } p.inspire (0); play (p, h, 48000, 0.37, 256); snap (juce::String ("page-") + pk::faceName (f)); }
+    e->showPage (3); snap ("page-break"); e->showPage (6); auto* fv = child<FacesView> (*e); auto* pic = fv->getChildComponent (0); { const auto b4 = rows(); const juce::Point<float> c ((float) pic->getWidth() / 2, (float) pic->getHeight() / 2), a (c.x, 13), b (c.x + c.y - 12, c.y); pic->mouseDown (mouse (*pic, a, a)); for (int i = 1; i < 8; ++i) pic->mouseDrag (mouse (*pic, a + (b - a) * ((float) i / 7), a)); pic->mouseUp (mouse (*pic, b, a)); check (rows() != b4, "dragging a ring turns it"); }
+    e->showPage (6 + pk::JungleFace); { auto* jv = child<JungleView> (*e); auto* jp = jv->getChildComponent (0); const auto b4 = brk(); juce::Point<float> w ((float) jp->getWidth() * 0.3f, 110), q ((float) jp->getWidth() * 0.5f, (float) jp->getHeight() - 14); jp->mouseDown (mouse (*jp, w, w)); jp->mouseUp (mouse (*jp, w, w)); jp->mouseDown (mouse (*jp, q, q, 1, juce::ModifierKeys::rightButtonModifier)); jp->mouseUp (mouse (*jp, q, q)); const auto cleared = brk(); jp->mouseDown (mouse (*jp, q, q)); jp->mouseUp (mouse (*jp, q, q)); check (cleared != b4 && brk() != cleared, "clearing and placing a slice"); snap ("jungle-step"); }
+    for (int i = 0; i < 12; ++i) { e->showPage (i); pump (20); } check (true, "every page opens and closes");
+    for (auto* c : e->getChildren()) if (auto* b = dynamic_cast<juce::TextButton*> (c)) if (b->getButtonText() == "Grow") { b->triggerClick(); break; } snap ("grow");
+    e->setSize (1160, 760); e->showPage (6 + pk::JungleFace); if (auto* g = child<GrowPanel> (*e)) g->setVisible (false); snap ("small"); e = nullptr; p.setPlayHead (nullptr);
+}
+
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI gui;
     const juce::File out = juce::File::getCurrentWorkingDirectory().getChildFile (argc > 1 ? argv[1] : "test-out"); out.createDirectory();
+    if (argc > 2 && juce::String (argv[2]) == "faces") { faces (out); std::cout << (failed ? "FAILED" : "All passed") << std::endl; return failed; }
 
     std::cout << "Library and map\n";
     auto pr = std::make_unique<Processor>(); auto& p = *pr;
     auto& lib = *p.library;
     waitFor (lib, 300);
     auto set = lib.sounds();
-    check (set->s.size() == (size_t) (17 * 2 * 8 + kNumClassicKits * 8 + 20), "PocketKit's own sounds are on the map: " + juce::String (set->s.size()));
+    check (set->s.size() == (size_t) (pk::kNumGenres * 2 * 8 + kNumClassicKits * 8 + 20), "PocketKit's own sounds are on the map: " + juce::String (set->s.size()));
     {
         int same = 0, all = 0; for (int i = 0; i < (int) set->s.size(); ++i) for (int j : Library::similar (*set, i, 5, false)) { ++all; same += set->s[(size_t) i].type == set->s[(size_t) j].type; }
         check (same > all * 0.8, "nearest sounds are the same kind of drum: " + juce::String (100 * same / all) + "%");

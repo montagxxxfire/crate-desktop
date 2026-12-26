@@ -170,6 +170,8 @@ public:
     Pattern pattern;
     std::atomic<int> playStep { -1 };              // for the window: 0..63, -1 when stopped
     std::atomic<float> hitGlow[kPads] {};          // last velocity, faded by the window
+    // the pads that fired in the block just done, for sending on as MIDI (audio thread only)
+    template <typename F> void eachHit (F&& f) const { for (int i = 0; i < numEvents; ++i) if (events[i].v < kPads) f (events[i].at, events[i].v, events[i].vel); }
 
     void prepare (double sampleRate)
     {

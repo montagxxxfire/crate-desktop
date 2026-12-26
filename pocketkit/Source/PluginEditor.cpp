@@ -4,21 +4,22 @@
 namespace pkit
 {
 Editor::Editor (Processor& p)
-    : AudioProcessorEditor (p), proc (p), map (p, filter), list (p, filter), rows (p), kick (p, 0), snare (p, 1), breaks (p), loops (p), drums (p),
+    : AudioProcessorEditor (p), proc (p), map (p, filter), list (p, filter), rows (p), kick (p, 0), snare (p, 1), breaks (p), loops (p), drums (p), facesV (p), jungle (p),
       dragM ("Drag MIDI", [this] { return proc.dragMidi(); }), dragA ("Drag audio", [this] { proc.atTempo(); return proc.dragAudio(); }),
-      dragR ("Drag rack", [this] { proc.atTempo(); const auto f = proc.dragRack(); if (! f.existsAsFile()) say ("The rack needs Ableton Live on this computer. The sounds and MIDI are in Music/PocketKit/Exports"); return f; })
+      dragR ("Drag rack", [this] { proc.atTempo(); const auto f = proc.dragRack(); if (! f.existsAsFile()) say ("The rack needs Ableton Live on this computer. The sounds and MIDI are in Music/PocketKit/Exports"); return f; }),
+      dragL ("Drag to Logic", [this] { proc.atTempo(); const auto x = proc.exportLogic(); proc.logicNotes = true; say ("Drop it below the last track in Logic and choose Drum Machine Designer. Then drag the MIDI onto that track"); return x.sounds; })
 {
     setLookAndFeel (&lookAndFeel.getObject());
-    for (juce::Component* c : std::initializer_list<juce::Component*> { &map, &list, &rows, &kick, &snare, &breaks, &loops, &drums, &genreBox, &styleBox, &barsBox, &fillBox, &fillLenBox, &both, &beat, &sounds, &gen, &kits, &undoB, &play, &fillB, &noFill, &clear,
-                                                                       &exportB, &folders, &srcSynthB, &srcSampleB, &srcDesignB, &srcAcousticB, &roll, &dragM, &dragA, &dragR, &swap, &hover, &sync, &search }) addAndMakeVisible (c);
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &map, &list, &rows, &kick, &snare, &breaks, &loops, &drums, &facesV, &jungle, &genreBox, &styleBox, &barsBox, &fillBox, &fillLenBox, &both, &beat, &sounds, &gen, &kits, &undoB, &play, &fillB, &noFill, &clear,
+                                                                       &exportB, &folders, &srcSynthB, &srcSampleB, &srcDesignB, &srcAcousticB, &roll, &dragM, &dragA, &dragR, &dragL, &swap, &hover, &sync, &search }) addAndMakeVisible (c);
 
     for (int i = 0; i < pk::kNumGenres; ++i) genreBox.addItem (pk::genreProfile (i).name, i + 1);
     genreBox.setTooltip ("Pick a genre for a new kit and beat");
     genreBox.onChange = [this] { const int g = genreBox.getSelectedId() - 1; if (g < 0 || g == proc.genre) return; proc.mark(); proc.newKit (g); const auto& st = styles()[(size_t) proc.style]; say (juce::String (st.name) + ": " + st.about); };
     styleBox.setTooltip ("Which kind of it: each style has its own grooves, feel and drum sound"); styleBox.onChange = [this] { const int k = styleBox.getSelectedId() - 1; if (k < 0 || k == proc.style) return; proc.mark(); proc.newKit (proc.genre, k); say (juce::String (styles()[(size_t) k].name) + ": " + styles()[(size_t) k].about); };
-    both.setTooltip ("New sounds, beat and break in this style"); both.onClick = [this] { proc.mark(); proc.newKit (proc.genre, proc.style); };
+    both.setTooltip ("A kit from your own sounds that suits this genre. Locked pads and the beat stay. Press again for others"); both.onClick = [this] { say (proc.findFromLibrary()); };
     beat.setTooltip ("New pattern; keeps the sounds"); beat.onClick = [this] { proc.mark(); proc.newBeat(); };
-    gen.setTooltip ("Make brand-new samples that suit this genre and style, for every unlocked pad. They're saved as WAVs and join the map"); gen.onClick = [this] { proc.mark(); say (proc.generateSamples() ? "New samples for " + juce::String (pk::genreProfile (proc.genre).name) + " " + styles()[(size_t) proc.style].name + ", saved in Music/PocketKit/Generated" : "Couldn't save the new samples"); };
+    gen.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff2f5a2b)); gen.setTooltip ("Breed new sounds from the selected pad. Also the leaf on each row"); gen.onClick = [this] { openGrow (proc.selected); };
     sounds.setTooltip ("Other ways to change the kit's sounds"); sounds.onClick = [this] { soundsMenu(); };
     kits.onClick = [this] { kitsMenu(); };
     undoB.onClick = [this] { proc.undo(); };
@@ -26,8 +27,13 @@ Editor::Editor (Processor& p)
     play.onClick = [this] { proc.playButton = ! proc.playButton; };
     folders.onClick = [this] { foldersMenu(); };
 
+    const char* fn[pk::kNumFaces]; for (int i = 0; i < pk::kNumFaces; ++i) fn[i] = pk::faceName (i);
     const char* pn[6] = { "Sound map", "Kick", "Snare", "Break", "Perc loop", "Acoustic drummer" };
     for (int i = 0; i < 6; ++i) { auto* c = pages.add (new Chip (pn[i], i == 0 ? look::lilac : i == 3 ? juce::Colour (0xffa9b2c9) : i == 4 ? juce::Colour (0xffff9f43) : i == 5 ? juce::Colour (0xffd9a066) : padColour (i - 1))); c->onClick = [this, i] { showPage (i); }; addAndMakeVisible (c); }
+    for (int i = 0; i < pk::kNumFaces; ++i) { static const juce::uint32 fc[] = { 0xff9b7bff, 0xff3ed6b5, 0xffff9f43, 0xffea6fcf, 0xff7ddc6a, 0xff46a8ff }; auto* c = pages.add (new Chip (fn[i], juce::Colour (fc[i]))); c->setTooltip (faceTip (i)); c->onClick = [this, i] { showPage (6 + i); }; addAndMakeVisible (c); }
+    facesV.bar = [this] { return rows.bar; }; facesV.onSelect = [this] { syncPad(); }; facesV.say = jungle.say = [this] (const juce::String& s) { say (s); }; jungle.onEdit = [this] { showPage (3); }; rows.onGrow = [this] (int v) { openGrow (v); };
+    addChildComponent (grow); grow.onClose = [this] { grow.setVisible (false); }; grow.onPlay = [this] (const std::vector<float>& a) { SampleData::Ptr s = new SampleData(); s->audio.setSize (1, (int) a.size()); s->audio.copyFrom (0, 0, a.data(), (int) a.size()); s->rate = proc.getSampleRate() > 0 ? proc.getSampleRate() : 44100.0; proc.engine.playPreview (s); };
+    grow.onUse = [this] (const pk::Gene& g, const std::vector<float>& a) { proc.mark(); proc.useGrown (growing, g, a, proc.getSampleRate() > 0 ? proc.getSampleRate() : 44100.0); grow.setVisible (false); say (juce::String (pk::voiceName (growing)) + " grown and put on its pad"); };
     for (int t = 0; t < kNumTypes; ++t)
     {
         auto* c = types.add (new Chip (typeName (t), soundColour (t)));
@@ -64,6 +70,7 @@ Editor::Editor (Processor& p)
     clear.onClick = [this] { proc.clearBeat(); };
     dragM.setTooltip ("Drag onto a track: the beat as a MIDI clip (General MIDI drum notes)"); dragA.setTooltip ("Drag onto a track: the whole loop as audio at this tempo");
     dragR.setTooltip ("Drag onto a MIDI track in Ableton Live: this kit as a Drum Rack");
+    dragL.setTooltip ("Drag below the last track in Logic Pro and choose Drum Machine Designer: a pad for every sound");
     exportB.setTooltip ("Drum Rack, MIDI, or everything as files"); exportB.onClick = [this] { exportMenu(); };
 
     srcSynthB.onClick = [this] { proc.mark(); proc.setSource (proc.selected, srcSynth); };
@@ -82,7 +89,7 @@ Editor::Editor (Processor& p)
     setWantsKeyboardFocus (true);
     showPage (0); filterChanged(); syncAll();
     const auto size = proc.windowSize;      // the limits resize the window, so take the saved size first
-    setResizable (true, true); setResizeLimits (1120, 720, 2600, 1800);
+    setResizable (true, true); setResizeLimits (1160, 760, 2600, 1800);
     setSize (size.x, size.y);
     startTimerHz (30);
 }
@@ -90,12 +97,14 @@ Editor::~Editor() { proc.removeChangeListener (this); proc.library->removeChange
 
 void Editor::showPage (int i)
 {
-    page = i;
-    for (int k = 0; k < 6; ++k) pages[k]->setToggleState (k == i, juce::dontSendNotification);
+    const bool tall = i >= 6, wasTall = page >= 6; page = i; proc.recording = false; jungle.leave();
+    for (int k = 0; k < kPages; ++k) pages[k]->setToggleState (k == i, juce::dontSendNotification);
     for (juce::Component* c : std::initializer_list<juce::Component*> { &map, &list, &search, &folders, &swap, &hover }) c->setVisible (i == 0);
     for (auto* c : types) c->setVisible (i == 0);
     kick.setVisible (i == 1); snare.setVisible (i == 2);
     breaks.setVisible (i == 3); loops.setVisible (i == 4); drums.setVisible (i == 5); if (i == 5) drums.sync(); if (i == 3) breaks.sync(); if (i == 4) loops.sync();
+    const bool jg = i == 6 + pk::JungleFace; facesV.setVisible (tall && ! jg); jungle.setVisible (jg); if (tall) { proc.face = i - 6; if (jg) jungle.sync(); else facesV.show (i - 6); }
+    if (tall != wasTall) resized();
     if (i == 1 || i == 2) { proc.selected = Processor::designPad (i - 1); (i == 1 ? kick : snare).refresh(); syncPad(); }
     repaint();
 }
@@ -129,7 +138,7 @@ void Editor::changeListenerCallback (juce::ChangeBroadcaster* b)
 }
 void Editor::timerCallback()
 {
-    rows.tick(); if (page == 3) breaks.tick(); if (page == 4) loops.tick(); if (page == 5) drums.tick();
+    rows.tick(); if (page == 3) breaks.tick(); if (page == 4) loops.tick(); if (page == 5) drums.tick(); if (page >= 6) { if (jungle.isVisible()) jungle.tick(); else facesV.tick(); }
     const bool on = proc.playButton;
     if (play.getToggleState() != on) { play.setToggleState (on, juce::dontSendNotification); play.setButtonText (on ? "Stop" : "Play"); }
     if (proc.hostPlaying && on) proc.playButton = false;
@@ -163,7 +172,7 @@ void Editor::syncAll()
     for (int i = 0; i < kMaxBars; ++i) { barChips[i]->setVisible (P.bars > 1 && i < P.bars); barChips[i]->setToggleState (i == rows.bar, juce::dontSendNotification); }
     fillB.setToggleState (proc.hasFill, juce::dontSendNotification); noFill.setEnabled (proc.hasFill);
     syncPad();
-    fillStyles(); if (page == 3) breaks.sync(); else if (page == 4) loops.sync(); else if (page == 5) drums.sync(); else if (page > 0) (page == 1 ? kick : snare).refresh();
+    fillStyles(); if (page == 3) breaks.sync(); else if (page == 4) loops.sync(); else if (page == 5) drums.sync(); else if (page >= 6) { if (jungle.isVisible()) jungle.sync(); else facesV.sync(); } else if (page > 0) (page == 1 ? kick : snare).refresh();
     map.repaint(); repaint();
 }
 
@@ -174,13 +183,14 @@ void Editor::fillStyles()
 }
 void Editor::soundsMenu()
 {
-    juce::PopupMenu m; m.addItem (1, "New synth sounds"); m.addItem (2, "Generate new samples"); m.addSeparator(); m.addItem (3, "Fill from my library, to suit the genre"); m.addItem (4, "Move each pad to a nearby sound"); m.addItem (5, "Take the drums from the break"); m.addItem (6, "Acoustic kit");
+    juce::PopupMenu m; m.addItem (7, "New kit, beat and break"); m.addItem (1, "New synth sounds"); m.addItem (2, "Make brand-new samples for this style"); m.addSeparator(); m.addItem (3, "Find library samples"); m.addItem (8, "Grow the whole kit a little"); m.addItem (9, "Grow the whole kit a lot"); m.addItem (4, "Move each pad to a nearby sound"); m.addItem (5, "Take the drums from the break"); m.addItem (6, "Acoustic kit");
     juce::Component::SafePointer<Editor> sp (this);
-    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&sounds), [sp] (int r) { if (sp == nullptr || r <= 0) return; auto& p = sp->proc; if (r == 1) { p.mark(); for (int v = 0; v < kPads; ++v) if (! p.pads[v].locked) p.setSource (v, srcSynth); p.newSounds(); } else if (r == 2) sp->gen.triggerClick(); else if (r == 6) { p.mark(); p.kitToPads(); } else if (r == 5) { p.mark(); sp->say ("Put " + juce::String (p.slicesToPads()) + " sounds from the break on the pads"); } else p.shuffleFromLibrary (r == 4); });
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&sounds), [sp] (int r) { if (sp == nullptr || r <= 0) return; auto& p = sp->proc; if (r == 1) { p.mark(); for (int v = 0; v < kPads; ++v) if (! p.pads[v].locked) p.setSource (v, srcSynth); p.newSounds(); } else if (r == 7) { p.mark(); p.newKit (p.genre, p.style); } else if (r == 8 || r == 9) { p.growKit (r == 8 ? 0.2f : 0.6f); sp->say ("The kit has grown. Lock pads you like and grow the rest again"); } else if (r == 3) sp->both.triggerClick();
+        else if (r == 2) { p.mark(); sp->say (p.generateSamples() ? "New samples for " + juce::String (pk::genreProfile (p.genre).name) + " " + styles()[(size_t) p.style].name + ", saved in Music/PocketKit/Generated" : "Couldn't save the new samples"); } else if (r == 6) { p.mark(); p.kitToPads(); } else if (r == 5) { p.mark(); sp->say ("Put " + juce::String (p.slicesToPads()) + " sounds from the break on the pads"); } else p.shuffleFromLibrary (r == 4); });
 }
 void Editor::exportMenu()
 {
-    juce::PopupMenu m; m.addItem (1, "Ableton Drum Rack (.adg)"); m.addItem (2, "MIDI file (.mid)..."); m.addItem (3, "Everything: rack, samples, loop and MIDI"); m.addSeparator(); m.addItem (4, "Send each pad to its own output", true, proc.get ("separate") > 0.5f);
+    juce::PopupMenu m; m.addItem (1, "Ableton Drum Rack (.adg)"); m.addItem (6, "Logic Drum Machine Designer kit"); m.addItem (2, "MIDI file (.mid)..."); m.addItem (3, "Everything: rack, samples, loop and MIDI"); m.addSeparator(); m.addItem (4, "Send each pad to its own output", true, proc.get ("separate") > 0.5f); m.addItem (5, "Send the beat out as MIDI", true, proc.get ("midi_out") > 0.5f); m.addItem (7, "Number MIDI for Logic's pads (C1 up)", true, proc.logicNotes.load());
     juce::Component::SafePointer<Editor> sp (this);
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&exportB), [sp] (int r)
     {
@@ -190,11 +200,18 @@ void Editor::exportMenu()
             p.atTempo(); const auto x = p.exportKit(); const bool rack = x.rack.existsAsFile(); (r == 1 && rack ? x.rack : x.dir).revealToUser();
             sp->say (rack ? "Saved the Drum Rack with its samples and MIDI. Drag the .adg onto a MIDI track" : "Saved the samples and MIDI. No Drum Rack: Ableton Live wasn't found on this computer");
         }
+        else if (r == 6)
+        {
+            p.atTempo(); const auto x = p.exportLogic(); p.logicNotes = true; if (! x.sounds.isEmpty()) juce::File (x.sounds[0]).revealToUser();
+            sp->say ("Select the numbered sounds, drag them below the last track in Logic and choose Drum Machine Designer. The MIDI file beside them plays that kit");
+        }
+        else if (r == 7) { p.logicNotes = ! p.logicNotes.load(); sp->say (p.logicNotes.load() ? "MIDI now counts up from C1, one note for each pad, to match Drum Machine Designer" : "MIDI is back to standard drum notes"); }
         else if (r == 2)
         {
             sp->chooser = std::make_unique<juce::FileChooser> ("Save the beat as MIDI", juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile (juce::File::createLegalFileName ("PocketKit " + juce::String (pk::genreProfile (p.genre).name).replace ("&", "and")) + ".mid"), "*.mid");
             sp->chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting, [sp] (const juce::FileChooser& c) { if (sp == nullptr || c.getResult() == juce::File()) return; const auto f = c.getResult().withFileExtension ("mid"); sp->say (sp->proc.exportMidi (f) ? "Saved " + f.getFileName() : "Couldn't save the MIDI file"); });
         }
+        else if (r == 5) { p.set ("midi_out", p.get ("midi_out") > 0.5f ? 0.0f : 1.0f); sp->say (p.get ("midi_out") > 0.5f ? "Every hit is also sent as a MIDI drum note, for another track to play" : "The beat stays inside PocketKit"); }
         else { p.set ("separate", p.get ("separate") > 0.5f ? 0.0f : 1.0f); sp->say (p.get ("separate") > 0.5f ? "Pads now play from outputs 2 to 9 and leave the main output" : "Everything plays from the main output"); }
     });
 }
@@ -246,10 +263,15 @@ void Editor::kitsMenu()
             const auto n = c.getResult().getFileNameWithoutExtension(); sp->say (sp->proc.saveKit (n) ? "Saved " + n + " under Kits" : "Couldn't save the kit"); });
     });
 }
+void Editor::openGrow (int v)
+{
+    growing = v; grow.setVisible (true); grow.toFront (false); grow.start (proc.geneOf (v), pk::voiceName (v), proc.getSampleRate() > 0 ? proc.getSampleRate() : 44100.0);
+}
 bool Editor::keyPressed (const juce::KeyPress& k)
 {
     if (k == juce::KeyPress ('z', juce::ModifierKeys::commandModifier, 0)) { proc.undo(); return true; }
     if (k == juce::KeyPress (juce::KeyPress::returnKey) && proc.selectedSound.isNotEmpty() && page == 0) { pick (proc.selectedSound, true); return true; }
+    if (page >= 6 && (jungle.isVisible() ? jungle.key (k) : facesV.key (k))) return true;
     return false;      // everything else (space above all) belongs to the DAW
 }
 
@@ -284,6 +306,8 @@ void Editor::paint (juce::Graphics& g)
         else if (page == 0) t = juce::String (map.numShown()) + " sounds. Click to hear, double-click to put on the pad, sweep to audition, scroll to zoom, right-drag to move.";
         else if (page == 3) t = "Drag the lines to move cuts, double-click to add or remove one. Draw in the steps below; right-click a step for silence or hold.";
         else if (page == 5) t = "Draw strokes; Shift for ghost notes, Alt-click for flams, drags, doubles, buzzes and rimshots, right-drag for how hard.";
+        else if (page == 6 + pk::JungleFace) t = "The same break as on the Break page. Drop a loop of yours here to cut it up.";
+        else if (page >= 6) t = faceTip (page - 6) + ". It writes the steps below" + (proc.engine.pattern.bars > 1 && ! proc.allBars ? ", on bar " + juce::String (rows.bar + 1) : juce::String()) + ".";
         else if (page == 4) t = "Click a name to change the instrument, draw the hits, right-drag for velocity. Drop a sample of yours on any layer.";
         else t = juce::String (page == 1 ? "Plays from the Kick pad." : "Plays from the Snare pad.") + " Drag points or bend the lines. Double-click adds or removes a point. Shift while dragging pitch lands on notes.";
     }
@@ -298,12 +322,12 @@ void Editor::resized()
     auto putR = [] (juce::Rectangle<int>& a, juce::Component& c, int w, int gap = 6) { c.setBounds (a.removeFromRight (w)); a.removeFromRight (gap); };
 
     auto top = r.removeFromTop (50).withTrimmedLeft (132).withTrimmedRight (14).reduced (0, 10);
-    put (top, genreBox, 118); put (top, styleBox, 140, 10); put (top, both, 66); put (top, beat, 74); put (top, gen, 128); put (top, sounds, 66); put (top, kits, 48); put (top, undoB, 52);
+    put (top, genreBox, 118); put (top, styleBox, 134, 10); put (top, both, 144); put (top, gen, 56); put (top, beat, 74); put (top, sounds, 66); put (top, kits, 48); put (top, undoB, 52);
     putR (top, play, 62, 10); tempoArea = top.removeFromRight (std::min (120, top.getWidth())).expanded (0, 5);
     r.reduce (14, 8);
 
     // lower half: pads and steps, with the selected pad beside them
-    auto low = r.removeFromBottom (juce::jlimit (318, 430, r.getHeight() * 46 / 100));
+    auto low = r.removeFromBottom (page >= 6 ? 318 : juce::jlimit (318, 430, r.getHeight() * 46 / 100));
     r.removeFromBottom (8);
     auto foot = low.removeFromBottom (54); low.removeFromBottom (8);
     auto side = low.removeFromRight (236); low.removeFromRight (10);
@@ -324,7 +348,7 @@ void Editor::resized()
         a.removeFromLeft (10);
         auto b1 = a.removeFromTop (25); a.removeFromTop (4); auto b2 = a.removeFromTop (25);
         put (b1, barsBox, 82); for (auto* c : barChips) put (b1, *c, 32, 3);
-        putR (b1, exportB, 64); putR (b1, dragR, 80); putR (b1, dragA, 86); putR (b1, dragM, 80);
+        putR (b1, exportB, 64); putR (b1, dragL, 104); putR (b1, dragR, 80); putR (b1, dragA, 86); putR (b1, dragM, 80);
         put (b2, fillB, 46); put (b2, fillBox, 106); put (b2, fillLenBox, 92); put (b2, noFill, 62); put (b2, clear, 54);
         sync.setBounds (b2.removeFromRight (150));
     }
@@ -334,9 +358,11 @@ void Editor::resized()
     sideArea = tabs.removeFromRight (0);
     folders.setBounds (tabs.removeFromRight (74)); tabs.removeFromRight (10);
     hover.setBounds (tabs.removeFromRight (124)); swap.setBounds (tabs.removeFromRight (148));
+    r.removeFromTop (5); auto tabs2 = r.removeFromTop (26); for (int i = 6; i < kPages; ++i) put (tabs2, *pages[i], pages[i]->idealWidth() + 8);
     r.removeFromTop (6);
     statusArea = r.removeFromBottom (18); r.removeFromBottom (4);
-    kick.setBounds (r); snare.setBounds (r); breaks.setBounds (r); loops.setBounds (r); drums.setBounds (r);
+    kick.setBounds (r); snare.setBounds (r); breaks.setBounds (r); loops.setBounds (r); drums.setBounds (r); facesV.setBounds (r); jungle.setBounds (r);
+    grow.setBounds (getLocalBounds().withSizeKeepingCentre (std::min (780, getWidth() - 60), std::min (580, getHeight() - 60)));
     headArea = r;
     auto right = r.removeFromRight (juce::jlimit (240, 330, r.getWidth() / 4)); r.removeFromRight (10);
     search.setBounds (right.removeFromTop (30)); right.removeFromTop (8); list.setBounds (right);

@@ -110,4 +110,20 @@ public:
 private:
     std::function<juce::File()> make; bool going = false;
 };
+// the same, for several files at once
+class DragFilesButton : public juce::TextButton
+{
+public:
+    DragFilesButton (const juce::String& t, std::function<juce::StringArray()> f) : juce::TextButton (t), make (std::move (f)) {}
+    void mouseDrag (const juce::MouseEvent& e) override
+    {
+        if (going || e.getDistanceFromDragStart() < 6) return;
+        going = true;
+        const auto f = make();
+        if (! f.isEmpty()) juce::DragAndDropContainer::performExternalDragDropOfFiles (f, false, this);
+    }
+    void mouseUp (const juce::MouseEvent& e) override { going = false; juce::TextButton::mouseUp (e); }
+private:
+    std::function<juce::StringArray()> make; bool going = false;
+};
 } // namespace pkit

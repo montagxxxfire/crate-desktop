@@ -156,6 +156,20 @@ inline const std::vector<Style>& styles()
       { "K=X...X...X..x..x.|C=....X.......X...|H=..x...x...x...x.|R=...x..x....x..x.", "K=X...X...X..x..x.X...X...X.xx..x.|C=....X..o....X.......X..o....X.t.|H=x.x.x.x.x.x.x.x." } },
     { 16, "Juke", "Four-on-the-floor ghetto house sped up, with claps doubling and drum-machine toms", 150, 160, 0, 0, 0, 0, 0.05f, 0, 0.4f, "0,4", "1,5", { 50, 60 }, { 200, 240 }, 0.6f, 0.6f, 1, 0.2f, 0.45f, 0.2f, 0, 0.04f, 0, "cowbell,conga,snap", "cowbellriff,euclid,offbeat",
       { "K=X...X...X...X...|C=....X..x....X.x.|O=..x...x...x...x.|T=x..x..x..x..x.x.", "K=X.x.X.x.X.x.X.xr|S=....X.......X...|H=xxxxxxxxxxxxxxxx|P=x..x.x..x..x.x.." } },
+    // ---- Jump up drum & bass
+    { 17, "Bouncer", "A springy two-step with a hard, bright snare: made to jump to", 173, 176, 0, 0.03f, 0, 0, 0.1f, 0.2f, 0.1f, "7,0", "4,0", { 54, 66 }, { 205, 245 }, 0.7f, 0.8f, 1, 0.35f, 0.45f, 0, 0, 0.1f, 0, "shaker,tambourine,cowbell,rim", "offbeat,shaker16,tamb24",
+      { "K=X.........x.....X.........x.....|S=....X.......X.......X.......X..o|C=....x.......x...|H=x.x.x.x.x.x.x.x.|O=..x...x...x...x.", "K=X.........x..x..|S=....X.......X..o|H=xoxoxoxoxoxoxoxo|O=......x.......x.|R=..o.......o....." } },
+    { 17, "Call and answer", "The kick asks in one bar and answers in the next, leaving holes for the bass", 173, 176, 0, 0.03f, 0, 0, 0.1f, 0.25f, 0.15f, "7,3", "4,2", { 54, 66 }, { 205, 250 }, 0.7f, 0.8f, 1, 0.3f, 0.5f, 0, 0, 0.1f, 0, "cowbell,shaker,snap,rim", "offbeat,shaker16,cowbell4",
+      { "K=X.........x.....X..x......x..x..|S=....X.......X.......X.......X.X.|H=x.x.x.x.x.x.x.x.|O=..x...x.......x...x...x...x...x.|T=..............................o.", "K=X.....x...x.....X.........x.xx..|S=....X.......X.......X.......X...|H=..x...x...x...x.|C=............x..................x" } },
+    { 17, "Wobble roller", "Rides the ride: a steady roller with a second kick tucked under the bass", 172, 175, 0, 0.05f, 0, 0, 0.1f, 0.45f, 0.15f, "7,1", "4,2", { 52, 64 }, { 200, 240 }, 0.65f, 0.8f, 1, 0.3f, 0.45f, 0, 0, 0.1f, 0, "shaker,rim,cowbell,tambourine", "shaker16,offbeat,sparse",
+      { "K=X.........x.....X..o......x.....|S=....X..o....X..o....X..o....X.o.|H=xoxoxoxoxoxoxoxo|O=..x...x...x...x.", "K=X......o..x.....|S=....X..o....X...|H=x.x.x.x.x.x.x.x.|O=..x...x...x...x.|R=...o......o....." } },
+    // ---- Neurofunk
+    { 18, "Rolling neuro", "Tight and mechanical: ghosted snares, 16th tops and metal ticking round the backbeat", 172, 175, 0.02f, 0.08f, 0, 0, 0.12f, 0.8f, 0.2f, "7,4", "4,2", { 50, 62 }, { 210, 260 }, 0.55f, 0.7f, 1, 0.3f, 0.6f, 0.1f, 0, 0.08f, 0, "woodblock,rim,bell,shaker", "euclid,shaker16,sparse",
+      { "K=X.........x.....X......x..x..o..|S=....X..o.o..X..o....X..o.o..X.o.|H=xoxxxoxxxoxxxoxx|R=..o...o.....o...|P=.o..o..o.o..o..o|T=.......o.......o", "K=X......o..x.....|S=....X..o.o..X..o|H=xxoxxxoxxxoxxxox|P=..o....o..o....." } },
+    { 18, "Techstep", "Stark and heavy: a stamping kick, a snare like a door, noise in the gaps", 170, 174, 0, 0.04f, 0, 0, 0.08f, 0.4f, 0.1f, "7,6", "2,4", { 48, 60 }, { 195, 240 }, 0.65f, 0.9f, 1, 0.15f, 0.8f, 0.2f, 2, 0.12f, 0, "bell,woodblock,guiro,cowbell", "euclid,sparse,offbeat",
+      { "K=X.x.......x.....X.........x.....|S=....X.......X.......X....o..X...|H=x.x.x.x.x.x.x.x.|O=......x.......x.|P=.......o......o.", "K=X.........x..o..|S=....X....o..X...|H=xoxoxoxoxoxoxoxo|T=..............o.|R=...o....o......." } },
+    { 18, "Machine funk", "The kick keeps slipping off the grid while the snare holds the line", 172, 176, 0.02f, 0.08f, 0, 0, 0.12f, 0.7f, 0.25f, "7,4", "2,4", { 50, 62 }, { 205, 255 }, 0.55f, 0.7f, 1, 0.28f, 0.65f, 0.15f, 1, 0.1f, 0, "rim,woodblock,bell,guiro", "euclid,shaker16,offbeat",
+      { "K=X..x......x.....X.....x...x..x..|S=....X..o.o..X.......X..o.o..X..o|H=x.xxx.xxx.xxx.xx|O=......x.......x.|P=..o....o..o....o", "K=X..o...x..x.....|S=....X..o.o..X.o.|H=xxoxxxoxxxoxxxox|T=.............o..|R=..o......o......" } },
     };
     return v;
 }

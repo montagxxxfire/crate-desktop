@@ -9,6 +9,7 @@ class RowsView : public juce::Component, public juce::DragAndDropTarget, public 
 {
 public:
     std::function<void()> onSelect;
+    std::function<void (int)> onGrow;      // the leaf on a pad
     std::function<void (int)> onOpen;      // the Break or Perc loop row was clicked: open its page
     std::function<void (const juce::String&)> say;
     int bar = 0;
@@ -97,8 +98,8 @@ public:
         {
             case 0: return v < 8 ? "Previous sound" : v == 8 ? "Previous break (your own: back to how it was recorded)" : "Previous loop";
             case 1: return v < 8 ? "Next sound like this one" : v == 8 ? "Next break, newly chopped" : "Next loop";
-            case 2: return v < 8 ? "Lock: New sounds and Shuffle leave this pad alone" : "On / off";
-            case 3: return "Mute"; case 4: return "Solo"; default: break;
+            case 2: return v < 8 ? "Every sound in your library that fits this pad" : "On / off";
+            case 3: return "Grow: breed new sounds from this one"; case 4: return "Lock: nothing but you changes this pad"; case 5: return "Mute"; case 6: return "Solo"; default: break;
         }
         if (m.x < kName && v > 7) return v == 8 ? "Open the break editor. Drop a break here to use it" : "Open the loop maker. Drop a loop here to use it";
         if (m.x < kName) return v < 8 ? "Click to hear and select. Drop a sound here from the map or your computer" : juce::String();
@@ -170,17 +171,17 @@ public:
     }
 
 private:
-    static constexpr int kName = 312, kButtons = 112;
+    static constexpr int kName = 352, kButtons = 156;
     juce::Rectangle<float> rowRect (int v) const { const float h = (float) getHeight() / 10.0f; return { 0, h * (float) v, (float) getWidth(), h }; }
     juce::Rectangle<float> cell (int v, int s) const { const auto r = rowRect (v); const float w = (r.getWidth() - (float) kName) / 16.0f; return juce::Rectangle<float> ((float) kName + w * (float) s, r.getY(), w, r.getHeight()).reduced (1.5f); }
     int rowAt (int y) const { return y < 0 || y >= getHeight() ? -1 : juce::jlimit (0, 9, y * 10 / std::max (1, getHeight())); }
     int stepAt (int x) const { return juce::jlimit (0, 15, (x - kName) * 16 / std::max (1, getWidth() - kName)); }
     bool audible (int v) const { bool any = false; for (int i = 0; i < kPads; ++i) any = any || proc.get (Processor::padId (i, "solo")) > 0.5f; return proc.get (Processor::padId (v, "mute")) < 0.5f && (! any || proc.get (Processor::padId (v, "solo")) > 0.5f); }
     juce::Rectangle<float> button (int v, int b) const { const auto r = rowRect (v); return { (float) (kName - 8 - kButtons + b * 22), r.getY() + 2, 22, r.getHeight() - 4 }; }
-    int buttonAt (int v, juce::Point<float> p) const { for (int b = 0; b < (v < 8 ? 5 : 3); ++b) if (button (v, b).contains (p)) return b; return -1; }
+    int buttonAt (int v, juce::Point<float> p) const { for (int b = 0; b < (v < 8 ? 7 : 3); ++b) if (button (v, b).contains (p)) return b; return -1; }
     void paintButtons (juce::Graphics& g, int v, bool off)
     {
-        for (int b = 0; b < (v < 8 ? 5 : 3); ++b)
+        for (int b = 0; b < (v < 8 ? 7 : 3); ++b)
         {
             const auto r = button (v, b); const auto c = r.getCentre();
             if (b < 2)
@@ -188,13 +189,15 @@ private:
                 juce::Path p; const float d = b == 0 ? -1.0f : 1.0f; p.startNewSubPath (c.x - 2.5f * d, c.y - 5); p.lineTo (c.x + 2.5f * d, c.y); p.lineTo (c.x - 2.5f * d, c.y + 5);
                 g.setColour (look::lilac); g.strokePath (p, juce::PathStrokeType (2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
             }
-            else if (b == 2 && v < 8) { g.setColour (proc.pads[v].locked ? look::gold : look::line2.brighter (0.25f)); drawLock (g, juce::Rectangle<float> (10, 12).withCentre (c), proc.pads[v].locked); }
+            else if (b == 2 && v < 8) { g.setColour (look::lilac); for (float d : { -5.0f, 0.0f, 5.0f }) g.fillEllipse (c.x + d - 1.5f, c.y - 1.5f, 3, 3); }
+            else if (b == 3 && v < 8) { g.setColour (look::green); juce::Path q; q.startNewSubPath (c.x, c.y + 7); q.lineTo (c.x, c.y - 1); g.strokePath (q, juce::PathStrokeType (1.7f)); juce::Path l; l.startNewSubPath (c.x, c.y); l.quadraticTo (c.x - 8, c.y, c.x - 7, c.y - 7); l.quadraticTo (c.x, c.y - 6, c.x, c.y); l.startNewSubPath (c.x, c.y - 1); l.quadraticTo (c.x + 7, c.y - 2, c.x + 7, c.y - 8); l.quadraticTo (c.x, c.y - 7, c.x, c.y - 1); g.fillPath (l); }
+            else if (b == 4 && v < 8) { g.setColour (proc.pads[v].locked ? look::gold : look::line2.brighter (0.25f)); drawLock (g, juce::Rectangle<float> (10, 12).withCentre (c), proc.pads[v].locked); }
             else if (b == 2) { auto s = juce::Rectangle<float> (18, 10).withCentre (c); g.setColour (off ? look::line2 : look::accent); g.fillRoundedRectangle (s, 5); g.setColour (look::ink); g.fillEllipse (off ? s.getX() + 1 : s.getRight() - 9, s.getY() + 1, 8, 8); }
             else
             {
-                const bool on = proc.get (Processor::padId (v, b == 3 ? "mute" : "solo")) > 0.5f;
-                g.setColour (on ? (b == 3 ? look::accent : look::gold) : look::panel2); g.fillRoundedRectangle (juce::Rectangle<float> (18, 18).withCentre (c), 5);
-                g.setColour (on ? look::deep : look::muted); g.setFont (font (11, true)); g.drawText (b == 3 ? "M" : "S", r, juce::Justification::centred, false);
+                const bool on = proc.get (Processor::padId (v, b == 5 ? "mute" : "solo")) > 0.5f;
+                g.setColour (on ? (b == 5 ? look::accent : look::gold) : look::panel2); g.fillRoundedRectangle (juce::Rectangle<float> (18, 18).withCentre (c), 5);
+                g.setColour (on ? look::deep : look::muted); g.setFont (font (11, true)); g.drawText (b == 5 ? "M" : "S", r, juce::Justification::centred, false);
             }
         }
     }
@@ -209,8 +212,10 @@ private:
                 if (before == proc.pads[v].path && src == proc.pads[v].source && say) say ("No " + juce::String (pk::voiceName (v)).toLowerCase() + " sounds in your library yet. Add a folder first");
                 if (onSelect) onSelect();
             }
-            else if (b == 2) proc.pads[v].locked = ! proc.pads[v].locked;
-            else { const auto id = Processor::padId (v, b == 3 ? "mute" : "solo"); proc.set (id, proc.get (id) > 0.5f ? 0.0f : 1.0f); }
+            else if (b == 2) { proc.selected = v; if (onSelect) onSelect(); moreMenu (v); }
+            else if (b == 3) { proc.selected = v; if (onSelect) onSelect(); if (onGrow) onGrow (v); }
+            else if (b == 4) { proc.pads[v].locked = ! proc.pads[v].locked; proc.changedKit(); }
+            else { const auto id = Processor::padId (v, b == 5 ? "mute" : "solo"); proc.set (id, proc.get (id) > 0.5f ? 0.0f : 1.0f); }
         }
         else if (v == 8)
         {
@@ -225,6 +230,21 @@ private:
         }
         repaint();
     }
+    // the sounds that fit this pad, the genre's first
+    void moreMenu (int v)
+    {
+        juce::PopupMenu m; const auto set = proc.library->sounds(); auto o = proc.options (v); if (o.size() > 60) o.resize (60); juce::StringArray paths; for (int i : o) paths.add (set->s[(size_t) i].path);
+        m.addItem (1, "Load a file..."); m.addItem (2, "Back to the synth", proc.pads[v].source != srcSynth); m.addItem (3, "Grow from this sound"); m.addSeparator(); m.addSectionHeader (paths.isEmpty() ? "Add a folder to see sounds that fit here" : "Sounds that fit, " + juce::String (pk::genreProfile (proc.genre).name) + " first");
+        for (int i = 0; i < paths.size(); ++i) { if (i > 0 && i % 20 == 0) m.addColumnBreak(); m.addItem (100 + i, set->s[(size_t) o[(size_t) i]].name.substring (0, 44), true, proc.pads[v].source == srcSample && proc.pads[v].path == paths[i]); }
+        juce::Component::SafePointer<RowsView> sp (this);
+        m.showMenuAsync (juce::PopupMenu::Options().withMousePosition(), [sp, v, paths] (int r)
+        {
+            if (sp == nullptr || r <= 0) return; auto& p = sp->proc;
+            if (r >= 100) sp->put (v, paths[r - 100]); else if (r == 2) { p.mark(); p.setSource (v, srcSynth); } else if (r == 3) { if (sp->onGrow) sp->onGrow (v); }
+            else { sp->chooser = std::make_unique<juce::FileChooser> ("Choose a sound", juce::File::getSpecialLocation (juce::File::userMusicDirectory), "*.wav;*.aif;*.aiff;*.flac;*.ogg;*.mp3"); sp->chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [sp, v] (const juce::FileChooser& c) { if (sp != nullptr && c.getResult().existsAsFile()) sp->put (v, c.getResult().getFullPathName()); }); }
+        });
+    }
+    std::unique_ptr<juce::FileChooser> chooser;
     void sliceMenu (int s)
     {
         juce::PopupMenu m; m.addSectionHeader ("Step " + juce::String (s + 1) + " plays");

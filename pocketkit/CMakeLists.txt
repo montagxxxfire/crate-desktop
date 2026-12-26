@@ -1,7 +1,7 @@
 # PocketKit: a drum machine plugin (VST3, and AU on the Mac) with a sound map and kick and snare designers.
 # Shares its drum engine, genres, Drum Rack export and colours with the Crate Bridge (../bridge/Source).
 cmake_minimum_required(VERSION 3.22)
-project(PocketKit VERSION 1.2.0 LANGUAGES C CXX)
+project(PocketKit VERSION 2.0.0 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJC OBJCXX)
 endif()
@@ -26,11 +26,11 @@ juce_add_plugin(PocketKit
     PLUGIN_CODE Pktk
     FORMATS ${FORMATS}
     PRODUCT_NAME "PocketKit"
-    DESCRIPTION "Drum machine with a sound map"
+    DESCRIPTION "Drum machine with a sound map, faces and a jungle break cutter"
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE
-    NEEDS_MIDI_OUTPUT FALSE
-    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+    NEEDS_MIDI_OUTPUT TRUE
+    EDITOR_WANTS_KEYBOARD_FOCUS TRUE
     COPY_PLUGIN_AFTER_BUILD FALSE
     VST3_CATEGORIES Instrument Drum
     AU_MAIN_TYPE kAudioUnitType_MusicDevice)
@@ -55,6 +55,6 @@ if(POCKETKIT_TESTS)
     target_sources(PocketKitTests PRIVATE Tests/Main.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/Library.cpp)
     target_include_directories(PocketKitTests PRIVATE Source ../bridge/Source)
     target_compile_definitions(PocketKitTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_PLUGINHOST_VST3=1 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0 JUCE_USE_XCURSOR=0 JUCE_USE_XINPUT=0
-        JucePlugin_Name="PocketKit" JucePlugin_IsSynth=1 JucePlugin_WantsMidiInput=1 JucePlugin_ProducesMidiOutput=0 JucePlugin_IsMidiEffect=0)
+        JucePlugin_Name="PocketKit" JucePlugin_IsSynth=1 JucePlugin_WantsMidiInput=1 JucePlugin_ProducesMidiOutput=1 JucePlugin_IsMidiEffect=0)
     target_link_libraries(PocketKitTests PRIVATE PocketKitData juce::juce_audio_processors juce::juce_audio_formats juce::juce_dsp juce::juce_gui_basics juce::juce_recommended_config_flags)
 endif()

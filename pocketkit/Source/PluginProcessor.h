@@ -6,6 +6,8 @@
 #include "Library.h"
 #include "Make.h"
 #include "Drummer.h"
+#include "Faces.h"
+#include "Grow.h"
 
 namespace pkit
 {
@@ -20,7 +22,7 @@ struct PadState
     bool has[kNumSources] {};
 };
 struct LoopState { juce::String path, name; double beats = 4; bool missing = false, made = false; };      // made: PocketKit's own, from 'spec'
-struct BreakState { int builtin = 0; juce::uint32 seed = 1; juce::String path, name; double beats = 4; std::vector<float> cuts; float sense = 0.55f; bool missing = false; };      // builtin -1: a recording, -2: the acoustic drummer
+struct BreakState { int builtin = 0; juce::uint32 seed = 1; juce::String path, name; double beats = 4; std::vector<float> cuts; float sense = 0.55f; bool missing = false; char own[4][17] = { "x.x.......xx....", "....x..g.g..x..g", "x.x.x.x.x.x.x.x.", "..........x....." }; };      // builtin -1: a recording, -2: the acoustic drummer, 4: your own steps in 'own'
 
 class Processor : public juce::AudioProcessor, public juce::ChangeBroadcaster, private juce::Timer
 {
@@ -38,7 +40,7 @@ public:
     bool hasEditor() const override { return true; }
     const juce::String getName() const override { return "PocketKit"; }
     bool acceptsMidi() const override { return true; }
-    bool producesMidi() const override { return false; }
+    bool producesMidi() const override { return true; }
     double getTailLengthSeconds() const override { return 2.0; }
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
@@ -62,9 +64,10 @@ public:
     int genre = 1, selected = 0;
     juce::String selectedSound;       // the sound chosen on the map (not saved)
     double genreBpm = 90;
+    std::atomic<bool> logicNotes { false };      // number MIDI by pad, 36 up, the way Logic's Drum Machine Designer lays out dropped sounds
     bool hasFill = false;
     int fillType = 0, fillLen = 8;
-    juce::Point<int> windowSize { 1240, 820 };
+    juce::Point<int> windowSize { 1260, 860 };
 
     static juce::String padId (int v, const char* what) { return "p" + juce::String (v + 1) + "_" + what; }
     float get (const juce::String& id) const { return apvts.getRawParameterValue (id)->load(); }
@@ -95,6 +98,27 @@ public:
     juce::File saveBreak();
     void playSlice (int i);
     void jungleEdit();                // cuts it up the way jungle does: moved snares, rushes, slides, stretches
+    void setOwnBreak();               // a break written step by step: kick, snare, hat, open hat
+    void ownChanged();                // its steps were edited
+    const std::vector<int>& sliceKinds();                       // what each slice mostly is: 0 kick, 1 snare, 2 hat, 3 quiet
+    void breakBars (int n);           // how many bars the edit runs
+    void breakCut (int bar, int which);                         // one of the ready cuts (pk::cuts)
+    void breakMove (int bar, int move);                         // pk::Move, on this bar
+    // ---- faces ----
+    pk::Faces faces;                  // each face's own settings; its rows are a copy of the steps, see pull and push
+    int face = pk::Rings; bool allBars = true;
+    void pull (int bar);              // the steps, as the faces see them
+    void push (int bar);              // and back: only rows that changed, keeping how hard each hit is
+    void inspire (int bar);
+    std::atomic<double> playPos { -1.0 };                       // where the beat is, in steps
+    std::atomic<bool> recording { false }, recorded { false };  // recording: taps and MIDI notes are written into the steps
+    void tap (int v, float vel) { engine.hit (v, vel); if (recording) tapped[v] = vel; }
+    // ---- finding and growing sounds ----
+    juce::String findFromLibrary();   // a kit from your own sounds, to suit the genre; says what happened
+    std::vector<int> options (int v) const { const auto s = library->sounds(); auto c = candidates (*s, v); std::stable_sort (c.begin(), c.end(), [&] (int a, int b) { return genreFit (s->s[(size_t) a]) > genreFit (s->s[(size_t) b]); }); return c; }
+    pk::Gene geneOf (int v);
+    void useGrown (int v, const pk::Gene&, const std::vector<float>& audio, double rate);
+    int growKit (float amount);       // every unlocked pad moves a little from where it is
     // ---- acoustic drummer ----
     bool drummerOn() const { return brk.builtin == -2; }
     void newTake (int family = -1);   // a new performance; -1: the way of playing that suits the style
@@ -142,6 +166,9 @@ public:
     bool loadKit (const juce::File&);
     juce::AudioBuffer<float> renderLoop (double sampleRate, double bpm, int onlyPad = -1) const;
     juce::File dragMidi() const, dragAudio() const, dragRack() const;
+    struct LogicKit { juce::File dir; juce::StringArray sounds; juce::File midi; };
+    LogicKit exportLogic() const;                // a sound for each pad, in pad order, and the beat to match
+    int padNote (int v) const { return logicNotes ? 36 + v : pk::voiceMidiNote (v); }
     void atTempo();                   // make sure the loop is worked out for the tempo right now
     struct Exported { juce::File dir, rack, midi; };
     Exported exportKit() const;
@@ -167,8 +194,11 @@ private:
     void writeMidi (const juce::File&, bool withLoops, int breakNote, int loopNote) const;
     juce::File tempDir() const;
 
-    std::atomic<float>*raw[kPads][9] {}, *rSwing, *rDrive, *rOut, *rRoom, *rBreak, *rBreakLev, *rLoop, *rLoopLev, *rSync, *rTempo, *rBr[8], *rSeparate;
+    std::atomic<float>*raw[kPads][9] {}, *rSwing, *rDrive, *rOut, *rRoom, *rBreak, *rBreakLev, *rLoop, *rLoopLev, *rSync, *rTempo, *rBr[8], *rSeparate, *rMidi;
     SampleData::Ptr heldBreak, loopRaw; std::vector<float> loopCuts; std::vector<juce::uint8> peaksOfLoop; double loopBpm = 0;
+    std::vector<int> kinds; const void* kindsOf = nullptr; std::array<pk::Row, kPads> pulled {};
+    std::atomic<float> tapped[kPads] {}; struct Rec { double at; int v; float vel; } rec[64]; int numRec = 0;      // rec: audio thread only
+    struct Off { int in, note; } offs[128]; int numOffs = 0;
     std::map<juce::String, Mono> layerCache; StrikeCache strikes;
     double freePpq = 0;
     bool wasFree = false;

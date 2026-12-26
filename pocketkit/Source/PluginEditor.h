@@ -3,6 +3,9 @@
 #include "BreakView.h"
 #include "DesignerView.h"
 #include "DrummerView.h"
+#include "FacesView.h"
+#include "GrowPanel.h"
+#include "JungleView.h"
 #include "LoopView.h"
 #include "MapView.h"
 #include "RowsView.h"
@@ -18,7 +21,7 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
     bool keyPressed (const juce::KeyPress&) override;
-    void showPage (int);              // 0 map, 1 kick designer, 2 snare designer, 3 break, 4 perc loop, 5 acoustic drummer
+    void showPage (int);              // 0 map, 1 kick designer, 2 snare designer, 3 break, 4 perc loop, 5 acoustic drummer, 6 and up: the faces (pk::Face)
     void pick (const juce::String& path, bool put, bool fromList = false);
     bool shouldDropFilesWhenDraggedExternally (const juce::DragAndDropTarget::SourceDetails&, juce::StringArray&, bool&) override;
 
@@ -35,13 +38,15 @@ private:
     juce::TooltipWindow tips { this, 700 };
     Filter filter;
     MapView map; SoundList list; RowsView rows;
-    DesignerView kick, snare; BreakView breaks; LoopView loops; DrummerView drums;
+    DesignerView kick, snare; BreakView breaks; LoopView loops; DrummerView drums; FacesView facesV; JungleView jungle;
+    GrowPanel grow; int growing = 0; void openGrow (int v); static constexpr int kPages = 6 + pk::kNumFaces;
     int page = 0;
 
     juce::ComboBox genreBox, styleBox, barsBox, fillBox, fillLenBox;
-    juce::TextButton both { "New kit" }, beat { "New beat" }, sounds { "Sounds" }, gen { "Generate samples" }, kits { "Kits" }, undoB { "Undo" }, play { "Play" },
+    juce::TextButton both { "Find library samples" }, beat { "New beat" }, sounds { "Sounds" }, gen { "Grow" }, kits { "Kits" }, undoB { "Undo" }, play { "Play" },
                      fillB { "Fill" }, noFill { "No fill" }, clear { "Clear" }, exportB { "Export" }, folders { "Folders" }, srcSynthB { "Synth" }, srcSampleB { "Sample" }, srcDesignB { "Design" }, srcAcousticB { "Acoustic" }, roll { "Roll" };
     DragButton dragM, dragA, dragR;
+    DragFilesButton dragL;
     juce::OwnedArray<Chip> pages, types, barChips;
     juce::ToggleButton swap { "Swap as I browse" }, hover { "Play on hover" }, sync { "Beat follows host" };
     juce::TextEditor search;

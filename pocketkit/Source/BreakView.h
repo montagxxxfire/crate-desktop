@@ -15,8 +15,8 @@ public:
     explicit BreakView (Processor& p) : proc (p)
     {
         for (juce::Component* c : std::initializer_list<juce::Component*> { &source, &make, &add, &cut, &half, &twice, &save, &toPads, &original, &chopB, &jungle, &more }) addAndMakeVisible (c);
-        for (int i = 0; i < 4; ++i) source.addItem (juce::String (pk::breakName (i)) + " (played by the synth)", i + 1); source.addItem ("Acoustic drummer", 5);
-        source.onChange = [this] { const int i = source.getSelectedId(); if (i < 1 || i > 5) return; proc.mark(); if (i == 5) proc.newTake(); else proc.setBuiltinBreak (i - 1); };
+        for (int i = 0; i < 4; ++i) source.addItem (juce::String (pk::breakName (i)) + " (played by the synth)", i + 1); source.addItem ("Acoustic drummer", 5); source.addItem ("Written by you", 6);
+        source.onChange = [this] { const int i = source.getSelectedId(); if (i < 1 || i > 6) return; proc.mark(); if (i == 5) proc.newTake(); else if (i == 6) proc.setOwnBreak(); else proc.setBuiltinBreak (i - 1); };
         make.setTooltip ("A brand-new break, played and recorded to suit the genre and style"); make.onClick = [this] { proc.mark(); if (! proc.makeNewBreak() && say) say ("Couldn't save the new break"); };
         add.setTooltip ("Use a break of your own. You can also drop a file here"); add.onClick = [this] { browse(); };
         cut.addItem ("Cut at the hits", 1); cut.addItem ("8 slices", 8); cut.addItem ("16 slices", 16); cut.addItem ("32 slices", 32); cut.addItem ("64 slices", 64); cut.setTextWhenNothingSelected ("Slices");
@@ -39,7 +39,7 @@ public:
     void sync()
     {
         bar = juce::jlimit (0, proc.engine.pattern.brkBars - 1, bar);
-        source.setSelectedId (proc.drummerOn() ? 5 : proc.brk.builtin >= 0 ? proc.brk.builtin + 1 : 0, juce::dontSendNotification); source.setTextWhenNothingSelected (proc.brk.missing ? "Missing: " + proc.brk.name : proc.brk.name);
+        source.setSelectedId (proc.drummerOn() ? 5 : proc.brk.builtin == 4 ? 6 : proc.brk.builtin >= 0 ? proc.brk.builtin + 1 : 0, juce::dontSendNotification); source.setTextWhenNothingSelected (proc.brk.missing ? "Missing: " + proc.brk.name : proc.brk.name);
         for (int i = 0; i < lanes.size(); ++i) lanes[i]->setToggleState (i == lane, juce::dontSendNotification);
         for (int i = 0; i < 4; ++i) { bars[i]->setVisible (proc.engine.pattern.brkBars > 1 && i < proc.engine.pattern.brkBars); bars[i]->setToggleState (i == bar, juce::dontSendNotification); }
         knobs.getLast()->setValue (proc.brk.sense, juce::dontSendNotification);

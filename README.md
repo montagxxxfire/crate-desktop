@@ -89,7 +89,7 @@ copy in the page never replaces them.
 
 Crate.app carries four plug-ins (VST3 + AU, universal), built in CI:
 
-* **PocketKit** (`pocketkit/`): drum machine with a sound map and kick and snare designers.
+* **PocketKit** (`pocketkit/`): drum machine with a sound map, kick and snare designers, and Jungle.
 * **Crate Dubplate** (`crate-bass/`): all-in-one bass effects, with Crate's bass chains and macros.
 * **Solstice** (`solstice/`): FM growl synth with a built-in vocoder.
 * **Crate Bridge** (`bridge/`): plays Crate's sounds in Ableton Live.

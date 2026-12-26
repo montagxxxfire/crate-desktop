@@ -3,7 +3,7 @@
 Crate's Pocket Kit as a plugin of its own: VST3 on Mac and Windows, and AU on
 the Mac. It doesn't need Crate running or installed.
 
-* **Genres:** 17 genres, 51 styles (Atlanta trap, dusty boom bap, amapiano,
+* **Genres:** 19 genres, 57 styles (Atlanta trap, dusty boom bap, amapiano,
   2-step...). Each has its own grooves, swing, ghost notes, hat rolls, timing
   and drum sound. **Generate samples** makes new WAVs to suit the style.
 * **Sound map:** add folders of samples. PocketKit listens to each one-shot and
@@ -22,6 +22,12 @@ the Mac. It doesn't need Crate running or installed.
   for the whole break. **Slices to pads** turns it into a kit.
 * **Perc loop:** loops of up to eight players, woven from rhythms that belong
   to the style. Change instruments, redraw parts, or use your own samples.
+
+* **More ways to write a beat:** Rings, Genre map, Bounce, Words, Jungle and Tap,
+  in the second row of buttons. **Jungle** cuts a break you write or load into 16
+  slices and rebuilds it across bars.
+* **Grow and Find library samples:** breed new versions of any drum, or fill the
+  kit from the folders on the sound map.
 
 ## Install
 
@@ -56,7 +62,7 @@ Copy `build\PocketKit_artefacts\Release\VST3\PocketKit.vst3` to
 | Draw the drummer's part | Click. Shift for ghost notes, right-drag for how hard, Alt-click for flams, drags, doubles, buzzes and rimshots |
 | Edit the break or perc loop | Click its name, or drop a file of yours on its row |
 | Use a sample as the designer's click | Select it on the map, then designer → Click → Sample |
-| Get it into the DAW | **Drag MIDI**, **Drag audio**, **Drag rack**, or **Export** (Drum Rack, MIDI file, or everything) |
+| Get it into the DAW | **Drag MIDI**, **Drag audio**, **Drag rack**, **Drag to Logic**, or **Export** (Drum Rack, MIDI file, or everything) |
 
 MIDI notes follow General MIDI: C1 kick, C#1 rim, D1 snare, D#1 clap,
 F#1 closed hat, A1 tom, A#1 open hat, G#2 cowbell. 
@@ -67,12 +73,16 @@ own output**. It is off to begin with, so everything plays from the main one.
 Drum Racks are built from a kit that comes with Ableton Live, so Live has to be
 installed on the same computer.
 
+For Logic Pro, drop **Drag to Logic** below the last track and choose Drum Machine
+Designer: one pad for each sound, in order from C1. MIDI is numbered to match from
+then on (Export → Number MIDI for Logic's pads).
+
 Kits, designs, generated samples, loops, breaks and exports are saved in
 `Music/PocketKit`.
 
 ## Code
 
-`DrumEngine.h`, `Genres.h`, `DrumRack.h` and `CrateLook.h` come from
+`DrumEngine.h`, `Genres.h`, `DrumRack.h`, `Grow.h`, `GrowPanel.h` and `CrateLook.h` come from
 `../bridge/Source`, so the drums are the same in Crate, the Bridge and here.
 
 | File | What |
@@ -83,6 +93,7 @@ Kits, designs, generated samples, loops, breaks and exports are saved in
 | `Make.h` | Makes samples, percussion loops and breaks |
 | `AcousticKit.h` | The modelled drums, cymbals, mics, room, tape and sampler |
 | `Drummer.h` | Ways of playing, kits and recordings; plays a part |
+| `Faces.h`, `FacesView.h`, `JungleView.h` | The other ways to write a beat, and Jungle |
 | `Slices.h` | Finds hits; changes a loop's tempo without its pitch |
 | `Analysis.h`, `SoundTypes.h` | What a sound is like, and what kind of drum it is |
 | `MapLayout.h` | Neighbours and the 2-D layout |
