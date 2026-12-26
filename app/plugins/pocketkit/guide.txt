@@ -1,0 +1,41 @@
+PocketKit 2.0
+
+What it is
+PocketKit and PocketKit Faces in one plug-in. The window is the one you know; the second row of buttons is new. Everything writes the same beat, so switch whenever you like.
+
+Updating from 1.2
+Install it from Crate > Preferences > My plug-ins. It replaces PocketKit 1.2, after keeping a copy in Music/Crate/Plug-in backups. Projects made with 1.2 open as before. PocketKit Faces isn't needed any more; if you have songs that use it, keep it until you have moved them over.
+
+Along the top
+Genre and style, then:
+Find library samples fills every unlocked drum with sounds that suit the genre, from the folders you added to the sound map.
+Grow opens variations of the drum you picked. The leaf on each row does the same for that drum.
+New beat writes another beat in this style. Sounds has New kit, new samples, and Grow the whole kit.
+
+The first row: Sound map, Kick, Snare, Acoustic drummer, Break, Perc loop
+As in 1.2.
+
+The second row: other ways to write
+Rings: the beat as circles. Turn a ring to shift it.
+Genre map: stand between genres to blend them.
+Bounce: balls that hit the drums.
+Words: type something and hear its rhythm.
+Jungle: write a break or load one, and cut it up.
+Tap: play it in from pads, keys or MIDI.
+Inspire me throws the open page somewhere new. Locked rows stay as they are.
+
+Jungle
+1. Choose a break, or Write my own.
+2. It is cut into 16 slices. Click a slice to hear and pick it.
+3. Click steps to place it. Click a filled step to change it, right-click to clear it, scroll to swap its slice.
+4. Cut bar as, Chop it up and the moves (Snare rush, Pitch drop, Time-stretch, Rewind, Ghosts, Drop-out, Stutter) work on the bar whose number is lit.
+
+Getting it out
+Drag MIDI, Drag audio, Drag rack and Drag to Logic are at the bottom right.
+Ableton Live: Drag rack onto a MIDI track gives this kit as a Drum Rack.
+Logic Pro: Drag to Logic, drop it below the last track, and choose Drum Machine Designer. Every sound gets its own pad, in order from C1. Then Drag MIDI onto that track: PocketKit numbers its notes to match those pads. To go back to standard drum notes, untick Number MIDI for Logic's pads in the Export menu.
+Export > Logic Drum Machine Designer kit saves the same thing as files in Music/PocketKit/Exports.
+Export > Send the beat out as MIDI plays another instrument. In Ableton Live, on the other instrument's track, set MIDI From to this track, choose PocketKit in the menu under it, and set Monitor to In.
+
+If your DAW doesn't list it
+Rescan plug-ins. In Ableton Live, turn on Settings > Plug-Ins > Use VST3 Plug-In System Folders first.

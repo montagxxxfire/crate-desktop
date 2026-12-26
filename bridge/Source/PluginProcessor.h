@@ -121,6 +121,7 @@ public:
     juce::String dismissedKey;
     bool readSound (const juce::File& f, juce::AudioBuffer<float>& out);   // stereo, at the plugin's sample rate
     double renderBpm() const;
+    double loopBeats (const juce::var& sound) const;
     double renderRate() const { return sr; }
     // effects on everything the plugin plays, and 8 automatable macros that drive them
     bfx::State fx;

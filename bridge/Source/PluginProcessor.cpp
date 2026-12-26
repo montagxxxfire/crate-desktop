@@ -614,21 +614,29 @@ void CrateBridgeProcessor::noteUsed (const juce::StringArray& files)
     f.replaceWithText (juce::JSON::toString (juce::var (o.get()), true));
 }
 
+// how many beats a loop from the library lasts, counted at half or double when that is nearer the session's tempo
+double CrateBridgeProcessor::loopBeats (const juce::var& sound) const
+{
+    if (sound.getProperty ("k", "") != juce::var ("loop")) return 0.0;
+    const double nat = (double) sound.getProperty ("b", 0.0), dur = (double) sound.getProperty ("d", 0.0);
+    double beats = (double) sound.getProperty ("bt", 0.0);
+    if (beats <= 0.0 && nat > 0.0 && dur > 0.0) beats = juce::jmax (1.0, std::round (dur * nat / 60.0));
+    return (int) sound.getProperty ("ex", 0) != 0 ? beats : mus::foldBeats (beats, nat, renderBpm());
+}
+
 BridgeClip::Ptr CrateBridgeProcessor::makeAudition (const juce::var& sound, double semis)
 {
     const auto path = sound.getProperty ("p", "").toString();
     const int st = (int) std::round (semis);
     const int tm = sound.getProperty ("k", "") == juce::var ("loop") ? timeMode.load() : 0;
-    const auto key = path + "|" + juce::String (st) + "|" + juce::String ((int) sr) + "|t" + juce::String (tm);
+    const auto key = path + "|" + juce::String (st) + "|" + juce::String ((int) sr) + "|t" + juce::String (tm) + "|b" + juce::String (loopBeats (sound));
     {
         const juce::ScopedLock sl (cacheLock);
         if (cache.contains (key)) { cacheOrder.removeString (key); cacheOrder.add (key); return cache[key]; }
     }
     juce::DynamicObject::Ptr o = new juce::DynamicObject();
     const bool loop = sound.getProperty ("k", "") == juce::var ("loop");
-    const double bpm = (double) sound.getProperty ("b", 0.0), dur = (double) sound.getProperty ("d", 0.0);
-    double beats = (double) sound.getProperty ("bt", 0.0);
-    if (beats <= 0.0 && loop && bpm > 0.0 && dur > 0.0) beats = juce::jmax (1.0, std::round (dur * bpm / 60.0));
+    const double beats = loopBeats (sound);
     o->setProperty ("file", path);
     o->setProperty ("name", sound.getProperty ("n", ""));
     o->setProperty ("key", sound.getProperty ("key", ""));
@@ -637,18 +645,20 @@ BridgeClip::Ptr CrateBridgeProcessor::makeAudition (const juce::var& sound, doub
     o->setProperty ("seq", -2);
     auto clip = loadClip (juce::var (o.get()));
     if (clip == nullptr) return nullptr;
+    const auto inst = sound.getProperty ("i", "").toString();
+    const bool drums = inst == "Drums" || inst == "Percussion";
     if (tm != 0 && clip->loop)
     {   // half or double time: stretch the loop without changing its pitch, so it spans twice (or half) the beats
         const double f = timeFactorOf (tm);
         const int n = clip->audio.getNumSamples(), outLen = juce::jmax (1, (int) std::round (n * f));
-        mus::stretchBuffer (clip->audio, outLen, sr);
+        mus::stretchBuffer (clip->audio, outLen, sr, drums);
         clip->beats *= f;
     }
     if (st != 0)
     {
         if (clip->loop)
         {   // loops keep their length (and so their groove) and move in pitch only
-            mus::pitchBuffer (clip->audio, st, sr);   // left and right stay locked together
+            mus::pitchBuffer (clip->audio, st, sr, drums);   // left and right stay locked together
         }
         else clip->rate = std::pow (2.0, st / 12.0);
     }
@@ -675,7 +685,7 @@ void CrateBridgeProcessor::auditionFile (const juce::var& sound, double semis)
     {
         const auto path = sound.getProperty ("p", "").toString();
         const int tm = sound.getProperty ("k", "") == juce::var ("loop") ? timeMode.load() : 0;
-        const auto key = path + "|" + juce::String ((int) std::round (semis)) + "|" + juce::String ((int) sr) + "|t" + juce::String (tm);
+        const auto key = path + "|" + juce::String ((int) std::round (semis)) + "|" + juce::String ((int) sr) + "|t" + juce::String (tm) + "|b" + juce::String (loopBeats (sound));
         BridgeClip::Ptr hit;
         { const juce::ScopedLock sl (cacheLock); if (cache.contains (key)) hit = cache[key]; }
         if (hit != nullptr) { startClip (hit); return; }

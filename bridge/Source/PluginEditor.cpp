@@ -439,7 +439,7 @@ void CrateBridgeEditor::play (int row)
         if (proc.readSound (juce::File (s->getProperty ("p", "").toString()), b))
         {
             if (semis != 0.0) { juce::AudioBuffer<float> t; studio::resampleTo (b, (int) (b.getNumSamples() / std::pow (2.0, semis / 12.0)), t); b = std::move (t); }
-            const double beats = loop ? studio::beatsOf (*s) : 0.0;
+            const double beats = loop ? studio::beatsAt (*s, proc.renderBpm()) : 0.0;
             sketch.previewThroughLane (b, loop && beats > 0.0);
             proc.playRendered (std::move (b), s->getProperty ("n", "").toString() + " (" + sketch.activeName() + ")", loop && beats > 0.0, beats, 0);
             list.repaint();

@@ -18,6 +18,8 @@ inline const Style* all (int& count) {
         { "Techno", 128, 138, "Drums,Bass,Synth,FX", "Techno", "Dark,Energetic", "techno|rumble|four", "driving kick, rumble, hypnotic synths", 6 },
         { "Melodic techno", 120, 126, "Drums,Bass,Synth,Pads", "Techno,Melodic Techno,House", "Atmospheric,Dark", "four|techno", "arps, big pads, rolling bass", 4 },
         { "Drum & bass", 170, 176, "Drums,Bass,Pads,Synth", "DnB,Drum & Bass,Jungle", "Energetic,Deep", "dnb|break|amen|two-step", "breaks, reese bass, atmospheres", 11 },
+        { "Jump up", 172, 178, "Drums,Bass,Synth,Vox,FX", "Jump Up,DnB,Drum & Bass", "Energetic,Punchy", "jump up|dnb two-step|backbeat", "two-step drums and cheeky basses that call and answer", 11 },
+        { "Neurofunk", 170, 176, "Drums,Bass,Percussion,Pads,FX", "Neurofunk,DnB,Drum & Bass", "Dark,Gritty", "neuro|dnb", "tight rolling drums, twisted reeses trading phrases", 11 },
         { "Jungle", 160, 172, "Drums,Bass,Pads,Vox", "DnB,Jungle", "Gritty,Energetic", "amen|jungle|break", "chopped breaks, sub bass, ragga vox", 11 },
         { "Dubstep", 140, 150, "Drums,Bass,Synth,FX", "Dubstep,Bass", "Gritty,Dark", "half|backbeat", "half-time drums, growl bass", 4 },
         { "UK garage", 130, 138, "Drums,Bass,Keys,Vox", "Garage,UK Garage,House", "Groovy,Bright", "garage|skippy|2-step", "skippy 2-step, chopped vocals", 6 },

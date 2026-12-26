@@ -370,94 +370,242 @@ inline void makeFill (int type, int len, float intensity, uint32_t seed, FStep* 
 }
 
 
-/* ---------- time-stretch and pitch-shift (WSOLA), for loops ---------- */
-// Stretches x (length n) to outLen samples without changing pitch. Overlap-add of windowed grains,
-// each nudged to where it best lines up with the last one, so drums stay tight and tones stay smooth.
-// guide: the signal grains are lined up on (pass the same mono mix for every channel, so left and right stay locked together)
-inline std::vector<float> timeStretch (const float* x, int n, int outLen, double sr, const float* guide = nullptr)
+/* ---------- time-stretch and pitch-shift, for loops ----------
+   The same engine as Crate's. The sound is split at its attacks; each attack plays untouched at its own speed, and only what
+   rings after it is stretched, with a phase-locked spectrum so tones stay solid. Nothing before an attack smears into it. */
+class StretchFFT
 {
-    std::vector<float> y ((size_t) std::max (1, outLen), 0.0f);
-    if (n < 64 || outLen < 64) { for (int i = 0; i < outLen && i < n; ++i) y[(size_t) i] = x[i]; return y; }
-    if (std::abs (outLen - n) <= 1) { for (int i = 0; i < outLen; ++i) y[(size_t) i] = x[std::min (i, n - 1)]; return y; }   // nothing to stretch: leave it untouched
-    const float* g = guide != nullptr ? guide : x;
-    const int N = std::max (256, (int) (sr * 0.046)) & ~1, H = N / 2, tol = std::max (32, (int) (sr * 0.008));
-    std::vector<float> win ((size_t) N), norm ((size_t) outLen + N, 0.0f), acc ((size_t) outLen + N, 0.0f);
-    for (int i = 0; i < N; ++i) win[(size_t) i] = 0.5f - 0.5f * std::cos ((float) kTwoPi * i / (float) N);
-    const double ratio = (double) n / (double) outLen;
-    int prevSrc = 0;
-    for (int out = 0; out < outLen; out += H)
+public:
+    explicit StretchFFT (int size) : n (size), c ((size_t) size / 2), s ((size_t) size / 2), rv ((size_t) size)
     {
-        int src = (int) std::round (out * ratio);
-        if (out > 0)
-        {   // search near the ideal spot for the grain that continues the previous one best
-            const int nat = prevSrc + H;
-            int best = src; float bestC = -1e30f;
-            for (int d = -tol; d <= tol; d += 4)
-            {
-                const int c0 = src + d;
-                if (c0 < 0 || c0 + N >= n || nat + N >= n) continue;
-                float c = 0.0f;
-                for (int k = 0; k < N; k += 8) c += g[c0 + k] * g[nat + k];
-                if (c > bestC) { bestC = c; best = c0; }
-            }
-            src = best;
-        }
-        src = std::clamp (src, 0, std::max (0, n - N - 1));
-        for (int k = 0; k < N && out + k < outLen + N; ++k)
-        {
-            const float w = win[(size_t) k];
-            acc[(size_t) (out + k)] += (src + k < n ? x[src + k] : 0.0f) * w;
-            norm[(size_t) (out + k)] += w;
-        }
-        prevSrc = src;
+        for (int i = 0; i < n / 2; ++i) { c[(size_t) i] = std::cos (kTwoPi * i / n); s[(size_t) i] = -std::sin (kTwoPi * i / n); }
+        int lg = 0; while ((1 << lg) < n) ++lg;
+        for (int i = 0; i < n; ++i) { int r = 0; for (int b = 0; b < lg; ++b) if ((i >> b) & 1) r |= 1 << (lg - 1 - b); rv[(size_t) i] = r; }
     }
-    for (int i = 0; i < outLen; ++i) y[(size_t) i] = norm[(size_t) i] > 1e-3f ? acc[(size_t) i] / norm[(size_t) i] : 0.0f;
-    return y;
+    void run (std::vector<double>& re, std::vector<double>& im) const
+    {
+        for (int i = 0; i < n; ++i) { const int j = rv[(size_t) i]; if (i < j) { std::swap (re[(size_t) i], re[(size_t) j]); std::swap (im[(size_t) i], im[(size_t) j]); } }
+        for (int h = 1, st = n >> 1; h < n; h <<= 1, st >>= 1)
+            for (int i = 0; i < n; i += h << 1)
+                for (int k = 0, q = 0; k < h; ++k, q += st)
+                {
+                    const size_t a = (size_t) (i + k), b = a + (size_t) h;
+                    const double wr = c[(size_t) q], wi = s[(size_t) q], tr = re[b] * wr - im[b] * wi, ti = re[b] * wi + im[b] * wr;
+                    re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+                }
+    }
+private:
+    int n; std::vector<double> c, s; std::vector<int> rv;
+};
+
+// where attacks begin: a jump in level or brightness within a few milliseconds
+inline std::vector<int> stretchOnsets (const std::vector<float>& x, double sr)
+{
+    std::vector<int> on;
+    const int H = (int) std::lround (sr * 0.003), nf = (int) x.size() / std::max (1, H);
+    if (nf < 12) return on;
+    std::vector<double> e ((size_t) nf), d ((size_t) nf), r ((size_t) nf, 0.0);
+    double pk = 0, pd = 0, pv = 0;
+    for (int f = 0; f < nf; ++f)
+    {
+        double a = 0, h = 0;
+        for (int i = f * H; i < (f + 1) * H; ++i) { const double v = x[(size_t) i], q = v - pv; pv = v; a += v * v; h += q * q; }
+        e[(size_t) f] = a / H; d[(size_t) f] = h / H; pk = std::max (pk, e[(size_t) f]); pd = std::max (pd, d[(size_t) f]);
+    }
+    const double fe = pk * 3e-4 + 1e-12, fd = pd * 3e-4 + 1e-12;
+    for (int f = 1; f < nf - 2; ++f)
+    {
+        double a = 0, b = 0; int n = 0;
+        for (int k = std::max (0, f - 5); k < f; ++k) { a += e[(size_t) k]; b += d[(size_t) k]; ++n; }
+        const double u = (e[(size_t) f] + e[(size_t) f + 1] + e[(size_t) f + 2]) / 3, v = (d[(size_t) f] + d[(size_t) f + 1] + d[(size_t) f + 2]) / 3;
+        r[(size_t) f] = std::max (std::log ((u + fe) / (a / n + fe)), std::log ((v + fd) / (b / n + fd)));
+    }
+    int last = -99;
+    for (int f = 1; f < nf - 2; ++f)
+    {
+        if (r[(size_t) f] < 1.4 || f - last < 14) continue;
+        int m = f;
+        for (int k = f; k < std::min (nf - 2, f + 5); ++k) if (r[(size_t) k] > r[(size_t) m]) m = k;
+        const int i0 = std::max (0, (m - 1) * H), i1 = std::min ((int) x.size(), (m + 4) * H);
+        double pre = 0, top = 0;
+        for (int i = std::max (0, i0 - 2 * H); i < i0; ++i) pre = std::max (pre, (double) std::abs (x[(size_t) i]));
+        for (int i = i0; i < i1; ++i) top = std::max (top, (double) std::abs (x[(size_t) i]));
+        const double th = top > pre * 1.3 ? pre + (top - pre) * 0.12 : top * 0.5;
+        int at = i0;
+        while (at < i1 && std::abs (x[(size_t) at]) < th) ++at;
+        on.push_back (at); last = m; f = m;
+    }
+    return on;
 }
 
-inline std::vector<float> pitchShift (const float* x, int n, double semis, double sr, const float* guide);
-// The same for a whole multichannel buffer: every channel uses the same grains, so the stereo image doesn't smear.
-template <class Buf> inline std::vector<float> monoGuide (const Buf& b)
+// ch: one or two channels of the same length. drum: hits only move, they are never squeezed
+inline std::vector<std::vector<float>> stretchChannels (const std::vector<std::vector<float>>& ch, int outLen, double sr, bool drum)
 {
-    const int n = b.getNumSamples(), nc = b.getNumChannels();
-    std::vector<float> m ((size_t) n, 0.0f);
-    for (int c = 0; c < nc; ++c) { const float* x = b.getReadPointer (c); for (int i = 0; i < n; ++i) m[(size_t) i] += x[i] / (float) nc; }
-    return m;
+    const int n = (int) ch[0].size(), nc = (int) ch.size();
+    std::vector<std::vector<float>> out ((size_t) nc, std::vector<float> ((size_t) std::max (1, outLen), 0.0f));
+    if (n < 4096 || outLen < 64 || std::abs (n - outLen) < 3)
+    {
+        for (int c = 0; c < nc; ++c) for (int i = 0; i < outLen && i < n; ++i) out[(size_t) c][(size_t) i] = ch[(size_t) c][(size_t) i];
+        return out;
+    }
+    const double q = (double) outLen / n;
+    const auto& L = ch[0]; const bool st2 = nc > 1; const auto& R = ch[st2 ? 1u : 0u];
+    double dot = 0;
+    if (st2) for (int i = 0; i < n; i += 7) dot += L[(size_t) i] * R[(size_t) i];
+    const double sg = dot < 0 ? -1.0 : 1.0;
+    std::vector<float> mid ((size_t) n);
+    for (int i = 0; i < n; ++i) mid[(size_t) i] = st2 ? (float) ((L[(size_t) i] + sg * R[(size_t) i]) * 0.5) : L[(size_t) i];
+    const int F = (int) std::lround (sr * 0.006), F2 = F >> 1, PRE = F2 + (int) std::lround (sr * 0.001);
+    std::vector<int> cut { 0 };
+    for (int a : stretchOnsets (mid, sr)) { a -= PRE; if (a > sr * 0.02 && a < n - sr * 0.01) cut.push_back (a); }
+    cut.push_back (n);
+    double fa = 0, fb = 0;
+    for (int i = 0; i < std::min (n, (int) (sr * 0.03)); ++i) fa = std::max (fa, (double) std::abs (mid[(size_t) i]));
+    for (int i = 0; i < n; i += 3) fb = std::max (fb, (double) std::abs (mid[(size_t) i]));
+    const bool atk0 = fa > fb * 0.25;
+    const int N = drum ? 2048 : 4096, H = N >> 2, K = N / 2, G = (int) cut.size() - 1;
+    const StretchFFT fft (N);
+    using V = std::vector<double>;
+    V w ((size_t) N), zr ((size_t) N), zi ((size_t) N), ar ((size_t) N), ai ((size_t) N), pr ((size_t) K + 1), pi ((size_t) K + 1), mr ((size_t) K + 1), mi ((size_t) K + 1), mg ((size_t) K + 1), rr ((size_t) K + 1), ri ((size_t) K + 1);
+    for (int i = 0; i < N; ++i) w[(size_t) i] = 0.5 - 0.5 * std::cos (kTwoPi * i / N);
+    auto src = [&] (int c, int i) -> float { return i >= 0 && i < n ? ch[(size_t) c][(size_t) i] : 0.0f; };
+    for (int g = 0; g < G; ++g)
+    {
+        const bool lastSeg = g == G - 1;
+        const int S = cut[(size_t) g], E = cut[(size_t) g + 1];
+        const int o0 = g ? (int) std::lround ((S + PRE) * q) - PRE : 0, o1 = lastSeg ? outLen : (int) std::lround ((E + PRE) * q) - PRE, lS = E - S, lO = o1 - o0;
+        if (lO < 2) continue;
+        const int a0 = g ? S - F2 : S, e0 = lastSeg ? n : E + F2, b0 = std::max (0, g ? o0 - F2 : o0), b1 = lastSeg ? o1 : std::min (outLen, o1 + F2);
+        auto put = [&] (int c, int i, double v)
+        {
+            double k = 1;
+            if (g && i < o0 + F2) k = (double) (i - (o0 - F2)) / F;
+            if (! lastSeg && i > o1 - F2) k *= std::max (0.0, (double) (o1 + F2 - i) / F);
+            out[(size_t) c][(size_t) i] += (float) (v * k);
+        };
+        if (std::abs (lO - lS) < 3) { for (int c = 0; c < nc; ++c) for (int i = b0; i < b1; ++i) put (c, i, src (c, S + i - o0)); continue; }
+        if (drum && lO < lS)
+        {   // squeezed drums: hits sit closer together at their own speed, and the tail rings under the next one
+            const int T = ! lastSeg ? std::min ((int) std::lround (sr * 0.07), lS - lO - F2) : 0, z1 = T > F2 ? std::min (outLen, o1 + T) : b1;
+            for (int c = 0; c < nc; ++c)
+                for (int i = b0; i < z1; ++i)
+                {
+                    const double v = src (c, S + i - o0);
+                    if (T <= F2) { put (c, i, v); continue; }
+                    double k = 1;
+                    if (g && i < o0 + F2) k = (double) (i - (o0 - F2)) / F;
+                    if (i > o1 - F2) { const double z = (double) (o1 + T - i) / (T + F2); k *= z * z; }
+                    out[(size_t) c][(size_t) i] += (float) (v * k);
+                }
+            continue;
+        }
+        const double h = (g || atk0) ? std::min ({ lS * 0.5, lO * 0.5, sr * (drum ? 0.055 : 0.04) }) : 0.0, sl = (lS - h) / (lO - h);
+        const int len = b1 - b0;
+        std::vector<std::vector<float>> acc ((size_t) nc, std::vector<float> ((size_t) len, 0.0f));
+        std::vector<float> nm ((size_t) len, 0.0f);
+        bool first = true;
+        for (int t = -H; t < lO + F2 + H; t += H)
+        {
+            const int p = S + (int) std::lround (t < h ? (double) t : h + (t - h) * sl) - K, o = o0 + t - K - b0;
+            for (int i = 0; i < N; ++i) { const int j = p + i; const bool in = j >= a0 && j < e0 && j >= 0 && j < n; zr[(size_t) i] = in ? L[(size_t) j] * w[(size_t) i] : 0; zi[(size_t) i] = in && st2 ? R[(size_t) j] * w[(size_t) i] : 0; }
+            fft.run (zr, zi);
+            for (int k = 0; k <= K; ++k)
+            {
+                const size_t kk = (size_t) k, m = (size_t) ((N - k) % N);
+                const double lr = (zr[kk] + zr[m]) / 2, li = (zi[kk] - zi[m]) / 2, r1 = (zi[kk] + zi[m]) / 2, i1 = (zr[m] - zr[kk]) / 2;
+                mr[kk] = lr + sg * r1; mi[kk] = li + sg * i1; mg[kk] = lr * lr + li * li + r1 * r1 + i1 * i1;
+            }
+            if (first) { std::fill (rr.begin(), rr.end(), 1.0); std::fill (ri.begin(), ri.end(), 0.0); first = false; }
+            else if (t > h - H)
+            {
+                for (int i = 0; i < N; ++i) { const int j = p - H + i; const bool in = j >= a0 && j < e0 && j >= 0 && j < n; ar[(size_t) i] = in ? (L[(size_t) j] + (st2 ? sg * R[(size_t) j] : 0.0)) * w[(size_t) i] : 0; ai[(size_t) i] = 0; }
+                fft.run (ar, ai);
+                int stp = 0, pk = -1;
+                auto setR = [&] (int k, int a, int b)
+                {
+                    const size_t kk = (size_t) k;
+                    const double xr = pr[kk] * ar[kk] + pi[kk] * ai[kk], xi = pi[kk] * ar[kk] - pr[kk] * ai[kk], m = std::hypot (xr, xi), cr = m > 1e-14 ? xr / m : 1, ci = m > 1e-14 ? xi / m : 0;
+                    for (int z = a; z < b; ++z) { rr[(size_t) z] = cr; ri[(size_t) z] = ci; }
+                };
+                for (int k = 2; k < K - 1; ++k)
+                {
+                    const double* M = mg.data() + k;
+                    if (! (M[0] > M[-1] && M[0] >= M[1] && M[0] > M[-2] && M[0] >= M[2])) continue;
+                    if (pk >= 0) { int v = pk; for (int z = pk + 1; z < k; ++z) if (mg[(size_t) z] < mg[(size_t) v]) v = z; setR (pk, stp, v); stp = v; }
+                    pk = k;
+                }
+                if (pk >= 0) setR (pk, stp, K + 1); else { std::fill (rr.begin(), rr.end(), 1.0); std::fill (ri.begin(), ri.end(), 0.0); }
+            }
+            for (int k = 0; k <= K; ++k)
+            {
+                const size_t kk = (size_t) k, m = (size_t) ((N - k) % N);
+                const double cs = rr[kk], sn = ri[kk];
+                pr[kk] = mr[kk] * cs - mi[kk] * sn; pi[kk] = mr[kk] * sn + mi[kk] * cs;
+                if (k == 0 || k == K) continue;
+                double a = zr[kk], b = zi[kk]; zr[kk] = a * cs - b * sn; zi[kk] = a * sn + b * cs;
+                a = zr[m]; b = zi[m]; zr[m] = a * cs + b * sn; zi[m] = b * cs - a * sn;
+            }
+            for (int i = 0; i < N; ++i) zi[(size_t) i] = -zi[(size_t) i];
+            fft.run (zr, zi);
+            for (int i = 0; i < N; ++i)
+            {
+                const int j = o + i;
+                if (j < 0 || j >= len) continue;
+                acc[0][(size_t) j] += (float) (zr[(size_t) i] / N * w[(size_t) i]);
+                if (st2) acc[1][(size_t) j] -= (float) (zi[(size_t) i] / N * w[(size_t) i]);
+                nm[(size_t) j] += (float) (w[(size_t) i] * w[(size_t) i]);
+            }
+        }
+        for (int c = 0; c < nc; ++c) for (int i = 0; i < len; ++i) if (nm[(size_t) i] > 1e-3f) put (c, b0 + i, acc[(size_t) c][(size_t) i] / nm[(size_t) i]);
+    }
+    return out;
 }
-template <class Buf> inline void stretchBuffer (Buf& b, int outLen, double sr)
+
+// stretches b to outLen samples without changing its pitch. Left and right share every decision, so the image holds still
+template <class Buf> inline void stretchBuffer (Buf& b, int outLen, double sr, bool drum = false)
 {
-    const int n = b.getNumSamples(), nc = b.getNumChannels();
+    const int n = b.getNumSamples(), nc = std::min (2, b.getNumChannels());
     if (n == 0 || std::abs (outLen - n) <= 1) return;
-    const auto g = monoGuide (b);
-    Buf t (nc, outLen);
-    for (int c = 0; c < nc; ++c) { const auto y = timeStretch (b.getReadPointer (c), n, outLen, sr, g.data()); t.copyFrom (c, 0, y.data(), std::min (outLen, (int) y.size())); }
+    std::vector<std::vector<float>> ch;
+    for (int c = 0; c < nc; ++c) ch.emplace_back (b.getReadPointer (c), b.getReadPointer (c) + n);
+    const auto y = stretchChannels (ch, outLen, sr, drum);
+    Buf t (b.getNumChannels(), outLen);
+    for (int c = 0; c < b.getNumChannels(); ++c) t.copyFrom (c, 0, y[(size_t) std::min (c, nc - 1)].data(), std::min (outLen, (int) y[0].size()));
     b = std::move (t);
 }
-template <class Buf> inline void pitchBuffer (Buf& b, double semis, double sr)
+// moves b by semis without changing its length: resample, then stretch back
+template <class Buf> inline void pitchBuffer (Buf& b, double semis, double sr, bool drum = false)
 {
     if (std::abs (semis) < 0.01 || b.getNumSamples() == 0) return;
-    const int n = b.getNumSamples();
-    const auto g = monoGuide (b);
-    for (int c = 0; c < b.getNumChannels(); ++c) { const auto y = pitchShift (b.getReadPointer (c), n, semis, sr, g.data()); b.copyFrom (c, 0, y.data(), std::min (n, (int) y.size())); }
-}
-
-// Moves x by semis without changing its length: stretch, then resample back.
-inline std::vector<float> pitchShift (const float* x, int n, double semis, double sr, const float* guide)
-{
-    if (std::abs (semis) < 0.01) return std::vector<float> (x, x + n);
+    const int n = b.getNumSamples(), nc = std::min (2, b.getNumChannels());
     const double r = std::pow (2.0, semis / 12.0);
-    const int mid = (int) std::round (n * r);
-    auto s = timeStretch (x, n, mid, sr, guide);
-    std::vector<float> y ((size_t) n);
-    for (int i = 0; i < n; ++i)
+    const int mid = std::max (1, (int) std::lround (n / r));
+    std::vector<std::vector<float>> ch;
+    for (int c = 0; c < nc; ++c)
     {
-        const double t = i * r;
-        const int j = (int) t;
-        const float f = (float) (t - j);
-        const float a = j < mid ? s[(size_t) j] : 0.0f, b = j + 1 < mid ? s[(size_t) j + 1] : a;
-        y[(size_t) i] = a + (b - a) * f;
+        const float* x = b.getReadPointer (c);
+        std::vector<float> s ((size_t) mid);
+        for (int i = 0; i < mid; ++i) { const double t = i * r; const int j = (int) t; const float f = (float) (t - j), a = j < n ? x[j] : 0.0f, d = j + 1 < n ? x[j + 1] : a; s[(size_t) i] = a + (d - a) * f; }
+        ch.push_back (std::move (s));
     }
-    return y;
+    const auto y = stretchChannels (ch, n, sr, drum);
+    for (int c = 0; c < b.getNumChannels(); ++c) b.copyFrom (c, 0, y[(size_t) std::min (c, nc - 1)].data(), std::min (n, (int) y[0].size()));
+}
+// 87 and 174 are the same recording: count a loop at half or double when that is nearer the session, so it isn't stretched for nothing
+inline double foldBeats (double beats, double natBpm, double sessionBpm)
+{
+    if (beats <= 0.0 || natBpm <= 0.0 || sessionBpm <= 0.0) return beats;
+    const double r = sessionBpm / natBpm;
+    if (r >= 0.667 && r <= 1.5) return beats;
+    double best = 1.0, bd = 1e9;
+    for (double o : { 1.0, 0.5, 2.0 })
+    {
+        const double v = natBpm * o;
+        if (o != 1.0 && (v < 40.0 || v > 220.0)) continue;
+        const double d = std::abs (std::log (sessionBpm / v));
+        if (d < bd - 1e-6) { bd = d; best = o; }
+    }
+    return std::max (1.0, std::round (beats * best));
 }
 
 // The relative-key rule Crate uses: a minor sound in a major key goes to the relative minor and the other way round.

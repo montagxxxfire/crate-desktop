@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-25",
+ "updated": "2026-12-26",
  "items": [
   {
    "id": "crate-bridge",
@@ -19,7 +19,8 @@
    "id": "pocketkit",
    "name": "PocketKit",
    "kind": "VST3 and Audio Unit",
-   "about": "Drum machine: genres with their own styles, a played acoustic kit, a break editor, a loop maker, your own samples on a sound map, and kick and snare design. Rings, Genre map, Bounce, Words, Jungle and Tap write beats other ways, Grow is on every drum, and kits go out to Ableton's Drum Rack or Logic's Drum Machine Designer.",
+   "about": "Drum machine with everything in one window: a sound map, kick and snare design, a played acoustic kit, a break editor and a loop maker, plus Rings, Genre map, Bounce, Words, Jungle and Tap for writing beats another way. Grow is on every drum, and Find library samples fills the kit from your own sounds. Kits go out as an Ableton Drum Rack or to Logic’s Drum Machine Designer.",
+   "manual": "pocketkit/guide.txt",
    "prefs": "plug"
   },
   {
@@ -41,8 +42,8 @@
   {
    "id": "crate-bass",
    "name": "Crate Dubplate",
-   "kind": "VST3 and Audio Unit",
-   "about": "All-in-one bass effects: 39 chains, eight macros, sixteen effects, and print-and-process-again resampling. Was called Crate Bass.",
+   "kind": "VST3 and Audio Unit, and runs inside Crate",
+   "about": "All-in-one bass effects: 39 chains, eight macros, sixteen effects, print-and-process-again resampling, and modulators: a drawable LFO, a 16-step Performer, envelopes and a level follower. Was called Crate Bass.",
    "artifact": "https://claude.ai/artifact/3a7dcVEpng4cLX6nHfsTxz",
    "prefs": "plug"
   },
@@ -56,8 +57,8 @@
   {
    "id": "solstice",
    "name": "Solstice",
-   "kind": "VST3 and Audio Unit",
-   "about": "FM growl synth with a built-in vocoder for talking basses: 293 presets, each with eight macros.",
+   "kind": "VST3 and Audio Unit instrument, and runs inside Crate",
+   "about": "FM growl synth with a built-in vocoder for talking basses: 293 presets, each with eight macros. It’s also an instrument in Crate: choose Solstice in any Sound menu.",
    "artifact": "https://claude.ai/artifact/KReXwt8X2Utwu7UrPPmcBV",
    "manual": "solstice/guide.txt",
    "prefs": "plug"
