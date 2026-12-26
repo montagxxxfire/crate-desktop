@@ -15,3 +15,9 @@ solstice/build/
 crate-bass/JUCE/
 crate-bass/build/
 crate-bass/web/engine.wasm
+android/pocketkit/JUCE/
+android/pocketkit/build/
+android/.gradle/
+android/build/
+android/app/build/
+android/app/.cxx/

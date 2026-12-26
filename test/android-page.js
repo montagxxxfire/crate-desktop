@@ -19,9 +19,10 @@ function tone(file, hz) {
 fs.mkdirSync(path.join(HOME, 'Music/Pack'), { recursive: true });
 tone(path.join(HOME, 'Music/Pack/Test Kick.wav'), 60); tone(path.join(HOME, 'Music/Pack/Test Lead A.wav'), 440);
 
-let granted = false; const shared = [];
+let granted = false; const shared = [], opened = [];
 const ops = {
   'perm.state': () => granted, 'perm.request': () => (granted = true), 'window.color': () => null, 'os.home': () => HOME, 'os.volumes': () => [{ name: 'SD card', path: HOME }],
+  'pocketkit.open': a => { opened.push(a.folders); return null; },
   'shell.show': a => { shared.push(a.p); return null; },
   exec: a => { const r = require('node:child_process').spawnSync('/bin/sh', ['-c', a.c]); return { code: r.status, signal: null, stdout: String(r.stdout), stderr: String(r.stderr), truncated: false }; },
   'fs.tmp': a => path.join(path.dirname(a.p), '.crate-tmp-' + Math.random()), 'fs.append': a => { fs.appendFileSync(a.p, Buffer.from(a.d, 'base64')); return null; },
@@ -70,6 +71,7 @@ const server = http.createServer((q, r) => {
     assert(await p.locator('#insp').isVisible());
     assert.equal(await p.evaluate(() => crateBack()), true); assert(!await p.locator('#insp').isVisible(), 'back closes details');
 
+    await p.tap('#cpk'); await p.waitForTimeout(200); assert.deepEqual(opened, [[HOME + '/Music/Pack']], 'PocketKit opens with the folders Crate has');
     await p.tap('#pexp');
     await p.waitForFunction(() => document.body.innerText.includes('Saved to Music/Crate Exports'), null, { timeout: 20000 });
     const out = fs.readdirSync(HOME + '/Music/Crate Exports'); assert.equal(out.length, 1);

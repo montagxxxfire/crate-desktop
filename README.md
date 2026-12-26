@@ -34,6 +34,21 @@ in a WebView, so importing a new page updates both apps.
 * Hidden, because they need a computer: Link, the Bridge, VST/AU plug-ins, and Keys
   (typing-keyboard notes).
 
+* **PocketKit** is the whole plug-in, compiled from `pocketkit/Source` unchanged, on a
+  screen of its own (`PocketKitActivity.java`, the button in the top row). In
+  `android/pocketkit`, `Shell.h` fits its window to the screen and turns fingers into
+  clicks (Shift, Alt and Right are buttons at the left; two fingers zoom and move), and
+  `Touch.h` swaps file dialogs, menus and dragging out for phone versions. A PocketKit
+  update needs no work here unless `ShellTest` or the build says so. The build gets JUCE
+  itself; it needs the NDK named in `app/build.gradle`.
+
+`android/pocketkit/ShellTest.cpp` works PocketKit with pretend fingers, on Linux:
+
+```sh
+cd android/pocketkit && ./get-juce.sh && cmake -S . -B build && cmake --build build -j4
+POCKETKIT_DATA=/tmp/pk xvfb-run -a "$(find build -name ShellTest -type f)" shots
+```
+
 `node test/android-page.js` checks the page at phone size. CI builds the APK, runs it
 on an emulator (`android/emulator-test.js`) and adds it to the release. The version
 comes from `package.json`. `sideload.keystore` signs direct installs only; it is in

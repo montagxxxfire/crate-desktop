@@ -146,6 +146,13 @@ final class Host {
             case "perm.state": return app.canReadFiles();
             case "window.color": { int c = Color.parseColor(m.getString("c")); app.runOnUiThread(() -> app.color(c)); return null; }
             case "shell.show": show(file(m.getString("p"))); return null;
+            case "pocketkit.open": {
+                JSONArray a = m.optJSONArray("folders");
+                String[] f = new String[a == null ? 0 : a.length()];
+                for (int i = 0; i < f.length; i++) f[i] = a.getString(i);
+                app.runOnUiThread(() -> app.start(new Intent(app, PocketKitActivity.class).putExtra(PocketKitActivity.FOLDERS, f)));
+                return null;
+            }
             case "exec": return exec(m.getString("c"), m.optLong("timeout"));
         }
         File f = file(m.getString("p"));

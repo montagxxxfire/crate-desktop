@@ -3,4 +3,7 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <external-path name="shared" path="." />
     <root-path name="volumes" path="storage/" />
+    <!-- what PocketKit shares: it keeps its files next to files/, not in it -->
+    <files-path name="pocketkit" path="../PocketKit/" />
+    <files-path name="own" path="." />
 </paths>

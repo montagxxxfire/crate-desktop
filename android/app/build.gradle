@@ -13,9 +13,14 @@ android {
         minSdk 26
         targetSdk 35
         versionName version
+        // PocketKit: ../pocketkit/CMakeLists.txt. x86_64 is for emulators, so only the debug build has it.
+        externalNativeBuild { cmake { targets 'juce_jni'; arguments '-DANDROID_STL=c++_static', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON', '-DANDROID_WEAK_API_DEFS=ON', '-DCMAKE_BUILD_TYPE=Release'; cppFlags '-O2' } }
         versionCode major * 1000000 + minor * 1000 + patch
     }
     // Crate's page and fonts come straight from ../app: the same files as the desktop app.
+    sourceSets.main.java.srcDirs += '../pocketkit/JUCE/modules/juce_core/native/javacore/init'   // JUCE's own loader class
+    ndkVersion '27.2.12479018'
+    externalNativeBuild { cmake { path '../pocketkit/CMakeLists.txt'; it.version = '3.22.1' } }
     sourceSets.main.assets.srcDirs = ['src/main/assets', '../../app']
     signingConfigs {
         // One fixed key, so each new APK installs over the last. It is for direct
@@ -28,8 +33,8 @@ android {
         }
     }
     buildTypes {
-        release { signingConfig signingConfigs.sideload }
-        debug { signingConfig signingConfigs.sideload }
+        release { signingConfig signingConfigs.sideload; ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' } }
+        debug { signingConfig signingConfigs.sideload; ndk { abiFilters 'x86_64' } }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     lint { abortOnError true; checkReleaseBuilds false }
@@ -39,3 +44,8 @@ dependencies {
     implementation 'androidx.core:core:1.13.1'
     implementation 'androidx.webkit:webkit:1.12.1'
 }
+
+// JUCE, in the version PocketKit is made with
+tasks.register('getJuce', Exec) { commandLine 'bash', '../pocketkit/get-juce.sh' }
+tasks.named('preBuild') { dependsOn 'getJuce' }
+tasks.matching { it.name.startsWith('configureCMake') }.configureEach { dependsOn 'getJuce' }

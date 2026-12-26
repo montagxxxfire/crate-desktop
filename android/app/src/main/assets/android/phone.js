@@ -45,6 +45,18 @@
   });
   paint();
 
+  // Android: the whole PocketKit plug-in is in the app, on a screen of its own. It is offered Crate's folders for its sound map.
+  if (!ios) {
+    const b = document.createElement('button');
+    b.className = 'btn'; b.id = 'cpk'; b.textContent = 'PocketKit'; b.title = 'Open the PocketKit drum machine';
+    b.onclick = () => {
+      let folders = [];
+      try { folders = (JSON.parse(localStorage.getItem('crate.v2')).S.folders || []).map(f => typeof f === 'string' ? f : f && f.path).filter(f => typeof f === 'string' && f[0] === '/'); } catch { /* nothing saved yet */ }
+      crateAndroid.call('pocketkit.open', { folders });
+    };
+    document.querySelector('.top .proj').prepend(b);
+  }
+
   // First run on a phone: start with the genre and vibe filters folded, so sounds come first.
   if (matchMedia('(max-width:760px)').matches && !localStorage.getItem('crate-phone')) {
     localStorage.setItem('crate-phone', '1');
