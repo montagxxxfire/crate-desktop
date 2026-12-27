@@ -9,7 +9,8 @@ START
 It plays when your song plays. With the song stopped, press Play or the space bar.
 
 SCORE
-- 32 scores, from epic, gothic and horror to synthwave, lo-fi and drum & bass.
+- 38 scores, from epic, gothic and horror to synthwave, lo-fi, drum & bass, Chicago drill and Atlanta trap.
+- Street puts an 808 that follows your chords, a drum kit and rolling hats under any score or any classic. Pick Chicago drill, Chicago bop, Atlanta trap or Atlanta after dark, press Switch it up for another groove, and set how loud it is. Each Street part is a part like any other: change its sound or turn it off in the list. The score's own 808, bass guitar and big drums step aside while Street is on. Turn one back on and it stays.
 - Intro, Main A, Main B, Outro: the change lands on the next bar. You can automate it, and Dynamics, Key, Mode, Room and Volume.
 - Plain, 7th, 9th, Open: how rich each chord is.
 - Write it: click chords to write a progression of up to 16 bars. With the song stopped you can also play them in. Click a chord to change its length.

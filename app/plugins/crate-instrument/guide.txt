@@ -1,5 +1,5 @@
 CRATE INSTRUMENT 1.0
-Every instrument in Crate, on any MIDI track: 24 instruments and 230 presets.
+Every instrument in Crate, on any MIDI track: 25 instruments and 238 presets.
 
 START
 1. Put Crate Instrument on a MIDI or instrument track.
