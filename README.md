@@ -124,6 +124,11 @@ the recorded instruments that the page and those plug-ins play.
 Every push to `main` with a new version in `package.json` makes GitHub Actions
 publish the release `v<version>` with the installers and `SHA256SUMS.txt`.
 
+`codemagic.yaml` builds the Apple silicon dmg and the APK on [Codemagic](https://codemagic.io)
+instead, for when GitHub Actions has no minutes left. Start a build there by hand and download
+the files from it. It doesn't make a GitHub release, so Crate's updater doesn't see them, and
+it doesn't run the APK on an emulator.
+
 Crate (0.1.6 and later) checks for a newer release on launch and every 6 hours,
 and has **Check for Updates…** in the Crate menu. On a Mac it downloads the .dmg
 for the right chip, checks its checksum, swaps the new Crate.app in place of the

@@ -1,0 +1,105 @@
+# Builds the Mac app and the Android APK on Codemagic (codemagic.io), as an
+# alternative to GitHub Actions. Builds start only when you press Start new
+# build there, so nothing uses up the free Mac minutes by itself.
+# It makes the files to download; it doesn't create a GitHub release.
+workflows:
+  mac-app:
+    name: Mac app (Apple silicon dmg)
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      xcode: '26.1'
+      node: 22
+      vars:
+        CSC_IDENTITY_AUTO_DISCOVERY: 'false'   # no Apple account: build/after-pack.js signs it ad hoc
+    scripts:
+      - name: Tools
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          command -v cmake >/dev/null || brew install cmake
+          cmake --version | head -1; node --version; xcodebuild -version
+          npm ci
+      - name: Check that Crate starts
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          perl -e 'alarm 180; exec @ARGV' npx electron . --smoke
+      - name: Crate Bridge
+        script: npm run build:bridge
+      - name: PocketKit
+        script: npm run build:pocketkit
+      - name: Crate FX
+        script: npm run build:fx
+      - name: Solstice, with its checks
+        script: TESTS=1 npm run build:solstice
+      - name: Crate.app and the dmg
+        script: npx electron-builder --mac --arm64 --publish never
+      - name: Check what is inside
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          A=dist/mac-arm64/Crate.app/Contents
+          codesign --verify --deep --strict "${A%/Contents}"
+          check() {   # folder, plug-in, source folder: both formats are there, in the version of the source
+            want=$(sed -nE 's/^project ?\([^)]*VERSION ([0-9.]+).*/\1/p' "$3/CMakeLists.txt" | head -1)
+            for f in "$A/Resources/$1/$2.vst3" "$A/Resources/$1/$2.component"; do
+              got=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$f/Contents/Info.plist")
+              [ "$got" = "$want" ] || { echo "$f is $got, expected $want"; exit 1; }
+            done
+            echo "$2 $want"
+          }
+          check bridge "Crate Bridge" bridge
+          check pocketkit PocketKit pocketkit
+          check fx "Crate FX" crate-fx
+          check solstice Solstice solstice
+          (cd dist && shasum -a 256 *.dmg | tee SHA256-mac.txt)
+    artifacts:
+      - dist/*.dmg
+      - dist/SHA256-mac.txt
+
+  android-app:
+    name: Android app (APK)
+    instance_type: mac_mini_m2   # the free minutes are for this machine
+    max_build_duration: 60
+    environment:
+      xcode: '26.1'
+      node: 22
+      java: 17
+    cache:
+      cache_paths:
+        - ~/.gradle/caches
+    scripts:
+      - name: Android tools
+        script: |
+          #!/bin/bash
+          set -eu
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/share/android-sdk}}"
+          M="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$M" ] || M=$(find "$SDK/cmdline-tools" -name sdkmanager -type f | sort | tail -1)
+          [ -n "$M" ] || { echo "No sdkmanager in $SDK"; exit 1; }
+          yes 2>/dev/null | "$M" --sdk_root="$SDK" --licenses >/dev/null || true
+          yes 2>/dev/null | "$M" --sdk_root="$SDK" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1' >/dev/null
+          echo "sdk.dir=$SDK" > android/local.properties
+      - name: APK
+        working_directory: android
+        script: ./gradlew --console=plain assembleRelease
+      - name: Check it
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          SDK=$(sed -n 's/^sdk.dir=//p' android/local.properties)
+          V=$(node -p "require('./package.json').version")
+          mkdir -p dist
+          APK="dist/Crate-$V-android.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$APK"
+          "$SDK/build-tools/35.0.0/apksigner" verify --print-certs "$APK"
+          "$SDK/build-tools/35.0.0/aapt2" dump badging "$APK" > dist/badging.txt
+          grep -q "versionName='$V'" dist/badging.txt
+          unzip -l "$APK" > dist/apk-files.txt
+          for f in assets/crate.html assets/plugins/sounds/piano.pack lib/arm64-v8a/libjuce_jni.so; do grep -q "$f" dist/apk-files.txt || { echo "missing $f"; exit 1; }; done
+          unzip -p "$APK" assets/crate.html | cmp - app/crate.html
+          (cd dist && shasum -a 256 *.apk | tee SHA256-android.txt)
+    artifacts:
+      - dist/*.apk
+      - dist/SHA256-android.txt
