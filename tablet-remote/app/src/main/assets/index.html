@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tablet</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="icon" href="/icon.png">
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: #000; color: #e8edf0; overflow: hidden; overscroll-behavior: none;
+  font: 16px -apple-system, system-ui, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#app { position: fixed; top: 0; left: 0; right: 0; height: 100%; display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+#stage { flex: 1; min-width: 0; min-height: 0; position: relative; touch-action: none; }
+video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+nav { display: flex; justify-content: space-around; padding: 4px; flex: none; touch-action: manipulation; }
+nav button { width: 48px; height: 48px; border: 0; border-radius: 12px; background: none; color: #c5ced4; padding: 12px; }
+nav button:active { background: #2a333b; }
+nav button.on { color: #5ec8a8; }
+nav svg { width: 24px; height: 24px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (orientation: landscape) { #app { flex-direction: row; } nav { flex-direction: column; } }
+#note { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: #1a2026e6; padding: 8px 14px; border-radius: 12px;
+  font-size: 14px; pointer-events: none; text-align: center; width: max-content; max-width: 90%; }
+#cover { position: fixed; inset: 0; background: #101418; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+#cover form { width: 100%; max-width: 340px; }
+#cover p { font-size: 18px; line-height: 1.4; margin: 0 0 18px; }
+#cover input { width: 100%; font: 600 20px ui-monospace, monospace; text-align: center; padding: 14px; border-radius: 12px; border: 1px solid #3a454e;
+  background: #1a2026; color: #fff; text-transform: uppercase; margin-bottom: 12px; -webkit-user-select: text; user-select: text; }
+#cover button { width: 100%; font: 600 17px -apple-system, system-ui, sans-serif; padding: 15px; border: 0; border-radius: 12px; background: #5ec8a8; color: #0b1512; }
+#keys { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; font-size: 16px; -webkit-user-select: text; user-select: text; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><video id="video" autoplay muted playsinline></video><div id="note" role="status" hidden></div></div>
+  <nav>
+    <button data-key="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-8 7 8 7z"/></svg></button>
+    <button data-key="home" aria-label="Home"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg></button>
+    <button data-key="recents" aria-label="Recent apps"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>
+    <button id="keyboard" aria-label="Keyboard"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg></button>
+    <button id="sound" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" d="M17 9l4 6M21 9l-4 6"/></svg></button>
+  </nav>
+</div>
+<textarea id="keys" aria-label="Type on the tablet" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+<div id="cover"><form id="form"><p id="say">Connecting…</p><input id="code" aria-label="Code" placeholder="XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" autocorrect="off" hidden><button id="go" hidden>Connect</button></form></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const video = $('video'), stage = $('stage');
+
+// ---- HMAC-SHA-256. Browsers offer crypto.subtle on https only, and this page comes over plain http. ----
+const K = [], H0 = [];
+for (let n = 2; K.length < 64; n++) {
+  let prime = true;
+  for (let i = 2; i * i <= n; i++) if (n % i === 0) { prime = false; break; }
+  if (!prime) continue;
+  const bits = x => (x - Math.floor(x)) * 0x100000000 | 0;
+  if (H0.length < 8) H0.push(bits(Math.sqrt(n)));
+  K.push(bits(Math.cbrt(n)));
+}
+function sha256(bytes) {
+  const size = (bytes.length + 72) >> 6 << 6, data = new Uint8Array(size), view = new DataView(data.buffer);
+  data.set(bytes); data[bytes.length] = 0x80;
+  view.setUint32(size - 8, Math.floor(bytes.length / 0x20000000)); view.setUint32(size - 4, bytes.length << 3);
+  const h = H0.slice(), w = new Int32Array(64), r = (x, n) => x >>> n | x << 32 - n;
+  for (let o = 0; o < size; o += 64) {
+    for (let i = 0; i < 16; i++) w[i] = view.getInt32(o + i * 4);
+    for (let i = 16; i < 64; i++) {
+      const a = w[i - 15], b = w[i - 2];
+      w[i] = w[i - 16] + (r(a, 7) ^ r(a, 18) ^ a >>> 3) + w[i - 7] + (r(b, 17) ^ r(b, 19) ^ b >>> 10);
+    }
+    let [a, b, c, d, e, f, g, k] = h;
+    for (let i = 0; i < 64; i++) {
+      const t = k + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + (e & f ^ ~e & g) + K[i] + w[i] | 0;
+      const u = (r(a, 2) ^ r(a, 13) ^ r(a, 22)) + (a & b ^ a & c ^ b & c) | 0;
+      k = g; g = f; f = e; e = d + t | 0; d = c; c = b; b = a; a = t + u | 0;
+    }
+    [a, b, c, d, e, f, g, k].forEach((v, i) => { h[i] = h[i] + v | 0; });
+  }
+  const out = new DataView(new ArrayBuffer(32));
+  h.forEach((v, i) => out.setInt32(i * 4, v));
+  return new Uint8Array(out.buffer);
+}
+function mac(key, text) {
+  const enc = new TextEncoder(), k = enc.encode(key), m = enc.encode(text);   // the code is always shorter than a block
+  const pad = (x, tail) => { const b = new Uint8Array(64 + tail.length).fill(x, 0, 64); k.forEach((v, i) => { b[i] ^= v; }); b.set(tail, 64); return b; };
+  return [...sha256(pad(0x5c, sha256(pad(0x36, m))))].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// ---- Connecting ----
+const tidy = s => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+let code = tidy(location.hash);
+try { if (code) localStorage.code = code; else code = localStorage.code || ''; } catch (e) { }
+if (code) history.replaceState(null, '', '#' + code);   // kept in the link, so that Add to Home Screen keeps it too
+
+let pc = null, input = null, tries = 0, timer = 0, attempt = 0, stopped = false;
+
+function cover(text, ask, action) {
+  $('cover').hidden = text === null;
+  if (text !== null) $('say').textContent = text;
+  $('code').hidden = !ask;
+  $('go').hidden = !action;
+  $('go').textContent = action || '';
+}
+let noteTimer = 0;
+function note(text, ms) {
+  clearTimeout(noteTimer);
+  $('note').hidden = !text; $('note').textContent = text || '';
+  if (ms) noteTimer = setTimeout(() => note(''), ms);
+}
+
+function drop() {
+  attempt++;
+  clearTimeout(timer);
+  if (pc) { pc.onconnectionstatechange = pc.ontrack = null; pc.close(); }
+  pc = input = null;
+  fingers.clear();
+}
+function retry() {
+  drop();
+  if (stopped || document.hidden) return;
+  cover(++tries < 4 ? 'Connecting…' : 'Can\'t reach the tablet. Check that it\'s sharing and on the same Wi-Fi.', false, tries < 4 ? '' : 'Try now');
+  timer = setTimeout(connect, Math.min(4000, 700 * tries));
+}
+function halt(text, ask, action) { stopped = true; drop(); cover(text, ask, action); }
+
+async function get(path, body) {
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 12000);
+  try {
+    const r = await fetch(path, body ? { method: 'POST', body: JSON.stringify(body), signal: stop.signal } : { signal: stop.signal, cache: 'no-store' });
+    return { status: r.status, data: await r.json() };
+  } finally { clearTimeout(t); }
+}
+
+async function connect() {
+  drop();
+  stopped = false;
+  if (code.length !== 12) return halt('Enter the code shown on the tablet', true, 'Connect');
+  const mine = attempt;
+  if (!tries) cover('Connecting…');
+  try {
+    const { data: { nonce } } = await get('/hello');
+    if (mine !== attempt) return;
+    const p = pc = new RTCPeerConnection();
+    const channel = input = p.createDataChannel('input');
+    const audio = p.createDataChannel('audio', { ordered: true, maxPacketLifeTime: 150 });
+    audio.binaryType = 'arraybuffer';
+    audio.onmessage = e => play(e.data);
+    channel.onopen = () => { if (soundOn) send({ t: 'audio', on: true }); };
+    channel.onmessage = e => told(JSON.parse(e.data));
+    p.addTransceiver('video', { direction: 'recvonly' });
+    p.ontrack = e => {
+      try { e.receiver.jitterBufferTarget = 0; } catch (x) { }
+      try { e.receiver.playoutDelayHint = 0; } catch (x) { }
+      video.srcObject = new MediaStream([e.track]);
+      start();
+    };
+    let lost = 0;
+    p.onconnectionstatechange = () => {
+      clearTimeout(lost);
+      if (p.connectionState === 'connected') { clearTimeout(timer); tries = 0; cover(null); }
+      else if (p.connectionState === 'failed' || p.connectionState === 'closed') retry();
+      else if (p.connectionState === 'disconnected') lost = setTimeout(() => { if (p === pc) retry(); }, 3000);
+    };
+    await p.setLocalDescription(await p.createOffer());
+    if (p.iceGatheringState !== 'complete') await new Promise(done => {
+      setTimeout(done, 1000);
+      p.onicegatheringstatechange = () => { if (p.iceGatheringState === 'complete') done(); };
+    });
+    if (mine !== attempt) return;
+    const sdp = p.localDescription.sdp;
+    const { status, data } = await get('/offer', { nonce, sdp, mac: mac(code, 'offer|' + nonce + '|' + sdp) });
+    if (mine !== attempt) return;
+    if (status === 403) return halt('That code doesn\'t match. Scan the tablet\'s QR code again, or enter its code.', true, 'Connect');
+    if (status !== 200 || data.mac !== mac(code, 'answer|' + nonce + '|' + data.sdp)) throw new Error('bad answer');
+    await p.setRemoteDescription({ type: 'answer', sdp: data.sdp });
+    timer = setTimeout(retry, 10000);
+    if (p.connectionState === 'connected') clearTimeout(timer);
+  } catch (e) {
+    if (mine === attempt) retry();
+  }
+}
+
+function start() {
+  const p = video.play();
+  // Low Power Mode holds video back until there's a tap.
+  if (p) p.catch(e => { if (e.name === 'NotAllowedError') note('Tap the picture to start'); });
+}
+
+function told(m) {
+  if ('control' in m) { if (m.control) note(''); else note('View only. Turn on touch control in Tablet Remote on the tablet.', 8000); }
+  if (m.noSound) { setSound(false); note('The tablet can\'t send sound. It needs Android 10 and the audio permission.', 6000); }
+  if (m.bye === 'stopped') halt('Sharing was stopped on the tablet.', false, 'Reconnect');
+  if (m.bye === 'replaced') halt('The tablet was opened somewhere else.', false, 'Use it here');
+  if (m.bye === 'code') halt('The tablet has a new code. Scan its QR code again, or enter the code.', true, 'Connect');
+}
+
+$('form').onsubmit = e => {
+  e.preventDefault();
+  if (!$('code').hidden) {
+    code = tidy($('code').value);
+    try { localStorage.code = code; } catch (x) { }
+    history.replaceState(null, '', '#' + code);
+    $('code').blur();
+  }
+  tries = 0;
+  connect();
+};
+addEventListener('hashchange', () => { const c = tidy(location.hash); if (c && c !== code) { code = c; try { localStorage.code = c; } catch (x) { } tries = 0; connect(); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { fingers.clear(); sendTouch(); return; }
+  if (video.paused && video.srcObject) start();
+  if (!stopped && (!pc || pc.connectionState !== 'connected')) { tries = 0; connect(); }
+});
+
+// ---- Touch ----
+function send(m) { if (input && input.readyState === 'open') input.send(JSON.stringify(m)); }
+
+const fingers = new Map();
+let queued = false;
+function sendTouch() { queued = false; send({ t: 'touch', p: [...fingers].map(([id, p]) => [id, p[0], p[1]]) }); }
+function place(e) {
+  const box = stage.getBoundingClientRect(), vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw) return null;
+  const s = Math.min(box.width / vw, box.height / vh);
+  return [(e.clientX - box.left - (box.width - vw * s) / 2) / (vw * s), (e.clientY - box.top - (box.height - vh * s) / 2) / (vh * s)];
+}
+const inside = v => +Math.min(1, Math.max(0, v)).toFixed(4);
+let nextId = 1;
+const ids = new Map();
+stage.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (video.paused) { note(''); start(); }
+  const p = place(e);
+  if (!p || e.button > 0 || p[0] < 0 || p[0] > 1 || p[1] < 0 || p[1] > 1) return;
+  stage.setPointerCapture(e.pointerId);
+  const id = nextId = nextId % 1000 + 1;
+  ids.set(e.pointerId, id);
+  fingers.set(id, p.map(inside));
+  sendTouch();
+});
+stage.addEventListener('pointermove', e => {
+  const id = ids.get(e.pointerId), p = place(e);
+  if (!p || !fingers.has(id)) return;
+  fingers.set(id, p.map(inside));
+  if (!queued) { queued = true; requestAnimationFrame(() => { if (queued) sendTouch(); }); }
+});
+function lift(e) {
+  const id = ids.get(e.pointerId);
+  ids.delete(e.pointerId);
+  if (!fingers.has(id)) return;
+  if (queued) sendTouch();
+  fingers.delete(id);
+  sendTouch();
+}
+stage.addEventListener('pointerup', lift);
+stage.addEventListener('pointercancel', lift);
+for (const t of ['touchstart', 'touchmove', 'touchend']) stage.addEventListener(t, e => e.preventDefault(), { passive: false });
+for (const t of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(t, e => e.preventDefault());
+
+for (const b of document.querySelectorAll('[data-key]')) b.onclick = () => send({ t: 'key', k: b.dataset.key });
+document.querySelector('nav').addEventListener('pointerdown', e => e.preventDefault());   // the keyboard stays up
+
+// ---- Keyboard ----
+// The field keeps some padding, so that Backspace has something to delete.
+const keys = $('keys'), PAD = '\u00a0'.repeat(40);
+let had = PAD, typing = false;
+function fill() { keys.value = had = PAD; keys.setSelectionRange(PAD.length, PAD.length); }
+$('keyboard').onclick = () => { if (typing) keys.blur(); else { fill(); keys.focus({ preventScroll: true }); } };
+keys.onfocus = () => { typing = true; $('keyboard').classList.add('on'); };
+keys.onblur = () => { typing = false; $('keyboard').classList.remove('on'); };
+keys.oninput = e => {
+  const now = keys.value;
+  let same = 0;
+  while (same < had.length && same < now.length && had[same] === now[same]) same++;
+  const del = had.length - same, s = now.slice(same);
+  if (del || s) send({ t: 'text', del, s });
+  had = now;
+  if (!e.isComposing && (now.length < 10 || now.length > 400 || now.endsWith('\n'))) fill();
+};
+if (window.visualViewport) {
+  const fit = () => { $('app').style.height = typing ? visualViewport.height + 'px' : ''; scrollTo(0, 0); };
+  visualViewport.addEventListener('resize', fit);
+  keys.addEventListener('blur', fit);
+}
+
+// ---- Sound: 48 kHz stereo pieces, played one after another a moment behind ----
+let soundOn = false, ctx = null, next = 0;
+function setSound(on) {
+  soundOn = on;
+  $('sound').classList.toggle('on', on);
+  $('sound').setAttribute('aria-pressed', on);
+  $('waves').setAttribute('d', on ? 'M16 9a4 4 0 010 6M19 6a8 8 0 010 12' : 'M17 9l4 6M21 9l-4 6');
+}
+$('sound').onclick = () => {
+  setSound(!soundOn);
+  if (soundOn) {
+    try { navigator.audioSession.type = 'playback'; } catch (e) { }   // heard with the ring switch on silent
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    ctx.resume();
+  } else if (ctx) ctx.suspend();
+  send({ t: 'audio', on: soundOn });
+};
+function play(data) {
+  if (!soundOn || !ctx) return;
+  if (ctx.state !== 'running') { ctx.resume(); return; }
+  const pcm = new Int16Array(data), n = pcm.length >> 1;
+  if (!n) return;
+  const now = ctx.currentTime;
+  if (next < now + 0.005) next = now + 0.06;
+  if (next > now + 0.25) return;
+  const buffer = ctx.createBuffer(2, n, 48000), l = buffer.getChannelData(0), r = buffer.getChannelData(1);
+  for (let i = 0; i < n; i++) { l[i] = pcm[i * 2] / 32768; r[i] = pcm[i * 2 + 1] / 32768; }
+  const s = ctx.createBufferSource();
+  s.buffer = buffer; s.connect(ctx.destination); s.start(next);
+  next += buffer.duration;
+}
+
+connect();
+</script>
+</body>
+</html>

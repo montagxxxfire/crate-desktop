@@ -1,0 +1,33 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'app.tabletremote'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'app.tabletremote'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        // One fixed key, so each new APK installs over the last. For direct installs only.
+        sideload {
+            storeFile file('sideload.keystore')
+            storePassword 'tablet-remote'
+            keyAlias 'remote'
+            keyPassword 'tablet-remote'
+        }
+    }
+    buildTypes {
+        release { signingConfig signingConfigs.sideload; ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' } }
+        debug { signingConfig signingConfigs.sideload; ndk { abiFilters 'x86_64' } }   // for emulators
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    packaging { jniLibs { useLegacyPackaging true } }   // compressed: a smaller download
+}
+
+dependencies {
+    implementation 'io.github.webrtc-sdk:android:150.7871.10'
+    implementation 'com.google.zxing:core:3.5.3'
+}

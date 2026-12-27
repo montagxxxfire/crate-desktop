@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Tablet Remote</string>
+    <string name="control_description">Lets your phone tap, swipe and type on this tablet while Tablet Remote is sharing the screen. It does nothing when sharing is off.</string>
+</resources>
