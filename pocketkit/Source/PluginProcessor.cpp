@@ -1,3 +1,4 @@
+#include <map>
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "DrumRack.h"
@@ -244,6 +245,7 @@ void Processor::newBeat()
     set ("swing", beat.swing);
     genreBpm = beat.bpm;
     if (refill) makeFill (false);
+    if (! settingKit) setLevel (false);
     changedKit();
 }
 void Processor::newBreak()
@@ -261,10 +263,20 @@ void Processor::newKit (int g, int newStyle)
     genre = juce::jlimit (0, pk::kNumGenres - 1, g);
     if (newStyle >= 0 && newStyle < (int) styles().size() && styles()[(size_t) newStyle].genre == genre) style = newStyle;
     else if (styles()[(size_t) style].genre != genre) { const auto o = stylesOf (genre); style = o[(size_t) random.nextInt ((int) o.size())]; }
-    newSounds(); newBeat(); newBreak();
+    settingKit = true; newSounds(); newBeat(); newBreak(); settingKit = false;
     // once you use generated samples, a new kit brings new ones
     for (int v = 0; v < kPads; ++v) if (isGenerated (v) && ! pads[v].locked) generateSamples (v);
     if (loop.made) newLoop();
+    setLevel (true);
+}
+// Sets the Output so what's playing peaks around -6 dB. up: may turn it up as well as down.
+void Processor::setLevel (bool up)
+{
+    const float was = rOut->load();
+    set ("output", -18.0f);                                       // well under the ceiling, so the peak is a true one
+    const auto a = renderLoop (44100.0, genreBpm > 0 ? genreBpm : 120.0); const float m = a.getMagnitude (0, a.getNumSamples());
+    float to = was; if (m > 1.0e-4f) to = juce::jlimit (-24.0f, 3.0f, std::round ((-18.0f + 20.0f * std::log10 (0.5f / m)) * 2.0f) * 0.5f);
+    set ("output", up || to < was - 2.0f ? to : was);              // small changes are left alone, so a new beat doesn't nudge your level
 }
 bool Processor::generateSamples (int only)
 {
@@ -1169,7 +1181,7 @@ juce::AudioBuffer<float> Processor::renderLoop (double sr, double tempo, int onl
     const bool oneHit = only >= 0 && only < kPads;
     int bars = engine.pattern.bars;
     if (only >= kPads) { e->pattern.clear(); c.room = 0; if (only == 8) { c.loopOn = false; c.breakOn = true; bars = engine.pattern.brkBars; } else { c.breakOn = false; c.loopOn = true; bars = juce::jmax (1, (int) loop.beats / 4); } }
-    if (oneHit) { c.room = 0; c.audible[only] = true; c.breakOn = c.loopOn = false; }
+    if (oneHit) { c.audible[only] = true; c.breakOn = c.loopOn = false; }        // through the kit's room, drive and output, as you hear it
     else if (only < 0) bars = songBars (bars, c);
     const int span = oneHit ? (int) (4.0 * sr) : (int) std::round (bars * 4 * 60.0 / tempo * sr), passes = oneHit ? 1 : 2;
     juce::AudioBuffer<float> all (2, span * passes);
@@ -1193,8 +1205,46 @@ juce::AudioBuffer<float> Processor::renderLoop (double sr, double tempo, int onl
 }
 juce::File Processor::tempDir() const { auto d = Library::dataDir().getChildFile ("Dragged"); d.createDirectory(); return d; }
 
+std::vector<int> Processor::spareNotes (int n)
+{
+    std::vector<int> r; for (int k = 48; (int) r.size() < n && k < 128; ++k) if (pk::voiceForNote (k) < 0) r.push_back (k);
+    for (int k = 35; (int) r.size() < n && k >= 0; --k) if (pk::voiceForNote (k) < 0) r.push_back (k);
+    return r;
+}
+Processor::BreakHits Processor::breakHits() const
+{
+    BreakHits x; const auto c = controls(); const auto& P = engine.pattern; x.bars = juce::jlimit (1, kMaxBars, P.brkBars.load()); if (! c.breakOn || heldBreak == nullptr) return x;
+    const int len = x.bars * kSteps; std::map<juce::String, int> seen;
+    for (int i = 0; i < len; ++i)
+    {
+        const auto& b = P.brk[i / kSteps][i % kSteps]; const int sl = b.slice; if (sl < 0 || sl >= (int) heldBreak->cuts.size()) continue;
+        int steps = 1; while (steps < len && P.brk[((i + steps) % len) / kSteps][((i + steps) % len) % kSteps].slice == kHold) ++steps;
+        const int reps = juce::jlimit (1, 8, b.rep.load());
+        juce::String key; key << sl << "," << b.pitch.load() << "," << b.pan.load() << "," << b.len.load() << "," << b.stretch.load() << "," << b.slide.load() << "," << (int) b.rev << "," << (reps > 1 ? 1 : steps) << "," << reps;
+        int id; if (auto f = seen.find (key); f != seen.end()) id = f->second; else { id = (int) x.sounds.size(); seen[key] = id; x.sounds.push_back ({ i, steps, reps, "Slice " + juce::String (sl + 1) }); }
+        const double sw = (i & 1) ? c.swing : 0.0, shift = heldBreak->straight ? sw : (double) heldBreak->cuts[(size_t) sl].shift * c.brGroove + sw * (1.0 - c.brGroove);
+        for (int q = 0; q < reps; ++q) x.hits.push_back ({ std::max (0.0, (i + shift + (double) q / reps) * 0.25), id, b.level, 0.24 * (reps > 1 ? 1.0 / reps : steps) });
+    }
+    return x;
+}
+// one slice of the break, alone, through the break's own settings and the kit's room, drive and output
+juce::AudioBuffer<float> Processor::renderSlice (double sr, double tempo, const BreakHits::Sound& s) const
+{
+    auto e = std::make_unique<Engine>(); e->pattern.copyFrom (engine.pattern); e->prepare (sr); e->setBreak (heldBreak);
+    const auto& from = engine.pattern.brk[s.step / kSteps][s.step % kSteps]; e->pattern.clear(); e->pattern.brkBars = kMaxBars;
+    for (int i = 0; i < kMaxBars * kSteps; ++i) { auto& q = e->pattern.brk[i / kSteps][i % kSteps]; q.slice = i > 0 && i < s.steps ? kHold : 1 << 20; }       // past the last slice: nothing happens there, so a tail rings on
+    { auto& q = e->pattern.brk[0][0]; q.slice = from.slice.load(); q.rep = from.rep.load(); q.level = 1.0f; q.pitch = from.pitch.load(); q.pan = from.pan.load(); q.len = from.len.load(); q.stretch = from.stretch.load(); q.slide = from.slide.load(); q.rev = (bool) from.rev; }
+    auto c = controls(); c.swing = 0; c.brGroove = 0; c.loopOn = false; c.breakOn = true;
+    const double stepS = 15.0 / tempo * sr; int len = (int) std::min (6.0 * sr, stepS * (s.reps > 1 ? 1.0 / s.reps : s.steps + 1.0) + (c.room > 0.005f ? 2.0 * sr : 0.0));
+    juce::AudioBuffer<float> b (2, len); b.clear(); Transport t; t.playing = true; t.bpm = tempo;
+    for (int at = 0; at < len; at += 512) { const int n = std::min (512, len - at); float* o[2] = { b.getWritePointer (0, at), b.getWritePointer (1, at) }; t.ppq = at * tempo / 60.0 / sr; e->process (o, nullptr, n, c, t, nullptr); }
+    while (len > 256 && b.getMagnitude (len - 128, 128) < 1.0e-4f) len -= 128;
+    b.setSize (2, len, true); const int f = std::min (len, (int) (0.003 * sr)); b.applyGainRamp (len - f, f, 1.0f, 0.0f); return b;
+}
 void Processor::writeMidi (const juce::File& f, bool withLoops, int breakNote, int loopNote) const
 {
+    // breakNote below 0: the break goes out as its own hits, one note for each different slice, to match the Drum Rack
+    const bool sliced = breakNote < 0; const auto bh = sliced ? breakHits() : BreakHits(); const auto spare = spareNotes ((int) bh.sounds.size() + 1); if (sliced) loopNote = spare.empty() ? 49 : spare[std::min (spare.size() - 1, bh.sounds.size())];
     juce::MidiMessageSequence q;
     const int ppqn = 960;
     const auto c = controls();
@@ -1209,7 +1259,8 @@ void Processor::writeMidi (const juce::File& f, bool withLoops, int breakNote, i
         for (int v = 0; v < kPads; ++v) for (int s = 0; s < kSteps; ++s) { const float x = engine.pattern.steps[b % K][v][s]; if (x <= 0) continue;
             const int reps = juce::jlimit (1, 8, engine.pattern.rolls[b % K][v][s].load()); const double at = b * 4 + (s + ((s & 1) ? c.swing : 0.0f)) * 0.25 + engine.pattern.nudge[v] * bpm() / 60000.0;
             for (int q = 0; q < reps; ++q) note (std::max (0.0, at + 0.25 * q / reps), padNote (v), reps == 1 ? x : x * (0.7f + 0.3f * (float) (q + 1) / (float) reps), 0.12 / reps); }
-        if (withLoops && c.breakOn && b % bb == 0) note (b * 4, breakNote, 1, 0.25);
+        if (sliced && withLoops && b % bh.bars == 0) for (auto& h : bh.hits) if (h.sound < (int) spare.size()) note (b * 4 + h.beat, spare[(size_t) h.sound], h.vel, h.len);
+        if (! sliced && withLoops && c.breakOn && b % bb == 0) note (b * 4, breakNote, 1, 0.25);
         if (withLoops && c.loopOn && heldLoop != nullptr && b % lb == 0) note (b * 4, loopNote, 1, 0.25);
     }
     q.sort(); q.updateMatchedPairs();
@@ -1229,7 +1280,7 @@ static juce::String legal (const juce::String& s) { return juce::File::createLeg
 juce::File Processor::dragMidi() const
 {
     auto f = tempDir().getChildFile (legal ("PocketKit " + juce::String (pk::genreProfile (genre).name)) + ".mid");
-    writeMidi (f, false, 48, 49);
+    writeMidi (f, true, -1, -1);        // the same notes the Drum Rack answers to, break and loop included
     return f;
 }
 juce::File Processor::dragAudio() const
@@ -1251,18 +1302,20 @@ Processor::Exported Processor::exportKit() const
     auto smp = x.dir.getChildFile ("Samples");
     smp.createDirectory();
     std::vector<adg::Pad> ps;
-    auto add = [&] (const juce::String& file, const juce::String& name, int note, const juce::AudioBuffer<float>& b, bool isLoop = false) {
+    auto add = [&] (const juce::String& file, const juce::String& name, int note, const juce::AudioBuffer<float>& b, bool isLoop = false, int choke = 0) {
         auto f = smp.getChildFile (legal (file) + ".wav");
-        if (isLoop ? adg::writeWav (f, b, sr, std::round (b.getNumSamples() / sr * bpm() / 60.0), bpm()) : adg::writeWav (f, b, sr, 0, 0, true)) ps.push_back ({ name, f, note, b.getNumSamples(), sr });
+        if (isLoop ? adg::writeWav (f, b, sr, std::round (b.getNumSamples() / sr * bpm() / 60.0), bpm()) : adg::writeWav (f, b, sr, 0, 0, true)) ps.push_back ({ name, f, note, b.getNumSamples(), sr, choke });
     };
     const auto c = controls();
     for (int v = 0; v < kPads; ++v)
-        add (juce::String (v + 1).paddedLeft ('0', 2) + " " + g + " " + pk::voiceName (v), pads[v].source == srcSample && ! pads[v].missing ? pads[v].name : juce::String (pk::voiceName (v)), pk::voiceMidiNote (v), renderLoop (sr, bpm(), v));
-    if (c.breakOn) add ("09 " + g + " Break " + brk.name + " " + tempo, brk.name + (brk.builtin < 0 ? "" : " break"), 48, renderLoop (sr, bpm(), 8), true);
-    if (c.loopOn && heldLoop != nullptr) add ("10 " + loop.name + " " + tempo, loop.name, 49, renderLoop (sr, bpm(), 9), true);
+        add (juce::String (v + 1).paddedLeft ('0', 2) + " " + g + " " + pk::voiceName (v), pads[v].source == srcSample && ! pads[v].missing ? pads[v].name : juce::String (pk::voiceName (v)), pk::voiceMidiNote (v), renderLoop (sr, bpm(), v), false, v == pk::ClosedHat || v == pk::OpenHat ? 1 : 0);
+    const auto bh = breakHits(); const auto spare = spareNotes ((int) bh.sounds.size() + 1);
+    for (size_t i = 0; i < bh.sounds.size() && i < spare.size(); ++i) add ("Break " + juce::String ((int) i + 1).paddedLeft ('0', 2) + " " + brk.name + " " + bh.sounds[i].name, brk.name + " " + juce::String ((int) i + 1), spare[i], renderSlice (sr, bpm(), bh.sounds[i]), false, 2);
+    if (c.breakOn && heldBreak != nullptr) adg::writeWav (smp.getChildFile (legal ("Break loop " + brk.name + " " + tempo) + ".wav"), renderLoop (sr, bpm(), 8), sr, engine.pattern.brkBars * 4, bpm());
+    if (c.loopOn && heldLoop != nullptr && bh.sounds.size() < spare.size()) add ("Loop " + loop.name + " " + tempo, loop.name, spare[bh.sounds.size()], renderLoop (sr, bpm(), 9), true);
     { const auto a = renderLoop (sr, bpm()); adg::writeWav (x.dir.getChildFile (legal ("PocketKit " + g + " Loop " + tempo) + ".wav"), a, sr, std::round (a.getNumSamples() / sr * bpm() / 60.0), bpm()); }
     x.midi = x.dir.getChildFile (legal ("PocketKit " + g) + ".mid");
-    writeMidi (x.midi, true, 48, 49);
+    writeMidi (x.midi, true, -1, -1);
     x.rack = x.dir.getChildFile (legal ("PocketKit " + g) + ".adg");
     if (! adg::write (x.rack, ps, "PocketKit " + g)) x.rack = juce::File();
     return x;

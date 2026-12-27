@@ -31,7 +31,7 @@ endif()
 juce_generate_juce_header(${TARGET})
 target_sources(${TARGET} PRIVATE ${MINE} ${PK_SOURCES})
 set_source_files_properties(${MINE} ${PK_SOURCES} PROPERTIES COMPILE_OPTIONS "-include;${CMAKE_CURRENT_SOURCE_DIR}/Touch.h")
-target_include_directories(${TARGET} PRIVATE . "${PK}/Source" "${PK}/../bridge/Source")
+target_include_directories(${TARGET} PRIVATE . "${PK}/Source" "${PK}/Shared")
 target_compile_definitions(${TARGET} PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_DISPLAY_SPLASH_SCREEN=0
     JucePlugin_Name="PocketKit" JucePlugin_IsSynth=1 JucePlugin_WantsMidiInput=1 JucePlugin_ProducesMidiOutput=1 JucePlugin_IsMidiEffect=0)
 target_link_libraries(${TARGET} PRIVATE PocketKitData juce::juce_audio_devices juce::juce_audio_processors juce::juce_audio_utils juce::juce_audio_formats juce::juce_dsp juce::juce_gui_basics juce::juce_recommended_config_flags)

@@ -195,15 +195,15 @@ bool Library::analyse (Sound& s, Ear& ear, juce::AudioFormatManager& fm)
 void Library::makeFactory (const juce::File& dir)
 {
     // .v1 is what 1.x left behind: it only needs the kits of the genres that came with 2.0
-    const auto mark = dir.getChildFile (".v2");
+    const auto mark = dir.getChildFile (".v3");
     if (mark.existsAsFile()) return;
-    const bool upgrade = dir.getChildFile (".v1").existsAsFile();
+    const int from = dir.getChildFile (".v2").existsAsFile() ? 19 : dir.getChildFile (".v1").existsAsFile() ? 17 : 0; const bool upgrade = from > 0;       // .v2: before Dubstep
     setState ("Making PocketKit's own sounds");
     auto write = [&] (const juce::String& folder, const juce::String& name, const juce::AudioBuffer<float>& b, double rate) {
         writeWav (dir.getChildFile (folder).getChildFile (juce::File::createLegalFileName (name) + ".wav"), b, rate, 16);
     };
     auto hit = [&] (const juce::String& kit, int v, const pk::VoiceParams& p) { write (kit, kit + " " + pk::voiceName (v), synthHit (v, p, 44100.0, true), 44100.0); };
-    for (int g = upgrade ? 17 : 0; g < pk::kNumGenres && ! threadShouldExit(); ++g)
+    for (int g = from; g < pk::kNumGenres && ! threadShouldExit(); ++g)
         for (int k = 0; k < 2; ++k)
         {
             pk::Rng rng ((std::uint64_t) (g * 100 + k + 7) * 0x9E3779B97F4A7C15ull);
@@ -211,12 +211,12 @@ void Library::makeFactory (const juce::File& dir)
             pk::generateKit (pk::genreProfile (g), rng, p);
             for (int v = 0; v < pk::kNumVoices; ++v) hit (juce::String (pk::genreProfile (g).name) + (k ? " B" : " A"), v, p[v]);
         }
-    if (upgrade) { if (! threadShouldExit()) mark.replaceWithText ("2"); return; }
+    if (upgrade) { if (! threadShouldExit()) mark.replaceWithText ("3"); return; }
     for (int c = 0; c < kNumClassicKits && ! threadShouldExit(); ++c)
         for (int v = 0; v < pk::kNumVoices; ++v) hit (classicKit (c).name, v, classicVoice (c, v));
     for (auto& d : kickPresets())  if (! threadShouldExit()) write ("Designed", d.name + " kick", renderDesign (d), kDesignRate);
     for (auto& d : snarePresets()) if (! threadShouldExit()) write ("Designed", d.name + " snare", renderDesign (d), kDesignRate);
-    if (! threadShouldExit()) mark.replaceWithText ("2");
+    if (! threadShouldExit()) mark.replaceWithText ("3");
 }
 
 void Library::run()

@@ -1,0 +1,71 @@
+// Made by scripts/import-mod-presets.js. Don't edit by hand.
+struct Pt { float x, y, c; };
+constexpr int NSH = 12, NPSH = 20, NMDIV = 19, NMODP = 58;
+inline const Pt* shapePts(int k, int& n) { static const Pt p[] = { {0.f,0.f,0.3f}, {0.25f,0.5f,-0.3f}, {0.5f,1.f,0.3f}, {0.75f,0.5f,-0.3f}, {1.f,0.f,0.f}, {0.f,0.f,0.f}, {0.5f,1.f,0.f}, {1.f,0.f,0.f}, {0.f,0.f,0.f}, {1.f,1.f,0.f}, {0.f,1.f,0.f}, {1.f,0.f,0.f}, {0.f,1.f,0.f}, {0.5f,1.f,0.f}, {0.5f,0.f,0.f}, {1.f,0.f,0.f}, {0.f,1.f,-0.55f}, {1.f,0.f,0.f}, {0.f,0.f,0.55f}, {1.f,1.f,0.f}, {0.f,0.f,-0.35f}, {0.5f,1.f,0.35f}, {1.f,0.f,0.f}, {0.f,0.f,-0.3f}, {0.6f,1.f,0.f}, {1.f,1.f,0.f}, {0.f,1.f,0.f}, {0.25f,1.f,0.f}, {0.25f,0.f,0.f}, {1.f,0.f,0.f}, {0.f,1.f,0.f}, {0.5f,0.f,0.f}, {0.5f,1.f,0.f}, {1.f,0.f,0.f}, {0.f,0.f,0.f}, {0.25f,0.f,0.f}, {0.25f,0.33f,0.f}, {0.5f,0.33f,0.f}, {0.5f,0.67f,0.f}, {0.75f,0.67f,0.f}, {0.75f,1.f,0.f}, {1.f,1.f,0.f} }; static const uint8_t a[] = { 0, 5, 8, 10, 12, 16, 18, 20, 23, 26, 30, 34, 42 }; n = a[k + 1] - a[k]; return p + a[k]; }
+inline const Pt* stepPts(int k, int& n) { static const Pt p[] = { {0.f,1.f,0.f}, {1.f,1.f,0.f}, {0.f,0.f,0.f}, {1.f,1.f,0.f}, {0.f,1.f,0.f}, {1.f,0.f,0.f}, {0.f,0.f,0.5f}, {1.f,1.f,0.f}, {0.f,0.f,-0.5f}, {1.f,1.f,0.f}, {0.f,1.f,-0.5f}, {1.f,0.f,0.f}, {0.f,1.f,0.5f}, {1.f,0.f,0.f}, {0.f,0.f,0.f}, {0.5f,1.f,0.f}, {1.f,0.f,0.f}, {0.f,0.f,0.3f}, {0.25f,0.5f,-0.3f}, {0.5f,1.f,0.3f}, {0.75f,0.5f,-0.3f}, {1.f,0.f,0.f}, {0.f,1.f,-0.35f}, {0.5f,0.f,0.35f}, {1.f,1.f,0.f}, {0.f,1.f,0.f}, {0.5f,1.f,0.f}, {0.5f,0.f,0.f}, {1.f,0.f,0.f}, {0.f,1.f,0.f}, {0.2f,1.f,0.f}, {0.2f,0.f,0.f}, {1.f,0.f,0.f}, {0.f,1.f,0.f}, {0.25f,1.f,0.f}, {0.25f,0.f,0.f}, {0.5f,0.f,0.f}, {0.5f,1.f,0.f}, {0.75f,1.f,0.f}, {0.75f,0.f,0.f}, {1.f,0.f,0.f}, {0.f,1.f,-0.4f}, {0.5f,0.f,0.f}, {0.5f,1.f,-0.4f}, {1.f,0.f,0.f}, {0.f,1.f,-0.3f}, {0.333f,0.f,0.f}, {0.333f,1.f,-0.3f}, {0.667f,0.f,0.f}, {0.667f,1.f,-0.3f}, {1.f,0.f,0.f}, {0.f,1.f,0.f}, {0.25f,0.f,0.f}, {0.25f,1.f,0.f}, {0.5f,0.f,0.f}, {0.5f,1.f,0.f}, {0.75f,0.f,0.f}, {0.75f,1.f,0.f}, {1.f,0.f,0.f}, {0.f,0.5f,0.f}, {0.5f,0.5f,0.f}, {0.5f,1.f,0.f}, {1.f,1.f,0.f}, {0.f,1.f,0.f}, {0.33f,1.f,0.f}, {0.33f,0.66f,0.f}, {0.67f,0.66f,0.f}, {0.67f,0.33f,0.f}, {1.f,0.33f,0.f}, {0.f,0.f,0.3f}, {0.125f,0.5f,-0.3f}, {0.25f,1.f,0.3f}, {0.375f,0.5f,-0.3f}, {0.5f,0.f,0.3f}, {0.625f,0.5f,-0.3f}, {0.75f,1.f,0.3f}, {0.875f,0.5f,-0.3f}, {1.f,0.f,0.f}, {0.f,0.f,0.f}, {1.f,0.f,0.f} }; static const uint8_t a[] = { 0, 2, 4, 6, 8, 10, 12, 14, 17, 22, 25, 29, 33, 41, 45, 51, 59, 63, 69, 78, 80 }; n = a[k + 1] - a[k]; return p + a[k]; }
+inline const char* shapeName(int k) { static const char* n[] = { "Sine", "Triangle", "Ramp up", "Ramp down", "Square", "Pluck", "Swell", "Bounce", "Sidechain", "Short pulse", "Double saw", "Stairs", "Drawn" }; return n[k]; }
+inline const char* stepName(int k) { static const char* n[] = { "Flat", "Up", "Down", "Slow up", "Fast up", "Pluck", "Late fall", "Triangle", "Bell", "Dip", "Gate", "Short gate", "Double", "Double pluck", "Triplet", "Ratchet", "Two stairs", "Stairs down", "Wobble", "Off" }; return n[k]; }
+inline float modDiv(int k) { static const float d[] = { 0.083333333f, 0.125000000f, 0.166666667f, 0.250000000f, 0.375000000f, 0.333333333f, 0.500000000f, 0.750000000f, 0.666666667f, 1.000000000f, 1.500000000f, 1.333333333f, 2.000000000f, 3.000000000f, 4.000000000f, 8.000000000f, 16.000000000f, 32.000000000f, 64.000000000f }; return d[k]; }
+inline const char* modDivName(int k) { static const char* n[] = { "1/32T", "1/32", "1/16T", "1/16", "1/16 dot", "1/8T", "1/8", "1/8 dot", "1/4T", "1/4", "1/4 dot", "1/2T", "1/2", "1/2 dot", "1 bar", "2 bars", "4 bars", "8 bars", "16 bars" }; return n[k]; }
+struct ModPreset { const char *name, *text; };
+inline const ModPreset& modPreset(int i) { static const ModPreset t[NMODP] = {
+    { "Wobble 1/8", "0 v6" },
+    { "Wobble 1/4 triplet", "0 v8" },
+    { "Slow sweep", "0 v16" },
+    { "Sidechain pump", "0 v9 s8" },
+    { "Hard pump", "0 v9 s12 (0,0/0.12,0,-0.2/0.55,1/1,1)" },
+    { "Half-time pump", "0 s8" },
+    { "Gated 1/16", "0 v3 s4" },
+    { "Pluck filter", "0 v6 s5" },
+    { "Reverse suck", "0 v9 s6" },
+    { "Dubstep talk", "0 s12 (0,0,-0.4/0.25,1,0.4/0.5,0.15,-0.3/0.72,0.8,0.5/1,0)" },
+    { "Growl 3+3+2", "0 s12 (0,1,-0.4/0.375,0/0.375,1,-0.4/0.75,0/0.75,1,-0.4/1,0)" },
+    { "Accelerate", "0 v14 s12 (0,1/0.4,0/0.4,1/0.65,0/0.65,1/0.8,0/0.8,1/0.9,0/0.9,1/1,0)" },
+    { "Slow down", "0 v14 s12 (0,1/0.1,0/0.1,1/0.2,0/0.2,1/0.35,0/0.35,1/0.6,0/0.6,1/1,0)" },
+    { "Staircase", "0 v14 s11" },
+    { "Neuro stab", "0 s12 (0,1,-0.6/0.18,0.1/0.25,0.7,-0.5/0.5,0/0.5,0.9,-0.6/0.62,0.2/0.75,0.5,-0.3/1,0)" },
+    { "Heartbeat", "0 s12 (0,1,-0.7/0.2,0/0.25,0.6,-0.7/0.5,0/1,0)" },
+    { "One-time riser", "0 v16 s2 e1 u1" },
+    { "One-time fall", "0 v14 s5 e1 u1" },
+    { "Vibrato (free)", "0 f5.5 i0.5" },
+    { "Delayed vibrato", "0 f6 i0.8 w0.4" },
+    { "Ping-pong ramp", "0 s2 r2" },
+    { "Tremble", "0 f14 s1" },
+    { "Straight plucks", "1 [5rs05dw05rs05dw05rs05dw05rs05dw05rs05dw05rs05dw05rs05dw05rs05dw0]" },
+    { "Four on the floor", "1 [5rs0jrs0jrs0jrs05rs0jrs0jrs0jrs05rs0jrs0jrs0jrs05rs0jrs0jrs0jrs0]" },
+    { "Offbeats", "1 [jrs0jrs05rs0jrs0jrs0jrs05rs0jrs0jrs0jrs05rs0jrs0jrs0jrs05rs0jrs0]" },
+    { "3-3-2", "1 [5rs0jrs0jrs05rs0jrs0jrs05rs0jrs05rs0jrs0jrs05rs0jrs0jrs05rs0jrs0]" },
+    { "Trance gate", "1 [ars0ars0jrs0ars0ars0jrs0ars0jrs0ars0ars0jrs0ars0ars0jrs0ars0ars0]" },
+    { "Roll at the end", "1 [5rs0jrs05rs0jrs05rs0jrs05rs0jrs05rs0jrs05rs0jrs0ers0ers0frs0frs0]" },
+    { "Reese movement", "1 v6 [8rs08rs0irs08rs02rs08rs0irs0irs08rs08rs0irs01rs02rs02rs0frs0frs0]" },
+    { "Neuro bass 1", "1 [5rs05rs0jrs01rs05rs02rs0jrs0irs05rs0jrs02rs05rs0frs0frs01rs0ers0]" },
+    { "Neuro bass 2", "1 [1rs0irs0jrs02rs05rs05rs0frs0jrs01rs01rs0irs0jrs02rs0ers05rs0jrs0] k0.05" },
+    { "Jump-up", "1 [0rs0jrs0jrs01rs00rs0jrs0jrs01rs00rs0jrs00rs0jrs0irs0irs0irs0irs0]" },
+    { "Half-time growl", "1 v6 [irs0jrs0jrs0jrs01rs0jrs02rs0jrs0frs0jrs0jrs0jrs08rs0jrs0ers0jrs0]" },
+    { "Talking filter", "1 v6 [8rs02rs01rs08rs0irs08rs02rs01rs08rs0irs0ers08rs01rs02rs08rs0frs0]" },
+    { "Riddim", "1 v6 [ers0ers0ers0ers0ers0ers0ers0ers0ers0ers0ers0ers0frs0frs0frs0frs0]" },
+    { "Rising row", "1 [11r013h0158016y018p01af01c601dw01fn01hd01j401ku01ml01ob01q201rs0]" },
+    { "Falling plucks", "1 [5rs05q805op05n505lm05k205ij05gz05fg05dw05cc05at0599057q0566054n0]" },
+    { "Swung hats", "1 g0.35 [5rs05dw05rs05dw05rs05dw05rs05dw05rs05dw05rs05dw05rs05dw05rs05dw0]" },
+    { "Two halves", "1 x0.5 [1rs01rs01rs01rs02rs02rs02rs02rs01rs01rs01rs01rs02rs02rs02rs02rs0] {5rs05rs05rs05rs05rs05rs05rs05rs0frs0frs0frs0frs0frs0frs0frs0frs0}" },
+    { "Seven steps", "1 c7 [5rs05dw01rs05rs05dw02rs0ers0jrs0jrs0jrs0jrs0jrs0jrs0jrs0jrs0jrs0]" },
+    { "Five over four", "1 c5 [5rs0jrs01rs0jrs0frs0jrs0jrs0jrs0jrs0jrs0jrs0jrs0jrs0jrs0jrs0jrs0]" },
+    { "Slow swells", "1 v12 [3rs03rs02rs03rs03rs02rs08rs08rs03rs03rs02rs03rs03rs02rs08rs08rs0]" },
+    { "Sample & hold 1/16", "2 v3 z68 k0" },
+    { "Soft 1/8", "2 z83 k0.3" },
+    { "Once a bar", "2 v14 z27 k0.05" },
+    { "Jittery", "2 v1 z86 k0.05" },
+    { "Lazy", "2 v12 z59 k0.6" },
+    { "Pluck each beat", "3 v9 a0.002 d0.25 q0.7" },
+    { "Pluck each 1/8", "3 v6 a0.002 d0.12 q0.7" },
+    { "Bar swell", "3 a1.4 d0.3" },
+    { "Hold then drop", "3 a0.01 h0.9 d0.4" },
+    { "Tight", "4 a0.002 d0.06 g1.5" },
+    { "Smooth", "4 a0.02 d0.35 g1.2" },
+    { "Slow breath", "4 a0.15 d1.2 g1.4" },
+    { "Duck", "4 a0.004 d0.22 g1.4 n1" },
+    { "Tape", "5 v12 z1" },
+    { "Slow weather", "5 v16 z57" },
+    { "Nervous", "5 v6 z96" },
+}; return t[i]; }
+constexpr int modPresetFirst(int ty) { constexpr int f[] = { 0, 22, 42, 47, 51, 55, 58 }; return f[ty]; }

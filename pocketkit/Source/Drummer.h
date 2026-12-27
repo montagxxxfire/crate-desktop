@@ -132,7 +132,7 @@ inline DrumSpec makeDrummer (int family, int bars, double bpm, juce::uint32 seed
     d.p[dBusy] = F.busy; d.p[dGhosts] = F.ghosts; d.p[dLoose] = F.loose; d.p[dSwing] = F.swing; d.p[dRTempo] = std::round (r.in ({ F.rec[0], F.rec[1] })); compose (d); return d;
 }
 // which family suits a style of the kit's genres
-inline int familyFor (int genre, const char* style) { const juce::String s (style); switch (genre) { case 5: return s == "Jungle" ? 0 : s == "Rollers" ? 3 : 2; case 0: return 7; case 1: return 8; case 2: return 9; case 3: return 6; case 4: return 6; case 8: return 5; case 9: return s == "Hip-hop break" ? 8 : s == "Big beat" ? 1 : 0; case 10: return 11; case 11: return 5; case 12: return 1; case 13: return 9; case 14: return 9; case 15: return 2; case 16: return 10; case 17: return 2; case 18: return 2; default: return 8; } }
+inline int familyFor (int genre, const char* style) { const juce::String s (style); switch (genre) { case 5: return s == "Jungle" ? 0 : s == "Rollers" ? 3 : 2; case 0: return 7; case 1: return 8; case 2: return 9; case 3: return 6; case 4: return 6; case 8: return 5; case 9: return s == "Hip-hop break" ? 8 : s == "Big beat" ? 1 : 0; case 10: return 11; case 11: return 5; case 12: return 1; case 13: return 9; case 14: return 9; case 15: return 2; case 16: return 10; case 17: return 2; case 18: return 2; case 19: return s == "Tearout" ? 1 : 7; default: return 8; } }
 
 struct Played { juce::AudioBuffer<float> audio; std::vector<float> cuts; };
 using HitCache = std::map<juce::String, Mono>;

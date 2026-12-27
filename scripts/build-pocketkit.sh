@@ -1,15 +1,13 @@
 #!/bin/bash
 # Builds the PocketKit plugin (VST3 + AU, universal) from pocketkit/ on macOS,
 # for bundling inside Crate.app. Uses PocketKit's own build.sh with
-# INSTALL=0, in a scratch copy laid out the way it expects (it includes
-# ../bridge/Source), so pocketkit/ and bridge/ are never modified.
+# INSTALL=0, in a scratch copy, so pocketkit/ is never modified.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$ROOT/.pocketkit-build"
 OUT="$ROOT/dist-pocketkit"
 [ "$(uname)" = Darwin ] || { echo "PocketKit's Mac plugins build on macOS only"; exit 1; }
-mkdir -p "$WORK/bridge" "$WORK/pocketkit"
-rsync -a --delete "$ROOT/bridge/Source/" "$WORK/bridge/Source/"
+mkdir -p "$WORK/pocketkit"
 rsync -a --delete --exclude JUCE --exclude build "$ROOT/pocketkit/" "$WORK/pocketkit/"
 INSTALL=0 ARCHS="arm64;x86_64" bash "$WORK/pocketkit/build.sh"
 ART="$WORK/pocketkit/build/PocketKit_artefacts/Release"

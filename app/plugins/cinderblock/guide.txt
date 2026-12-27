@@ -1,0 +1,38 @@
+CINDERBLOCK 1.0
+Dual-engine multiband distortion. The same sound, presets and controls as the Cinderblock inside Crate, on any track in your DAW.
+
+START
+1. Put Cinderblock on an audio track, a bus, or after an instrument. It is an effect.
+2. Click the preset name to browse 160 presets by group, character or search. < and > step through them, and Surprise me picks one.
+3. Turn the knobs. Double-click a knob to reset it. Hold Shift for fine moves.
+
+THE MACROS
+Every preset comes with four.
+- The wrecking ball moves macros 1 and 2. Drag it, or change what it does: Hold stays put, Spring flies back when you throw it, and Orbit, Bounce and Wander move by themselves in time with the song.
+- The third knob is macro 3.
+- The slab is macro 4. Hold it down to push it all the way up.
+- Map: press it, then drag any dashed knob to set how far the macro moves it. Double-click removes it.
+- Click a macro's name to rename it. For the slab, press Rename.
+Macros 1 to 4 are at the top of the plug-in's automation list in your DAW.
+
+THE SOUND
+- Bands: 1, 2 or 3. Each band has its own crusher, engines, filter and feedback. Pick a band under the number, and use Solo and Mute to hear it alone.
+- Two engines, each with 32 kinds of distortion. Routing sets how they connect.
+- Crusher squashes the level. The bar under it shows how much.
+- Filter and Crusher each go before or after the engines (Pre or Post).
+- Oversample: higher is cleaner and uses more processor. Match level keeps the loudness close to the clean sound. Ceiling stops the output going over.
+
+MODULATORS
+Six, each an LFO, 16 steps you draw, or an envelope that follows the sound. Press Connect to a knob, then drag a dashed knob. Connections lists everything that moves.
+
+YOUR OWN PRESETS
+Save as mine keeps the sound in every song, under Mine. The heart keeps a preset under Favorites.
+
+GOOD TO KNOW
+- Everything is saved with your song.
+- It adds a very short delay (under 1 ms), which your DAW lines up by itself.
+- Favorites and presets here are separate from the ones in Crate.
+
+CREDITS
+Fonts: Fira Sans and Archivo Black (SIL Open Font License 1.1).
+The engine was translated with wasm2c from WABT (Apache License 2.0) and uses SIMDe (MIT License).

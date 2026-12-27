@@ -1,7 +1,7 @@
 # PocketKit: a drum machine plugin (VST3, and AU on the Mac) with a sound map and kick and snare designers.
-# Shares its drum engine, genres, Drum Rack export and colours with the Crate Bridge (../bridge/Source).
+# The drum engine, genres, Drum Rack export and colours are in Shared/. They came from the Crate Bridge, which no longer has a kit.
 cmake_minimum_required(VERSION 3.22)
-project(PocketKit VERSION 2.0.0 LANGUAGES C CXX)
+project(PocketKit VERSION 2.1.0 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJC OBJCXX)
 endif()
@@ -39,7 +39,7 @@ juce_add_binary_data(PocketKitData SOURCES Assets/Inter-Regular.ttf Assets/Inter
 set_target_properties(PocketKitData PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 target_sources(PocketKit PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/Library.cpp)
-target_include_directories(PocketKit PUBLIC Source ../bridge/Source)
+target_include_directories(PocketKit PUBLIC Source Shared)
 target_compile_definitions(PocketKit PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_VST3_EMULATE_MIDI_CC_WITH_PARAMETERS=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
 if(UNIX AND NOT APPLE)
     # these only add extras on Linux; without them fewer system packages are needed to build
@@ -53,7 +53,7 @@ if(POCKETKIT_TESTS)
     juce_add_console_app(PocketKitTests PRODUCT_NAME "PocketKitTests")
     juce_generate_juce_header(PocketKitTests)
     target_sources(PocketKitTests PRIVATE Tests/Main.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/Library.cpp)
-    target_include_directories(PocketKitTests PRIVATE Source ../bridge/Source)
+    target_include_directories(PocketKitTests PRIVATE Source Shared)
     target_compile_definitions(PocketKitTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_PLUGINHOST_VST3=1 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0 JUCE_USE_XCURSOR=0 JUCE_USE_XINPUT=0
         JucePlugin_Name="PocketKit" JucePlugin_IsSynth=1 JucePlugin_WantsMidiInput=1 JucePlugin_ProducesMidiOutput=1 JucePlugin_IsMidiEffect=0)
     target_link_libraries(PocketKitTests PRIVATE PocketKitData juce::juce_audio_processors juce::juce_audio_formats juce::juce_dsp juce::juce_gui_basics juce::juce_recommended_config_flags)

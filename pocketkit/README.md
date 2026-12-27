@@ -3,7 +3,7 @@
 Crate's Pocket Kit as a plugin of its own: VST3 on Mac and Windows, and AU on
 the Mac. It doesn't need Crate running or installed.
 
-* **Genres:** 19 genres, 57 styles (Atlanta trap, dusty boom bap, amapiano,
+* **Genres:** 20 genres (Atlanta trap, dusty boom bap, amapiano,
   2-step...). Each has its own grooves, swing, ghost notes, hat rolls, timing
   and drum sound. **Generate samples** makes new WAVs to suit the style.
 * **Sound map:** add folders of samples. PocketKit listens to each one-shot and
@@ -82,8 +82,8 @@ Kits, designs, generated samples, loops, breaks and exports are saved in
 
 ## Code
 
-`DrumEngine.h`, `Genres.h`, `DrumRack.h`, `Grow.h`, `GrowPanel.h` and `CrateLook.h` come from
-`../bridge/Source`, so the drums are the same in Crate, the Bridge and here.
+`DrumEngine.h`, `Genres.h`, `DrumRack.h`, `Grow.h`, `GrowPanel.h` and `CrateLook.h` are in
+`Shared/`. They came from the Crate Bridge, which no longer has a drum kit.
 
 | File | What |
 | --- | --- |

@@ -76,7 +76,7 @@ public:
     void setPadParams (int v, const pk::VoiceParams&);
     Controls controls() const;
 
-    void newSounds(); void newBeat(); void newBreak();
+    void newSounds(); void newBeat(); void newBreak(); void setLevel (bool up); bool settingKit = false;
     void newKit (int g, int newStyle = -1);      // sounds, beat and break for this genre (style -1: one of its styles)
     bool generateSamples (int pad = -1);         // brand-new samples to suit the style, for one pad or all unlocked ones
     bool isGenerated (int v) const { return pads[v].source == srcSample && pads[v].path.contains ("Generated"); }
@@ -191,6 +191,11 @@ private:
     std::vector<int> candidates (const SoundSet&, int pad) const;
     int genreFit (const Sound&) const;
     int songBars (int bars, const Controls&) const;
+    // the break as separate hits: each different slice (with its pitch, length, direction...) is one sound, and 'hits' says when they play
+    struct BreakHits { struct Hit { double beat; int sound; float vel; double len; }; struct Sound { int step, steps, reps; juce::String name; }; std::vector<Sound> sounds; std::vector<Hit> hits; int bars = 1; };
+    BreakHits breakHits() const;
+    juce::AudioBuffer<float> renderSlice (double sr, double tempo, const BreakHits::Sound&) const;
+    static std::vector<int> spareNotes (int n);                   // notes for a rack's extra pads, clear of the eight drums
     void writeMidi (const juce::File&, bool withLoops, int breakNote, int loopNote) const;
     juce::File tempDir() const;
 

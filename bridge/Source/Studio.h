@@ -4,15 +4,13 @@
 #include "Music.h"
 #include <map>
 #include <regex>
-#include "Genres.h"
 #include "Presets.h"
 #include "Styles.h"
 #include "DrumRack.h"
-#include "GrowPanel.h"
 #include <cstring>
 #include <regex>
 
-// Pattern, Chop, Stack, Chords, Kit and Sketch: Crate's tools, inside the plugin.
+// Pattern, Sampler, Stack, Chords, Sketch and FX: Crate's tools, inside the plugin.
 // Each renders a loop at the DAW's tempo and plays it through the plugin, in time.
 namespace studio
 {
@@ -165,7 +163,7 @@ namespace studio
             g.fillRoundedRectangle (r, 10.0f);
             g.setColour (lilac);
             g.drawRoundedRectangle (r, 10.0f, 1.0f);
-            g.setFont (juce::FontOptions (12.5f, juce::Font::bold));
+            g.setFont (look::font (12.5f, juce::Font::bold));
             g.drawText (text, getLocalBounds(), juce::Justification::centred);
         }
         void mouseDrag (const juce::MouseEvent& e) override
@@ -221,13 +219,13 @@ namespace studio
             auto line = r.removeFromTop (24);
             const auto head = t.upToFirstOccurrenceOf (" - ", false, false), rest = t.fromFirstOccurrenceOf (" - ", false, false);
             g.setColour (ink);
-            g.setFont (juce::FontOptions (19.0f, juce::Font::bold));
+            g.setFont (look::font (19.0f, juce::Font::bold));
             const int hw = juce::jmin (line.getWidth(), head.length() * 11 + 14);
             g.drawText (head, line.removeFromLeft (hw), juce::Justification::centredLeft, true);
             if (rest.isNotEmpty())
             {
                 g.setColour (muted);
-                g.setFont (juce::FontOptions (13.0f));
+                g.setFont (look::font (13.0f));
                 g.drawText (rest, line, juce::Justification::centredLeft, true);
             }
             if (sub.isNotEmpty()) note (g, r.removeFromTop (34), sub);
@@ -235,13 +233,13 @@ namespace studio
         void note (juce::Graphics& g, juce::Rectangle<int> r, const juce::String& text)
         {
             g.setColour (muted);
-            g.setFont (juce::FontOptions (12.5f));
+            g.setFont (look::font (12.5f));
             g.drawFittedText (text, r, juce::Justification::topLeft, 3);
         }
         void label (juce::Graphics& g, juce::Rectangle<int> r, const juce::String& text)
         {
             g.setColour (muted);
-            g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+            g.setFont (look::font (11.0f, juce::Font::bold));
             g.drawText (text.toUpperCase(), r, juce::Justification::centredLeft, true);
         }
     };
@@ -277,7 +275,7 @@ namespace studio
             g.setColour (value != 0 ? lilac : line);
             g.drawRoundedRectangle (r, 8.0f, 1.0f);
             g.setColour (value != 0 ? ink : muted);
-            g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+            g.setFont (look::font (12.0f, juce::Font::bold));
             g.drawText ("Pitch " + (value > 0 ? "+" + juce::String (value) : juce::String (value)), getLocalBounds().reduced (26, 0), juce::Justification::centred);
         }
         void resized() override { auto r = getLocalBounds(); down.setBounds (r.removeFromLeft (26)); up.setBounds (r.removeFromRight (26)); }
@@ -436,7 +434,7 @@ namespace studio
             const int rows = (steps + 15) / 16;
             const int fillFrom = steps - fillLen.getSelectedId();
             const char* laneNames[] = { "Hits", "Pitch", "Rolls", "Chance" };
-            g.setFont (juce::FontOptions (10.5f));
+            g.setFont (look::font (10.5f));
             for (int row = 0; row < rows; ++row)
                 for (int ln = 0; ln < 4; ++ln)
                 {
@@ -480,7 +478,7 @@ namespace studio
                     else { on = st.chance < 100; t = juce::String (st.chance) + "%"; }
                     if (on) { g.setColour (base.withAlpha (0.35f)); g.fillRoundedRectangle (c, 3.0f); }
                     g.setColour (on ? ink : muted);
-                    g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
+                    g.setFont (look::font (9.5f, juce::Font::bold));
                     g.drawFittedText (t, c.toNearestInt(), juce::Justification::centred, 1);
                 }
             }
@@ -939,7 +937,7 @@ namespace studio
         bool hasFill = false;
         juce::uint32 fillSeed = 1, diceSeed = 1;
         juce::var saved;
-        juce::TextButton useSel { "Use selected" }, prevSnd { "<" }, nextSnd { ">" }, playBtn { "Play" }, prevBtn { "<" }, nextBtn { ">" },
+        juce::TextButton useSel { "Use selected" }, prevSnd { juce::String::fromUTF8 ("\xe2\x97\x80") }, nextSnd { juce::String::fromUTF8 ("\xe2\x96\xb6") }, playBtn { "Play" }, prevBtn { juce::String::fromUTF8 ("\xe2\x97\x80") }, nextBtn { juce::String::fromUTF8 ("\xe2\x96\xb6") },
                          rmGo { "Make" }, rmMut { "Mutate" }, rmDice { "New dice" }, fillBtn { "Make fill" }, saveFill { "Save fill" }, clearFill { "Remove" };
         juce::ToggleButton follow { "Follow the browser" }, choke { "Choke" };
         PitchStepper pitchStep;
@@ -987,7 +985,7 @@ namespace studio
             keys.setAvailableRange (24, 96);
             keys.setLowestVisibleKey (48);
             keys.setKeyWidth (22.0f);
-            keys.setColour (juce::MidiKeyboardComponent::keyDownOverlayColourId, accent);
+            keys.setColour (juce::MidiKeyboardComponent::keyDownOverlayColourId, accent); keys.setColour (juce::MidiKeyboardComponent::whiteNoteColourId, juce::Colour (0xffe6e0f3)); keys.setColour (juce::MidiKeyboardComponent::blackNoteColourId, deep); keys.setColour (juce::MidiKeyboardComponent::keySeparatorLineColourId, line2); keys.setColour (juce::MidiKeyboardComponent::shadowColourId, juce::Colours::transparentBlack); keys.setColour (juce::MidiKeyboardComponent::textLabelColourId, line2); keys.setColour (juce::MidiKeyboardComponent::upDownButtonBackgroundColourId, panel2); keys.setColour (juce::MidiKeyboardComponent::upDownButtonArrowColourId, ink); keys.setLowestVisibleKey (36);
             keys.setColour (juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, lilac.withAlpha (0.35f));
             proc.keyState.addListener (this);
 
@@ -1024,7 +1022,7 @@ namespace studio
             level.setTooltip ("Level");
             level.onDragEnd = [this] { afterEdit(); };
             for (auto* s : { &tone, &level }) addAndMakeVisible (*s);
-            for (auto* l : { &toneLbl, &levelLbl }) { l->setColour (juce::Label::textColourId, muted); l->setFont (juce::FontOptions (11.0f, juce::Font::bold)); addAndMakeVisible (*l); }
+            for (auto* l : { &toneLbl, &levelLbl }) { l->setColour (juce::Label::textColourId, muted); l->setFont (look::font (11.0f, juce::Font::bold)); addAndMakeVisible (*l); }
             for (int i = 0; i < 16; ++i) { seq[i] = i; rev[i] = false; }
         }
 
@@ -1093,7 +1091,7 @@ namespace studio
                     g.setColour (c);
                     g.fillRect (x - 0.75f, (float) pads.getY(), 1.5f, (float) pads.getHeight());
                     g.fillRoundedRectangle (x - 4.0f, (float) pads.getY(), 8.0f, 8.0f, 2.0f);
-                    g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
+                    g.setFont (look::font (10.0f, juce::Font::bold));
                     g.drawText (t, (int) x + 5, pads.getY() + 1, 50, 12, juce::Justification::left);
                 };
                 mark (proc.smpStart.load(), ink, "Start");
@@ -1108,7 +1106,7 @@ namespace studio
                 note (g, keys.getBounds().translated (0, keys.getHeight() + 6).withHeight (32), juce::String (loopSrc ? "A loop, fitted to your DAW's tempo." : "A one-shot.") + " Click the wave to hear it, drag the markers to set where notes start (and the loop). Play it on the keys.");
                 return;
             }
-            g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
+            g.setFont (look::font (10.0f, juce::Font::bold));
             for (int i = 0; i < sliceN; ++i)
             {
                 g.setColour (bg);
@@ -1126,7 +1124,7 @@ namespace studio
                 g.fillRoundedRectangle (cell, 5.0f);
                 if (playFrac >= 0.0f && (int) (playFrac * 16.0f) == i) { g.setColour (ink.withAlpha (0.5f)); g.drawRoundedRectangle (cell, 5.0f, 1.5f); }
                 g.setColour (ink);
-                g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+                g.setFont (look::font (11.0f, juce::Font::bold));
                 g.drawText (seq[i] < 0 ? juce::String ("-") : juce::String (seq[i] + 1) + (rev[i] ? "R" : ""), cell.toNearestInt(), juce::Justification::centred);
             }
             note (g, steps.translated (0, steps.getHeight() + 6).withHeight (32), "Click a slice above to hear it. Click a step to step through slices, Shift-click to reverse it, right-click to silence it.");
@@ -1144,8 +1142,11 @@ namespace studio
                 int x = r.getX(); y = r.getY();
                 auto put = [&] (juce::Component& c, int w) { if (x + w > r.getRight()) { x = r.getX(); y += 30; } c.setBounds (x, y, w, 26); x += w + 6; };
                 put (playMode, 110); put (voicesBox, 96); put (legatoBtn, 80);
-                for (int i = 0; i < pcSl.size(); ++i) { put (*pcLb[i], 52); put (*pcSl[i], 86); }
                 r.setTop (y + 34);
+                {   // envelope, glide and loop points as knobs, all on one line
+                    auto kr = r.removeFromTop (62); const int n = juce::jmax (1, pcSl.size()), w = juce::jmin (92, kr.getWidth() / n);
+                    for (int i = 0; i < pcSl.size(); ++i) { auto c = kr.removeFromLeft (w); pcSl[i]->setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag); pcSl[i]->setBounds (c.removeFromTop (42)); pcLb[i]->setJustificationType (juce::Justification::centred); pcLb[i]->setBounds (c.removeFromTop (18)); }
+                }
             }
             for (auto* c : cutChips) c->setVisible (chopped);
             sliceBtn.setVisible (chopped);
@@ -1160,7 +1161,7 @@ namespace studio
             }
             top = r.getY() + 4;
             keys.setVisible (! chopped && source.getNumSamples() > 0);
-            keys.setBounds (0, top + 128, getWidth(), 64);
+            keys.setBounds (0, top + waveH() + 8, getWidth(), 64);
         }
         void mouseDown (const juce::MouseEvent& e) override
         {
@@ -1209,8 +1210,9 @@ namespace studio
         }
         void mouseUp (const juce::MouseEvent&) override { markerDrag = -1; }
     private:
-        juce::Rectangle<int> padArea() const { return { 0, top, getWidth(), 120 }; }
-        juce::Rectangle<int> stepArea() const { return { 0, top + 130, getWidth(), 36 }; }
+        juce::Rectangle<int> padArea() const { return { 0, top, getWidth(), waveH() }; }
+        int waveH() const { return chopped ? 120 : juce::jlimit (100, 320, getHeight() - top - 110); }
+        juce::Rectangle<int> stepArea() const { return { 0, top + waveH() + 10, getWidth(), 36 }; }
         juce::MidiKeyboardComponent keys { proc.keyState, juce::MidiKeyboardComponent::horizontalKeyboard };
         int markerDrag = -1;   // 0 start, 1 loop start, 2 loop end
         // a note from the on-screen keyboard: make sure the sampler is the one listening
@@ -1490,7 +1492,7 @@ namespace studio
             for (const auto& d : ds)
             {
                 auto* l = pcLb.add (new juce::Label ({}, d.n));
-                l->setFont (juce::FontOptions (11.0f, juce::Font::bold));
+                l->setFont (look::font (11.0f, juce::Font::bold));
                 l->setColour (juce::Label::textColourId, muted);
                 addAndMakeVisible (l);
                 auto* s = pcSl.add (new juce::Slider());
@@ -1509,10 +1511,10 @@ namespace studio
     };
 
     /* ======================================================================
-       Stack: up to eight layers in time and in key, like Crate's Stack tab:
+       Stack: up to 64 layers in time and in key, like Crate's Stack tab:
        33 genre styles, energy, variation, locks, mute/solo, cycling and generators
        ====================================================================== */
-    class StackTool : public Tool
+    class StackTool : public Tool, private juce::ScrollBar::Listener
     {
     public:
         StackTool (CrateBridgeProcessor& p, std::function<juce::var()> sel) : Tool (p, std::move (sel))
@@ -1542,7 +1544,10 @@ namespace studio
             addAndMakeVisible (dragStems);
             dragStems.setTooltip ("Drag every layer into your DAW as its own file. In Live, hold Cmd (Ctrl) as you drop to put each on its own track");
             addAndMakeVisible (layersBox);
-            for (int i = 3; i <= 8; ++i) layersBox.addItem (juce::String (i) + " layers", i);
+            for (int i : { 3, 4, 5, 6, 7, 8, 10, 12, 16, 20, 24 }) layersBox.addItem (juce::String (i) + " layers", i);
+            addChildComponent (rowBar);
+            rowBar.setAutoHide (false);
+            rowBar.addListener (this);
             layersBox.setSelectedId (6, juce::dontSendNotification);
             const char* en[] = { "Chill", "Normal", "Hype" };
             for (int i = 0; i < 3; ++i) { auto* c = energy.add (new Chip (en[i])); c->onClick = [this, i] { setSeg (energy, i); }; addAndMakeVisible (c); }
@@ -1562,7 +1567,7 @@ namespace studio
 
         void paint (juce::Graphics& g) override
         {
-            title (g, getLocalBounds(), "Stack - " + juce::String (layers.size()) + " of 8 layers");
+            title (g, getLocalBounds(), "Stack - " + juce::String (layers.size()) + (layers.size() == 1 ? " layer" : " layers"));
             label (g, optLabel, "Genre and feel");
             label (g, addLabel, "Add a part");
             if (const auto* st = style())
@@ -1570,6 +1575,7 @@ namespace studio
             if (layers.isEmpty()) note (g, rowArea (0).withHeight (60), "Pick a genre and press Build, or build around the sound selected in Browse. Use < > on a layer to cycle through other sounds of that kind, and the lock to keep it when you build again.");
             for (int i = 0; i < layers.size(); ++i)
             {
+                if (! shown (i)) continue;
                 auto row = rowArea (i);
                 auto* L = layers[i];
                 const bool dim = L->mute_ || (anySolo() && ! L->solo_);
@@ -1580,10 +1586,10 @@ namespace studio
                 g.fillRoundedRectangle ((float) row.getX() + 6.0f, (float) row.getY() + 8.0f, 4.0f, (float) row.getHeight() - 16.0f, 2.0f);
                 auto t = row.withTrimmedLeft (18).withWidth (juce::jmax (80, row.getWidth() - 330));
                 g.setColour (dim ? muted : ink);
-                g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+                g.setFont (look::font (13.0f, juce::Font::bold));
                 g.drawFittedText (L->name, t.removeFromTop (row.getHeight() / 2).withTrimmedTop (4), juce::Justification::bottomLeft, 1);
                 g.setColour (muted);
-                g.setFont (juce::FontOptions (11.0f));
+                g.setFont (look::font (11.0f));
                 juce::String sub = L->gen >= 0 ? L->detail : L->inst + (L->loop ? " loop" : " one-shot") + (L->sound.getProperty ("g", "").toString().isNotEmpty() ? " - " + L->sound.getProperty ("g", "").toString() : juce::String());
                 if (L->of > 0) sub << "  -  " << L->at << " of " << L->of;
                 g.drawFittedText (sub, t, juce::Justification::topLeft, 1);
@@ -1591,7 +1597,7 @@ namespace studio
                 const auto chip = [&] (juce::Rectangle<int> b, const juce::String& text, juce::Colour col)
                 {
                     g.setColour (panel2); g.fillRoundedRectangle (b.toFloat(), 6.0f);
-                    g.setColour (dim ? muted : col); g.setFont (juce::FontOptions (11.5f, juce::Font::bold));
+                    g.setColour (dim ? muted : col); g.setFont (look::font (11.5f, juce::Font::bold));
                     g.drawFittedText (text, b.reduced (8, 0), juce::Justification::centredLeft, 1);
                 };
                 chip (turnArea (i), L->turn == 1 ? "Call: bars 1-2" : L->turn == 2 ? "Answer: bars 3-4" : "Always on", L->turn == 1 ? gold : L->turn == 2 ? cyan : muted);
@@ -1632,8 +1638,16 @@ namespace studio
             place (instAdd, 4);
             place (genAdd, 0);
             rowsTop = y + 40;
+            const int fit = juce::jmax (1, (getHeight() - rowsTop) / 48), over = roomy() ? 0 : juce::jmax (0, layers.size() - fit);
+            firstRow = juce::jlimit (0, over, firstRow);
+            rowBar.setVisible (over > 0);
+            rowBar.setBounds (getWidth() - 10, rowsTop, 10, fit * 48 - 6);
+            rowBar.setRangeLimits (0.0, (double) juce::jmax (1, layers.size()), juce::dontSendNotification);
+            rowBar.setCurrentRange ((double) firstRow, (double) fit, juce::dontSendNotification);
             for (int i = 0; i < layers.size(); ++i)
             {
+                for (juce::Component* c : std::initializer_list<juce::Component*> { &layers[i]->remove, &layers[i]->vol, &layers[i]->solo, &layers[i]->mute, &layers[i]->lock, &layers[i]->tmBtn, &layers[i]->next, &layers[i]->prev }) c->setVisible (shown (i));
+                if (! shown (i)) continue;
                 auto rr = rowArea (i).reduced (6, 8);
                 auto* L = layers[i];
                 L->remove.setBounds (rr.removeFromRight (28)); rr.removeFromRight (4);
@@ -1658,11 +1672,22 @@ namespace studio
             struct Step { float v = 0.0f; int pitch = 0, roll = 1, chance = 100; };
             std::vector<Step> pat; juce::String patName, patCat; float patSwing = 0.0f; bool patCut = true;   // a one-shot's rhythm (empty: once a bar)
             int turn = 0;   // call and response: 0 always, 1 calls, 2 answers
-            juce::Slider vol; juce::TextButton remove { "x" }, prev { "<" }, next { ">" }, mute { "M" }, solo { "S" }, lock { "Lock" }, tmBtn { "1x" };
+            juce::Slider vol; juce::TextButton remove { juce::String::fromUTF8 ("\xc3\x97") }, prev { juce::String::fromUTF8 ("\xe2\x97\x80") }, next { juce::String::fromUTF8 ("\xe2\x96\xb6") }, mute { "M" }, solo { "S" }, lock { "Lock" }, tmBtn { "1x" };
         };
         // rows show their pattern and turn when there is room for it
         bool roomy() const { return rowsTop + layers.size() * 72 <= getHeight(); }
-        juce::Rectangle<int> rowArea (int i) const { return { 0, rowsTop + i * (roomy() ? 72 : 48), getWidth(), 42 }; }
+        // more layers than fit: the list scrolls a row at a time
+        bool shown (int i) const { return roomy() || (i >= firstRow && i < firstRow + juce::jmax (1, (getHeight() - rowsTop) / 48)); }
+        void scrollRows (int to) { const int was = firstRow; firstRow = to; resized(); if (was != firstRow) repaint(); }
+        void scrollBarMoved (juce::ScrollBar*, double start) override { scrollRows ((int) std::lround (start)); }
+        void mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w) override
+        {
+            if (! rowBar.isVisible() || e.getEventRelativeTo (this).y < rowsTop) return;
+            wheel -= w.deltaY * (w.isReversed ? -1.0f : 1.0f) * (w.isSmooth ? 14.0f : 6.0f);
+            const int step = (int) wheel;
+            if (step != 0) { wheel -= (float) step; scrollRows (firstRow + step); }
+        }
+        juce::Rectangle<int> rowArea (int i) const { return shown (i) ? juce::Rectangle<int> (0, rowsTop + (i - (roomy() ? 0 : firstRow)) * (roomy() ? 72 : 48), getWidth() - (rowBar.isVisible() ? 14 : 0), 42) : juce::Rectangle<int> (-9000, -9000, 1, 1); }
         juce::Rectangle<int> extraArea (int i) const { return roomy() ? juce::Rectangle<int> (18, rowsTop + i * 72 + 40, getWidth() - 26, 22) : juce::Rectangle<int>(); }
         juce::Rectangle<int> turnArea (int i) const { return extraArea (i).withWidth (extraArea (i).isEmpty() ? 0 : 118); }
         juce::Rectangle<int> patArea (int i) const { auto e = extraArea (i); return e.isEmpty() || layers[i]->loop ? juce::Rectangle<int>() : e.withTrimmedLeft (124).withWidth (170); }
@@ -1810,7 +1835,7 @@ namespace studio
             auto* N = new Layer();
             if (! load (*N, lib->getReference (c[0].second))) { delete N; return false; }
             for (int i = layers.size(); --i >= 0;) if (layers[i] != L && layers[i]->turn != 0 && ! layers[i]->locked) layers.remove (i);
-            if (layers.size() >= 8) { delete N; return false; }
+            if (layers.size() >= maxLayers) { delete N; return false; }
             fitPattern (*N, false);
             L->turn = 1; N->turn = 2;
             layers.insert (layers.indexOf (L) + 1, N);
@@ -1854,9 +1879,10 @@ namespace studio
             L.beats = L.loop ? juce::jmax (1.0, beatsAt (s, proc.renderBpm())) : 0.0;
             return true;
         }
+    public:
         void addLayer (const juce::var& s)
         {
-            if (layers.size() >= 8) return;
+            if (layers.size() >= maxLayers) return;
             auto* L = new Layer();
             if (! load (*L, s)) { delete L; return; }
             fitPattern (*L, false);
@@ -1957,7 +1983,7 @@ namespace studio
         // generator layers: chords, a bass line or a melody in the session key, in the stack's genre
         void addGen (int which)
         {
-            if (layers.size() >= 8) return;
+            if (layers.size() >= maxLayers) return;
             auto* L = new Layer();
             L->gen = which;
             L->seed = (juce::uint32) juce::Random::getSystemRandom().nextInt();
@@ -2029,8 +2055,18 @@ namespace studio
                 auto* L = new Layer();
                 if (load (*L, s)) { fitPattern (*L, false); layers.add (L); countCandidates (*L); } else delete L;
             }
+            // bigger stacks go round again for more of each kind, a little quieter each time
+            for (int round = 1; round < 5 && layers.size() < maxL; ++round)
+                for (auto& r : roles)
+                {
+                    if (layers.size() >= maxL) break;
+                    auto s = pickFor (r, r == "Drums" || r == "Percussion" || r == "FX");
+                    if (! s.isObject() || used (s)) continue;
+                    auto* L = new Layer();
+                    if (load (*L, s)) { fitPattern (*L, false); layers.add (L); countCandidates (*L); setupSlider (L->vol, 0.0, 1.2, (L->inst == "Drums" ? 0.85 : 0.75) * (1.0 - 0.14 * round)); L->ready = true; } else delete L;
+                }
             // drum & bass talks: a second bass answers the first
-            if (st != nullptr && std::regex_search (std::string (st->name) + " " + st->related, std::regex ("drum & bass|jungle|jump up|neuro|dubstep|garage", std::regex::icase)) && layers.size() < 8)
+            if (st != nullptr && std::regex_search (std::string (st->name) + " " + st->related, std::regex ("drum & bass|jungle|jump up|neuro|dubstep|garage", std::regex::icase)) && layers.size() < maxLayers)
             {
                 bool turns = false;
                 for (auto* L : layers) turns = turns || L->turn != 0;
@@ -2039,7 +2075,8 @@ namespace studio
             // no harmony in the stack yet: add the chord generator in the genre's style
             bool harmonic = false;
             for (auto* L : layers) if (L->gen == 0 || ((L->inst == "Keys" || L->inst == "Synth" || L->inst == "Pads") && L->sound.getProperty ("key", "").toString().isNotEmpty())) harmonic = true;
-            if (! harmonic && layers.size() < juce::jmin (8, maxL + 1)) { auto* L = new Layer(); L->gen = 0; L->seed = (juce::uint32) juce::Random::getSystemRandom().nextInt(); L->inst = "Keys"; renderGen (*L); layers.add (L); }
+            if (! harmonic && layers.size() < juce::jmin (maxLayers, maxL + 1)) { auto* L = new Layer(); L->gen = 0; L->seed = (juce::uint32) juce::Random::getSystemRandom().nextInt(); L->inst = "Keys"; renderGen (*L); layers.add (L); }
+            lastCount = 9999; firstRow = 0;
             rebuildRows();
             render();
         }
@@ -2051,6 +2088,7 @@ namespace studio
                 auto* L = layers[i];
                 setupSlider (L->vol, 0.0, 1.2, L->ready ? L->vol.getValue() : (L->inst == "Drums" ? 0.85 : 0.75));
                 L->ready = true;
+                L->vol.setScrollWheelEnabled (false);
                 L->vol.onDragEnd = [this] { render(); };
                 L->remove.onClick = [this, L] { juce::Component::SafePointer<StackTool> self (this); juce::MessageManager::callAsync ([self, L] { if (self == nullptr) return; self->layers.removeObject (L); self->rebuildRows(); self->render(); }); };
                 L->prev.onClick = [this, L] { cycle (L, -1); };
@@ -2069,6 +2107,8 @@ namespace studio
                 for (juce::Component* c : { (juce::Component*) &L->vol, (juce::Component*) &L->remove, (juce::Component*) &L->prev, (juce::Component*) &L->next,
                                             (juce::Component*) &L->mute, (juce::Component*) &L->solo, (juce::Component*) &L->lock, (juce::Component*) &L->tmBtn }) addAndMakeVisible (c);
             }
+            if (layers.size() > lastCount) firstRow = layers.size();   // a new layer scrolls into view
+            lastCount = layers.size();
             resized();
             repaint();
         }
@@ -2231,6 +2271,9 @@ namespace studio
         juce::OwnedArray<Layer> layers;
         juce::OwnedArray<Chip> instAdd, genAdd, energy, variation;
         juce::ComboBox genreBox, layersBox;
+        static constexpr int maxLayers = 64;
+        juce::ScrollBar rowBar { true };
+        int firstRow = 0, lastCount = 0; float wheel = 0.0f;
         juce::Rectangle<int> addLabel, optLabel, styleNote;
         int rowsTop = 200;
     public:
@@ -2252,7 +2295,7 @@ namespace studio
         {
             const auto r = getLocalBounds().toFloat().reduced (0.5f);
             g.setColour (panel); g.fillRoundedRectangle (r, 9.0f);
-            g.setFont (juce::FontOptions (12.5f, juce::Font::bold));
+            g.setFont (look::font (12.5f, juce::Font::bold));
             for (int i = 0; i < (int) items.size(); ++i)
             {
                 const auto c = area (i);
@@ -2268,7 +2311,7 @@ namespace studio
         void mouseExit (const juce::MouseEvent&) override { over = -1; repaint(); }
         void mouseDown (const juce::MouseEvent& e) override { const int i = at (e.x); if (i < 0 || items[(size_t) i].second == sel) return; sel = items[(size_t) i].second; repaint(); if (onChange) onChange(); }
     private:
-        static int cell (const juce::String& t) { return juce::GlyphArrangement::getStringWidthInt (juce::Font (juce::FontOptions (12.5f, juce::Font::bold)), t) + 14; }
+        static int cell (const juce::String& t) { return juce::GlyphArrangement::getStringWidthInt (juce::Font (look::font (12.5f, juce::Font::bold)), t) + 14; }
         juce::Rectangle<int> area (int i) const
         {
             const float k = (float) getWidth() / (float) juce::jmax (1, width());
@@ -2312,20 +2355,20 @@ namespace studio
                     g.fillAll (i == playing ? juce::Colour (0xff2c2640) : panel);
                     g.setColour (col); g.fillRect (r.withHeight (4));
                     auto t = r.reduced (r.getWidth() < 62 ? 4 : 9, 0).withTrimmedTop (getHeight() < 95 ? 6 : 10);
-                    g.setColour (muted); g.setFont (juce::FontOptions (11.5f)); g.drawText (c.num, t.removeFromTop (14), juce::Justification::left, true);
+                    g.setColour (muted); g.setFont (look::font (11.5f)); g.drawText (c.num, t.removeFromTop (14), juce::Justification::left, true);
                     const auto nameArea = t.removeFromTop (24);
-                    float size = 18.0f; while (size > 9.0f && juce::GlyphArrangement::getStringWidthInt (juce::Font (juce::FontOptions (size, juce::Font::bold)), c.name) > nameArea.getWidth()) size -= 0.5f;
-                    g.setColour (col); g.setFont (juce::FontOptions (size, juce::Font::bold)); g.drawFittedText (c.name, nameArea, juce::Justification::centredLeft, 1, 0.7f);
-                    g.setColour (muted); g.setFont (juce::FontOptions (11.5f)); g.drawText (juce::String (juce::roundToInt (beats (i))) + (r.getWidth() < 62 ? "" : beats (i) == 1.0 ? " beat" : " beats"), t.removeFromTop (15), juce::Justification::left, true);
+                    float size = 18.0f; while (size > 9.0f && juce::GlyphArrangement::getStringWidthInt (juce::Font (look::font (size, juce::Font::bold)), c.name) > nameArea.getWidth()) size -= 0.5f;
+                    g.setColour (col); g.setFont (look::font (size, juce::Font::bold)); g.drawFittedText (c.name, nameArea, juce::Justification::centredLeft, 1, 0.7f);
+                    g.setColour (muted); g.setFont (look::font (11.5f)); g.drawText (juce::String (juce::roundToInt (beats (i))) + (r.getWidth() < 62 ? "" : beats (i) == 1.0 ? " beat" : " beats"), t.removeFromTop (15), juce::Justification::left, true);
                     g.setColour (line2); g.fillRect (r.getX(), foot(), r.getWidth(), 1);
-                    if (narrow (r)) { g.setColour (hot == i * 8 + 7 ? ink : muted); g.setFont (juce::FontOptions (13.0f, juce::Font::bold)); g.drawText ("...", r.withTop (foot()), juce::Justification::centred); }
+                    if (narrow (r)) { g.setColour (hot == i * 8 + 7 ? ink : muted); g.setFont (look::font (13.0f, juce::Font::bold)); g.drawText ("...", r.withTop (foot()), juce::Justification::centred); }
                     else for (int b = 0; b < 4; ++b)
                     {
                         const auto q = button (r, b);
                         if (hot == i * 8 + b) { g.setColour (line); g.fillRect (q); }
                         static const char* n[] = { "Lock", "Vary", "+", "?" };
                         g.setColour (b == 0 && c.locked ? gold : hot == i * 8 + b ? ink : muted);
-                        g.setFont (juce::FontOptions (b < 2 ? 11.5f : 14.0f, b < 2 && ! (b == 0 && c.locked) ? juce::Font::plain : juce::Font::bold));
+                        g.setFont (look::font (b < 2 ? 11.5f : 14.0f, b < 2 && ! (b == 0 && c.locked) ? juce::Font::plain : juce::Font::bold));
                         g.drawText (b == 0 && c.locked ? "Locked" : n[b], q, juce::Justification::centred, false);
                     }
                 }
@@ -2407,8 +2450,8 @@ namespace studio
                 g.setColour (t.on || i == held ? violet.withAlpha (0.45f) : i == hot ? panel2 : panel); g.fillRoundedRectangle (r.toFloat(), 8.0f);
                 g.setColour (t.on ? violet : line2); g.drawRoundedRectangle (r.toFloat().reduced (0.5f), 8.0f, 1.0f);
                 auto q = r.reduced (9, 4);
-                if (t.b.isNotEmpty()) { g.setColour (muted); g.setFont (juce::FontOptions (10.5f)); g.drawText (t.b, q.removeFromBottom (13), juce::Justification::left, true); }
-                g.setColour (t.dim ? muted : t.col.getAlpha() ? t.col : ink); g.setFont (juce::FontOptions (13.0f, juce::Font::bold)); g.drawText (t.a, q, juce::Justification::centredLeft, true);
+                if (t.b.isNotEmpty()) { g.setColour (muted); g.setFont (look::font (10.5f)); g.drawText (t.b, q.removeFromBottom (13), juce::Justification::left, true); }
+                g.setColour (t.dim ? muted : t.col.getAlpha() ? t.col : ink); g.setFont (look::font (13.0f, juce::Font::bold)); g.drawText (t.a, q, juce::Justification::centredLeft, true);
             }
         }
         static int heightFor (int n, int w, int cw, int ch) { const int per = juce::jmax (1, (w + 6) / (cw + 6)); return ((n + per - 1) / per) * (ch + 6); }
@@ -2548,7 +2591,7 @@ namespace studio
                 addChildComponent (*sp.s);
             }
             feelText();
-            for (auto* l : { &moodLbl, &swingLbl, &strumLbl, &humanLbl, &accentLbl }) { l->setColour (juce::Label::textColourId, muted); l->setFont (juce::FontOptions (11.0f, juce::Font::bold)); addChildComponent (*l); }
+            for (auto* l : { &moodLbl, &swingLbl, &strumLbl, &humanLbl, &accentLbl }) { l->setColour (juce::Label::textColourId, muted); l->setFont (look::font (11.0f, juce::Font::bold)); addChildComponent (*l); }
             addAndMakeVisible (trStep);
             trStep.onChange = [this] { render(); };
             addAndMakeVisible (undoBtn); addAndMakeVisible (redoBtn);
@@ -2593,7 +2636,7 @@ namespace studio
             title (g, getLocalBounds(), "Chords - " + keyText());
             if (shownCrate)
             {
-                g.setColour (muted); g.setFont (juce::FontOptions (11.5f));
+                g.setColour (muted); g.setFont (look::font (11.5f));
                 const char* t[] = { "Colour", "Voicing", "Rhythm", "Top line" };
                 for (int i = 0; i < 4; ++i) g.drawText (t[i], labSeg[i], juce::Justification::centredLeft, true);
                 if (pages.getSelectedId() == 1) for (int q = 0; q < 2; ++q) { g.drawText ("Busy", labBusy[q], juce::Justification::centredRight, true); }
@@ -2620,12 +2663,12 @@ namespace studio
                 g.setColour (c.withAlpha (0.4f + 0.6f * n.vel));
                 g.fillRoundedRectangle ((float) roll.getX() + (float) n.start * bw, (float) roll.getBottom() - footH - (n.pitch - lo + 1) * rh, juce::jmax (2.0f, (float) n.len * bw - 1.0f), juce::jmax (2.0f, rh - 1.0f), 2.0f);
             }
-            g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+            g.setFont (look::font (11.0f, juce::Font::bold));
             g.setColour (ink);
             if (fromCrate)
             {
                 double a0 = 0.0;
-                g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+                g.setFont (look::font (12.0f, juce::Font::bold));
                 for (int i = 0; i < names.size() && i < (int) chordBeats.size(); ++i)
                 {
                     const int x = (int) (roll.getX() + a0 * bw), w = (int) (chordBeats[(size_t) i] * bw);
@@ -2638,7 +2681,7 @@ namespace studio
             else
                 for (int i = 0; i < names.size(); ++i)
                     g.drawText (names[i], (int) (roll.getX() + i * 4 * bw) + 6, roll.getBottom() - 18, (int) (4 * bw) - 8, 16, juce::Justification::left);
-            if (waiting) { g.setColour (muted); g.setFont (juce::FontOptions (11.0f)); g.drawText ("Asking Crate...", roll.reduced (8), juce::Justification::bottomRight); }
+            if (waiting) { g.setColour (muted); g.setFont (look::font (11.0f)); g.drawText ("Asking Crate...", roll.reduced (8), juce::Justification::bottomRight); }
         }
         void resized() override
         {
@@ -3157,932 +3200,6 @@ namespace studio
         juce::Rectangle<int> labKey, labProg, labSound;
     };
 
-    /* ======================================================================
-       Kit: PocketKit's drum machine, like a drum lane in Crate: sound controls per drum,
-       library one-shots you can cycle (genre-accurate), and drops from Browse or Finder
-       ====================================================================== */
-    class KitTool : public Tool, public juce::FileDragAndDropTarget
-    {
-    public:
-        KitTool (CrateBridgeProcessor& p, std::function<juce::var()> sel) : Tool (p, std::move (sel))
-        {
-            addAndMakeVisible (genreBox);
-            for (int i = 0; i < pk::kNumGenres; ++i) genreBox.addItem (pk::genreProfile (i).name, i + 1);
-            genreBox.setSelectedId (2, juce::dontSendNotification);
-            genreBox.onChange = [this] { newBoth(); };
-            addAndMakeVisible (beatBtn); beatBtn.onClick = [this] { newBeat(); render(); };
-            addAndMakeVisible (kitBtn); kitBtn.onClick = [this] { newKit(); loadVoiceControls(); render(); };
-            addAndMakeVisible (bothBtn); bothBtn.onClick = [this] { newBoth(); };
-            addAndMakeVisible (libBtn);
-            libBtn.setTooltip ("Fill every row with one-shots from your library that fit the genre");
-            libBtn.onClick = [this] { fromLibrary(); };
-            addAndMakeVisible (clearBtn);
-            clearBtn.onClick = [this] { for (auto& r : steps) for (auto& s : r) s = 0.0f; repaint(); render(); };
-            // length, bars and fills
-            addAndMakeVisible (barsBox);
-            barsBox.addItem ("1 bar", 1); barsBox.addItem ("2 bars", 2); barsBox.addItem ("4 bars", 4);
-            barsBox.setSelectedId (1, juce::dontSendNotification);
-            barsBox.setTooltip ("How long the beat is before it repeats");
-            barsBox.onChange = [this] { setKitBars (barsBox.getSelectedId()); };
-            for (int i = 0; i < 4; ++i)
-            {
-                auto* c = barChips.add (new Chip ("Bar " + juce::String (i + 1)));
-                c->onClick = [this, i] { showBar (i); };
-                addChildComponent (c);
-            }
-            barChips[0]->setToggleState (true, juce::dontSendNotification);
-            for (auto* c : { &fillType, &fillLen }) addAndMakeVisible (*c);
-            const char* ft[] = { "Snare roll", "Tom run", "Build", "Drop", "Stutter", "Shuffle" };
-            for (int i = 0; i < 6; ++i) fillType.addItem (ft[i], i + 1);
-            fillType.setSelectedId (1, juce::dontSendNotification);
-            fillLen.addItem ("Last beat", 4); fillLen.addItem ("Last 2 beats", 8); fillLen.addItem ("Last half", 12);
-            fillLen.setSelectedId (8, juce::dontSendNotification);
-            fillType.onChange = [this] { if (hasFill) makeFill(); };
-            fillLen.onChange = [this] { if (hasFill) makeFill(); };
-            addAndMakeVisible (fillBtn);
-            fillBtn.setTooltip ("A fill at the end of the last bar (press again for another)");
-            fillBtn.onClick = [this] { fillSeed = (juce::uint32) juce::Random::getSystemRandom().nextInt(); makeFill(); };
-            addAndMakeVisible (noFillBtn);
-            noFillBtn.onClick = [this] { removeFill(); };
-            addAndMakeVisible (primary (&playBtn));
-            playBtn.onClick = [this] { if (proc.currentTag() == tagKit) proc.stopSound(); else render(); };
-            addAndMakeVisible (midiBtn);
-            midiBtn.setTooltip ("Play this kit from your DAW (General MIDI drum notes: C1 kick, D1 snare, F#1 hat ...)");
-            midiBtn.onClick = [this] { toMidi(); };
-            setupSlider (swing, 0.0, 0.5, 0.0);
-            swing.onDragEnd = [this] { render(); };
-            addAndMakeVisible (swing);
-
-            // the selected drum
-            for (auto* b : { &prevS, &nextS, &optsBtn, &useSelBtn, &synthBtn, &rollBtn, &growBtn }) addAndMakeVisible (*b);
-            growBtn.setTooltip ("Breed new sounds from the one on this drum, like Grow in Crate");
-            growBtn.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff2f5a2b));
-            growBtn.onClick = [this] { openGrow (selV); };
-            addChildComponent (growPanel);
-            growPanel.onClose = [this] { growPanel.setVisible (false); };
-            growPanel.onPlay = [this] (const std::vector<float>& x) { proc.playRendered (stereo (x), "Grow", false, 0.0); };
-            growPanel.onUse = [this] (const pk::Gene& g, const std::vector<float>& x) { useGrown (g, x); };
-            prevS.setTooltip ("Previous one-shot from your library for this drum");
-            nextS.setTooltip ("Next one-shot from your library for this drum");
-            prevS.onClick = [this] { cycle (selV, -1); };
-            nextS.onClick = [this] { cycle (selV, 1); };
-            optsBtn.onClick = [this] { showOptions (selV); };
-            useSelBtn.onClick = [this] { useSelectedOn (selV); };
-            synthBtn.onClick = [this] { samples[selV] = nullptr; sampleNames.set (selV, {}); afterChange (selV); };
-            rollBtn.setTooltip ("A new synth sound for this drum, in the genre");
-            rollBtn.onClick = [this] { juce::Random r; pk::Rng rng ((juce::uint64) r.nextInt64()); pk::VoiceParams tmp[pk::kNumVoices]; pk::generateKit (pk::genreProfile (genre), rng, tmp); params[selV] = tmp[selV]; samples[selV] = nullptr; sampleNames.set (selV, {}); loadVoiceControls(); afterChange (selV); };
-            // the Break row, the Perc loop row, the kit folder and the Drum Rack
-            for (auto* b : { &brPrev, &brNext, &brNew, &lpPrev, &lpNext, &saveKitBtn }) addAndMakeVisible (*b);
-            addAndMakeVisible (dragRack);
-            brPrev.setTooltip ("Previous break (Amen, Funky, Think, Boogie)");
-            brNext.setTooltip ("Next break");
-            brPrev.onClick = [this] { brIdx = (brIdx + 3) % 4; brOn = true; render(); repaint(); };
-            brNext.onClick = [this] { brIdx = (brIdx + 1) % 4; brOn = true; render(); repaint(); };
-            brNew.setTooltip ("A new chop of the break, with new break drums");
-            brNew.onClick = [this] { newBreak(); render(); repaint(); };
-            lpPrev.setTooltip ("Previous percussion loop from your library that suits the genre");
-            lpNext.setTooltip ("Next percussion loop from your library that suits the genre");
-            lpPrev.onClick = [this] { cycleLoop (-1); };
-            lpNext.onClick = [this] { cycleLoop (1); };
-            saveKitBtn.setTooltip ("Save the kit's sounds, loops, MIDI and an Ableton Drum Rack to Music/Crate/PocketKit kits, then show the folder");
-            saveKitBtn.onClick = [this] { auto r = exportKit(); if (r.dir.isDirectory()) r.dir.revealToUser(); repaint(); };
-            const char* kn[] = { "Level", "Tune", "Decay", "Tone", "Punch", "Grit", "Pan", "Drive", "Output", "Break", "Perc loop", "Room" };
-            const double lo[] = { 0, -12, 0.1, 0, 0, 0, -1, 0, -24, 0, 0, 0 }, hi[] = { 1, 12, 4, 1, 1, 1, 1, 1, 6, 1.2, 1.2, 1 };
-            for (int i = 0; i < 12; ++i)
-            {
-                auto* s = knobs.add (new juce::Slider());
-                setupSlider (*s, lo[i], hi[i], 0.0);
-                s->setColour (juce::Slider::trackColourId, i >= 9 ? gold : i >= 7 ? violet : accent);
-                s->onValueChange = [this, i] { storeKnob (i); };
-                s->onDragEnd = [this] { if (proc.currentTag() == tagKit) render(); };
-                addAndMakeVisible (s);
-                knobNames.add (kn[i]);
-            }
-            newBoth (false);
-            loadVoiceControls();
-        }
-
-        // drop a sample (from Browse or Finder) on a row
-        bool isInterestedInFileDrag (const juce::StringArray& files) override
-        {
-            for (auto& f : files) if (f.endsWithIgnoreCase (".wav") || f.endsWithIgnoreCase (".aif") || f.endsWithIgnoreCase (".aiff") || f.endsWithIgnoreCase (".flac") || f.endsWithIgnoreCase (".mp3")) return true;
-            return false;
-        }
-        void fileDragMove (const juce::StringArray&, int, int y) override { int v = rowAt (y); if (v > 7) v = -1; if (v != dropRow) { dropRow = v; repaint(); } }
-        void fileDragExit (const juce::StringArray&) override { dropRow = -1; repaint(); }
-        void filesDropped (const juce::StringArray& files, int, int y) override
-        {
-            const int v = rowAt (y);
-            dropRow = -1;
-            if (v >= 0 && v < 8) loadSample (v, juce::File (files[0]), juce::File (files[0]).getFileNameWithoutExtension());
-            repaint();
-        }
-        void useSelectedOn (int v)
-        {
-            auto s = selected();
-            if (s.isObject()) loadSample (v, juce::File (s.getProperty ("p", "").toString()), s.getProperty ("n", "").toString());
-        }
-
-        void paint (juce::Graphics& g) override
-        {
-            title (g, getLocalBounds(), juce::String ("Pocket Kit - ") + pk::genreProfile (genre).name + (kitBars > 1 ? "  (editing bar " + juce::String (editBar + 1) + " of " + juce::String (kitBars) + (hasFill && editBar == kitBars - 1 ? ", with the fill" : "") + ")" : juce::String (hasFill ? "  (with a fill)" : "")));
-            label (g, swingLabel, "Swing");
-            label (g, selLabel, juce::String ("Selected: ") + pk::voiceName (selV) + (samples[selV] != nullptr ? " - " + sampleNames[selV] : juce::String (" - synth")) + (cands > 0 ? " (" + juce::String (candAt) + " of " + juce::String (cands) + ")" : juce::String()));
-            for (int i = 0; i < knobs.size(); ++i) { g.setColour (muted); g.setFont (juce::FontOptions (10.5f)); g.drawText (knobNames[i], knobs[i]->getBounds().translated (0, -13).withHeight (13), juce::Justification::centredLeft, true); }
-            midiBtn.setToggleState (proc.samplerOwner == tagKit, juce::dontSendNotification);
-            const auto gr = gridArea();
-            const float rh = (float) gr.getHeight() / 10.0f, sw = (float) (gr.getWidth() - nameW) / 16.0f;
-            paintExtraRows (g, gr, rh, sw);
-            for (int v = 0; v < 8; ++v)
-            {
-                auto nameR = juce::Rectangle<float> ((float) gr.getX(), (float) gr.getY() + (float) v * rh + 2.0f, (float) nameW - 6.0f, rh - 4.0f);
-                const bool sampled = samples[v] != nullptr;
-                g.setColour (dropRow == v ? violet.withAlpha (0.5f) : v == selV ? panel2 : panel);
-                g.fillRoundedRectangle (nameR, 6.0f);
-                if (dropRow == v || v == selV) { g.setColour (dropRow == v ? lilac : accent.withAlpha (0.8f)); g.drawRoundedRectangle (nameR, 6.0f, 1.5f); }
-                g.setColour (sampled ? gold : ink);
-                g.setFont (juce::FontOptions (11.5f, juce::Font::bold));
-                g.drawFittedText (sampled ? sampleNames[v] : juce::String (pk::voiceName (v)), nameR.toNearestInt().reduced (8, 0), juce::Justification::centredLeft, 1);
-                for (int s = 0; s < 16; ++s)
-                {
-                    auto cell = juce::Rectangle<float> ((float) gr.getX() + (float) nameW + (float) s * sw + 1.5f, (float) gr.getY() + (float) v * rh + 2.0f, sw - 3.0f, rh - 4.0f);
-                    g.setColour (s % 4 == 0 ? panel2 : panel);
-                    g.fillRoundedRectangle (cell, 4.0f);
-                    if (steps[v][s] > 0.0f)
-                    {
-                        g.setColour (instColour (v >= pk::ClosedHat && v != pk::Tom ? "Percussion" : "Drums").withAlpha (0.45f + 0.55f * steps[v][s]));
-                        g.fillRoundedRectangle (cell.reduced (1.0f), 4.0f);
-                    }
-                }
-            }
-            note (g, gr.translated (0, gr.getHeight() + 4).withHeight (48), "Click a row name to select and hear it. Drop a sample on a row name, or double-click it to use the sound selected in Browse. Shift-click a step for a soft hit. Break: click a step to turn its slice on or off, shift-click to change the slice. Click Break or Perc loop to switch it on or off."
-                  + (rackNote.isNotEmpty() ? "\n" + rackNote : juce::String()));
-        }
-        void resized() override
-        {
-            auto r = getLocalBounds();
-            r.removeFromTop (30);
-            int y = flow (r, { { &genreBox, 140 }, { &bothBtn, 90 }, { &beatBtn, 84 }, { &kitBtn, 94 }, { &libBtn, 130 }, { &clearBtn, 60 } });
-            r.setTop (y + 8);
-            y = flow (r, { { &playBtn, 74 }, { &midiBtn, 120 }, { &sketchBtn, 86 }, { &dragRack, 150 }, { &saveKitBtn, 120 } });
-            r.setTop (y + 8);
-            y = flow (r, { { &brPrev, 30 }, { &brNext, 30 }, { &brNew, 96 }, { &lpPrev, 30 }, { &lpNext, 30 } });
-            r.setTop (y + 8);
-            {
-                std::vector<std::pair<juce::Component*, int>> items { { &barsBox, 84 } };
-                if (kitBars > 1) for (int i = 0; i < kitBars; ++i) items.push_back ({ barChips[i], barChips[i]->idealWidth() });
-                for (auto it : std::initializer_list<std::pair<juce::Component*, int>> { { &fillType, 110 }, { &fillLen, 110 }, { &fillBtn, 76 }, { &noFillBtn, 70 } }) items.push_back (it);
-                int x = r.getX(); y = r.getY();
-                for (auto& it : items) { if (x + it.second > r.getRight()) { x = r.getX(); y += 34; } it.first->setBounds (x, y, it.second, 28); x += it.second + 6; }
-                r.setTop (y + 36);
-            }
-            auto row = r.removeFromTop (22);
-            swingLabel = row.removeFromLeft (50);
-            swing.setBounds (row.removeFromLeft (juce::jmin (160, row.getWidth())));
-            r.removeFromTop (10);
-            selLabel = r.removeFromTop (16);
-            r.removeFromTop (4);
-            y = flow (r, { { &prevS, 30 }, { &nextS, 30 }, { &optsBtn, 84 }, { &useSelBtn, 120 }, { &synthBtn, 64 }, { &rollBtn, 60 }, { &growBtn, 64 } }, 28);
-            r.setTop (y + 18);
-            const int cols = juce::jlimit (3, 5, getWidth() / 120), cw = getWidth() / cols;
-            for (int i = 0; i < knobs.size(); ++i) knobs[i]->setBounds ((i % cols) * cw, r.getY() + (i / cols) * 36, cw - 12, 20);
-            gridTop = r.getY() + ((knobs.size() + cols - 1) / cols) * 36 + 6;
-            if (growPanel.isVisible()) placeGrow();
-        }
-        void mouseDown (const juce::MouseEvent& e) override
-        {
-            const auto gr = gridArea();
-            if (! gr.contains (e.getPosition())) return;
-            const int v = rowAt (e.y);
-            if (v < 0) return;
-            if (v == 8 || v == 9)
-            {
-                if (e.x < gr.getX() + nameW) { if (v == 8) brOn = ! brOn; else { if (lpPath.isEmpty()) { cycleLoop (1); return; } lpOn = ! lpOn; } render(); repaint(); return; }
-                if (v == 9) return;
-                const int s = juce::jlimit (0, 15, (e.x - gr.getX() - nameW) * 16 / juce::jmax (1, gr.getWidth() - nameW));
-                if (e.mods.isShiftDown()) brSl[s] = (juce::jmax (0, brSl[s]) + 1) % 16; else brSl[s] = brSl[s] >= 0 ? -1 : s;
-                brOn = true;
-                repaint();
-                render();
-                return;
-            }
-            if (e.x < gr.getX() + nameW)
-            {
-                if (e.getNumberOfClicks() == 2) { useSelectedOn (v); return; }
-                selV = juce::jmin (7, v);
-                loadVoiceControls();
-                if (e.mods.isPopupMenu()) { showOptions (v); return; }
-                if (proc.currentTag() != tagKit) audition (v);
-                repaint();
-                return;
-            }
-            const int s = juce::jlimit (0, 15, (e.x - gr.getX() - nameW) * 16 / juce::jmax (1, gr.getWidth() - nameW));
-            steps[v][s] = steps[v][s] > 0.0f ? 0.0f : (e.mods.isShiftDown() ? 0.45f : 1.0f);
-            repaint();
-            render();
-        }
-    private:
-        juce::Rectangle<int> gridArea() const { return { 0, gridTop, getWidth(), juce::jlimit (10 * 22, 10 * 32, getHeight() - gridTop - 56) }; }
-        // rows 0-7 are the drums, 8 the Break, 9 the Perc loop
-        int rowAt (int y) const { const auto gr = gridArea(); if (y < gr.getY() || y >= gr.getBottom()) return -1; return juce::jlimit (0, 9, (y - gr.getY()) * 10 / juce::jmax (1, gr.getHeight())); }
-
-        // Grow: a synth drum grows by its own knobs, a sample by a model of it
-        static juce::AudioBuffer<float> stereo (const std::vector<float>& x)
-        {
-            juce::AudioBuffer<float> b (2, (int) x.size());
-            for (int c = 0; c < 2; ++c) for (int i = 0; i < (int) x.size(); ++i) b.setSample (c, i, x[(size_t) i]);
-            return b;
-        }
-        void placeGrow()
-        {
-            // over the part of the tool that is on screen
-            auto area = getLocalBounds();
-            if (auto* vp = findParentComponentOfClass<juce::Viewport>()) if (vp->getViewedComponent() == this) area = area.getIntersection (vp->getViewArea());
-            growPanel.setBounds (area.withHeight (juce::jmin (640, area.getHeight())));
-        }
-        void openGrow (int v)
-        {
-            selV = growV = v;
-            loadVoiceControls();
-            pk::Gene g;
-            g.voice = v;
-            g.synth = params[v];
-            if (samples[v] != nullptr)
-            {
-                const auto& b = *samples[v];
-                std::vector<float> x ((size_t) b.getNumSamples());
-                for (int c = 0; c < b.getNumChannels(); ++c) for (int i = 0; i < b.getNumSamples(); ++i) x[(size_t) i] += b.getSample (c, i) / (float) b.getNumChannels();
-                g.sampled = true;
-                g.model = pk::analyseDrum (x, (float) proc.renderRate());
-            }
-            placeGrow();
-            growPanel.setVisible (true);
-            growPanel.toFront (false);
-            growPanel.start (g, pk::voiceName (v), proc.renderRate());
-        }
-        void useGrown (const pk::Gene& g, const std::vector<float>& x)
-        {
-            const auto keep = params[growV];
-            if (g.sampled)
-            {
-                const auto name = sampleNames[growV];
-                setSample (growV, stereo (x), name.endsWith (" (grown)") ? name : name + " (grown)", {});
-                params[growV] = keep;
-                params[growV].tune = 0.0f;
-            }
-            else
-            {
-                params[growV] = g.synth;
-                params[growV].level = keep.level;
-                params[growV].pan = keep.pan;
-            }
-            growPanel.setVisible (false);
-            selV = growV;
-            afterChange (growV);
-        }
-
-        // the selected drum's controls
-        void loadVoiceControls()
-        {
-            const auto& p = params[selV];
-            const double v[] = { p.level, p.tune, p.decay, p.tone, p.punch, p.grit, p.pan, drive, outDb, brLevel, lpLevel, room };
-            for (int i = 0; i < 12; ++i) knobs[i]->setValue (v[i], juce::dontSendNotification);
-            // samples only use level, tune and pan
-            for (int i = 2; i < 6; ++i) knobs[i]->setEnabled (samples[selV] == nullptr);
-            countCands();
-            repaint();
-        }
-        void storeKnob (int i)
-        {
-            auto& p = params[selV];
-            const float x = (float) knobs[i]->getValue();
-            switch (i)
-            {
-                case 0: p.level = x; break; case 1: p.tune = x; break; case 2: p.decay = x; break; case 3: p.tone = x; break;
-                case 4: p.punch = x; break; case 5: p.grit = x; break; case 6: p.pan = x; break; case 7: drive = x; break; case 8: outDb = x; break;
-                case 9: brLevel = x; break; case 10: lpLevel = x; break; default: room = x; break;
-            }
-        }
-        void afterChange (int v)
-        {
-            loadVoiceControls();
-            if (proc.currentTag() == tagKit) render(); else audition (v);
-            if (proc.samplerOwner == tagKit) toMidi (true);
-            repaint();
-        }
-
-        // library one-shots for a drum: matching type, in the kit's genre where your library has them
-        juce::Array<juce::var> candidatesFor (int v, bool& genreOk)
-        {
-            static const char* subs[8] = { "Kick", "Snare", "Clap,Snap", "Hi-hat", "Open hat,Cymbal", "Tom,Conga & bongo", "Rim,Cowbell & clave", "Cowbell & clave,Shaker,Tambourine,Rim" };
-            static const char* kw[8] = { "kick|kik|\\bbd\\b|808", "snare|snr|\\bsd\\b", "clap|clp|snap", "closed|\\bch\\b|hat|hh", "open|\\boh\\b|crash|ride|cymbal", "tom|conga|bongo", "rim|stick|clave|block", "cowbell|bell|shaker|tamb|perc" };
-            static const char* gmap[] = { "Trap,Hip Hop,Drill", "Hip Hop,Boom Bap,Lo-fi", "Lo-fi,Hip Hop,Jazz", "House,Deep House,Tech House", "Techno,Tech House", "DnB,Drum & Bass,Jungle", "Reggaeton,Dancehall,Latin,Trap", "Synthwave,Retro,Pop", "Soul,Funk,Motown", "Breakbeat,DnB,Hip Hop",
-                                          "Acoustic,Pop,Rock", "Funk,Soul,Disco", "Rock,Indie", "Jazz,Lo-fi,Soul", "Afro,Afrobeats,Amapiano", "UK Garage,Garage,House", "Footwork,Juke,Jersey Club,Trap", "Jump Up,DnB,Drum & Bass", "Neurofunk,DnB,Drum & Bass" };
-            juce::Array<juce::var> c, inGenre;
-            genreOk = true;
-            const auto* lib = librarySounds (proc);
-            if (lib == nullptr) return c;
-            juce::StringArray sb; sb.addTokens (subs[v], ",", "");
-            const std::regex re (kw[v], std::regex::icase);
-            juce::StringArray gs; gs.addTokens (gmap[juce::jlimit (0, 18, genre)], ",", "");
-            for (auto& s : *lib)
-            {
-                if ((bool) s.getProperty ("mi", false) || isLoop (s)) continue;
-                const auto inst = s.getProperty ("i", "").toString();
-                if (inst != "Drums" && inst != "Percussion") continue;
-                const auto sub = s.getProperty ("s", "").toString(), name = s.getProperty ("n", "").toString();
-                if (sub.isNotEmpty() ? ! sb.contains (sub) : ! std::regex_search (name.toStdString(), re)) continue;
-                if (v == 3 && (name.containsIgnoreCase ("open") || std::regex_search (name.toStdString(), std::regex ("\\boh\\b", std::regex::icase)))) continue;
-                c.add (s);
-                if (gs.contains (s.getProperty ("g", "").toString(), true)) inGenre.add (s);
-            }
-            struct ByName { static int compareElements (const juce::var& a, const juce::var& b) { return a.getProperty ("n", "").toString().compareNatural (b.getProperty ("n", "").toString()); } };
-            ByName cmp;
-            if (! inGenre.isEmpty()) { inGenre.sort (cmp); return inGenre; }
-            genreOk = c.isEmpty();
-            c.sort (cmp);
-            return c;
-        }
-        void countCands()
-        {
-            bool ok = true;
-            auto c = candidatesFor (selV, ok);
-            cands = c.size();
-            candAt = 0;
-            for (int i = 0; i < c.size(); ++i) if (c.getReference (i).getProperty ("p", "").toString() == samplePaths[selV]) candAt = i + 1;
-        }
-        void cycle (int v, int dir)
-        {
-            bool ok = true;
-            auto c = candidatesFor (v, ok);
-            if (c.isEmpty()) return;
-            int i = -1;
-            for (int k = 0; k < c.size(); ++k) if (c.getReference (k).getProperty ("p", "").toString() == samplePaths[v]) i = k;
-            i = i < 0 ? (dir > 0 ? 0 : c.size() - 1) : (i + dir + c.size()) % c.size();
-            const auto& s = c.getReference (i);
-            loadSample (v, juce::File (s.getProperty ("p", "").toString()), s.getProperty ("n", "").toString());
-        }
-        void showOptions (int v)
-        {
-            bool ok = true;
-            auto c = candidatesFor (v, ok);
-            juce::PopupMenu m;
-            m.addSectionHeader (juce::String (pk::voiceName (v)) + (c.isEmpty() ? " - no one-shots in your library" : ok ? " - " + juce::String (c.size()) + " in this genre" : " - " + juce::String (c.size()) + " (none tagged with this genre)"));
-            for (int i = 0; i < juce::jmin (24, c.size()); ++i)
-                m.addItem (i + 1, c.getReference (i).getProperty ("n", "").toString(), true, c.getReference (i).getProperty ("p", "").toString() == samplePaths[v]);
-            m.addSeparator();
-            m.addItem (900, "Use the sound selected in Browse", selected().isObject());
-            m.addItem (901, "Back to the synth", samples[v] != nullptr);
-            m.addItem (902, "Grow new sounds from this one...");
-            juce::Component::SafePointer<KitTool> sp (this);
-            m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&optsBtn), [sp, v, c] (int r)
-            {
-                if (sp == nullptr || r <= 0) return;
-                if (r == 900) { sp->useSelectedOn (v); return; }
-                if (r == 902) { sp->openGrow (v); return; }
-                if (r == 901) { sp->samples[v] = nullptr; sp->sampleNames.set (v, {}); sp->samplePaths.set (v, {}); sp->afterChange (v); return; }
-                const auto& s = c.getReference (r - 1);
-                sp->loadSample (v, juce::File (s.getProperty ("p", "").toString()), s.getProperty ("n", "").toString());
-            });
-        }
-        void fromLibrary()
-        {
-            int n = 0;
-            juce::Random r;
-            for (int v = 0; v < 8; ++v)
-            {
-                bool ok = true;
-                auto c = candidatesFor (v, ok);
-                if (c.isEmpty()) continue;
-                const auto& s = c.getReference (r.nextInt (c.size()));
-                juce::AudioBuffer<float> b;
-                if (! proc.readSound (juce::File (s.getProperty ("p", "").toString()), b)) continue;
-                setSample (v, std::move (b), s.getProperty ("n", "").toString(), s.getProperty ("p", "").toString());
-                ++n;
-            }
-            loadVoiceControls();
-            render();
-        }
-
-        void setSample (int v, juce::AudioBuffer<float>&& b, const juce::String& name, const juce::String& path)
-        {
-            const int maxLen = (int) (3.0 * proc.renderRate());
-            if (b.getNumSamples() > maxLen) b.setSize (2, maxLen, true, false, true);
-            samples[v] = std::make_unique<juce::AudioBuffer<float>> (std::move (b));
-            sampleNames.set (v, name);
-            samplePaths.set (v, path);
-            params[v].tune = 0.0f; params[v].pan = 0.0f; params[v].level = 0.8f;
-        }
-        void loadSample (int v, const juce::File& f, const juce::String& name)
-        {
-            juce::AudioBuffer<float> b;
-            if (! proc.readSound (f, b)) return;
-            setSample (v, std::move (b), name, f.getFullPathName());
-            selV = v;
-            afterChange (v);
-        }
-        void newKit() { juce::Random r; pk::Rng rng ((juce::uint64) r.nextInt64()); pk::VoiceParams keep[pk::kNumVoices]; for (int v = 0; v < 8; ++v) keep[v] = params[v]; pk::generateKit (pk::genreProfile (genre), rng, params); for (int v = 0; v < 8; ++v) if (samples[v] != nullptr) params[v] = keep[v]; }
-        void newBeat()
-        {
-            juce::Random r;
-            pk::Rng rng ((juce::uint64) r.nextInt64());
-            bool b[pk::kNumVoices][pk::kNumSteps];
-            pk::generateBeat (pk::genreProfile (genre), rng, b);
-            for (int v = 0; v < 8; ++v) for (int s = 0; s < 16; ++s) steps[v][s] = b[v][s] ? ((s % 4 == 0 || v <= pk::Clap) ? 1.0f : 0.75f) : 0.0f;
-            for (int bb = 0; bb < 4; ++bb) std::memcpy (pat[bb], steps, sizeof (steps));
-            // later bars vary a little: a ghost or a missing hat here and there
-            for (int bb = 1; bb < kitBars; ++bb)
-                for (int s = 0; s < 16; ++s)
-                {
-                    if (s % 2 == 1 && pat[bb][pk::Snare][s] <= 0.0f && rng.below (10) == 0) pat[bb][pk::Snare][s] = 0.4f;
-                    if (pat[bb][pk::ClosedHat][s] > 0.0f && s % 4 != 0 && rng.below (12) == 0) pat[bb][pk::ClosedHat][s] = 0.0f;
-                }
-            std::memcpy (steps, pat[editBar], sizeof (steps));
-            if (hasFill) { hasFill = false; makeFill(); }
-            swing.setValue (rng.in (pk::genreProfile (genre).swing), juce::dontSendNotification);
-        }
-        void newBoth (bool go = true)
-        {
-            genre = juce::jmax (0, genreBox.getSelectedId() - 1);
-            newKit();
-            newBeat();
-            newBreak();
-            loadVoiceControls();
-            repaint();
-            if (go) render();
-        }
-        // one hit of a drum, synthesized or sampled (with its tune, level and pan)
-        void voiceHit (int v, juce::AudioBuffer<float>& out, double sr)
-        {
-            if (samples[v] != nullptr)
-            {
-                const auto& p = params[v];
-                if (std::abs (p.tune) > 0.01f) resampleTo (*samples[v], (int) (samples[v]->getNumSamples() / std::pow (2.0, p.tune / 12.0)), out);
-                else { out.setSize (2, samples[v]->getNumSamples()); for (int c = 0; c < 2; ++c) out.copyFrom (c, 0, *samples[v], juce::jmin (c, samples[v]->getNumChannels() - 1), 0, samples[v]->getNumSamples()); }
-                const float a = (p.pan + 1.0f) * 0.25f * juce::MathConstants<float>::pi;
-                out.applyGain (0, 0, out.getNumSamples(), std::cos (a) * 1.414f * p.level);
-                out.applyGain (1, 0, out.getNumSamples(), std::sin (a) * 1.414f * p.level);
-                return;
-            }
-            pk::DrumEngine e;
-            e.prepare (sr);
-            for (int i = 0; i < 8; ++i) e.params[i] = params[i];
-            const int len = (int) ((v == pk::OpenHat || v == pk::Kick ? 1.6 : 0.9) * sr);
-            out.setSize (2, len);
-            out.clear();
-            e.trigger (v, 1.0f);
-            for (int i = 0; i < len; ++i) { float l, r; e.renderDry (l, r); out.setSample (0, i, l); out.setSample (1, i, r); }   // the engine applies level and pan
-        }
-        void audition (int v)
-        {
-            juce::AudioBuffer<float> b;
-            voiceHit (v, b, proc.renderRate());
-            proc.playRendered (std::move (b), pk::voiceName (v), false, 0.0);
-        }
-        // the bar being edited is in 'steps'; every bar lives in 'pat'
-        void syncBar() { std::memcpy (pat[editBar], steps, sizeof (steps)); }
-        void showBar (int b)
-        {
-            syncBar();
-            editBar = juce::jlimit (0, kitBars - 1, b);
-            std::memcpy (steps, pat[editBar], sizeof (steps));
-            for (int k = 0; k < barChips.size(); ++k) barChips[k]->setToggleState (k == editBar, juce::dontSendNotification);
-            repaint();
-        }
-        void setKitBars (int n)
-        {
-            syncBar();
-            const bool hadFill = hasFill;
-            if (hasFill) { std::memcpy (pat[kitBars - 1], fillBackup, sizeof (fillBackup)); hasFill = false; }
-            for (int b = kitBars; b < n; ++b) std::memcpy (pat[b], pat[0], sizeof (steps));   // new bars start as copies of bar 1
-            kitBars = n;
-            if (editBar >= kitBars) editBar = kitBars - 1;
-            std::memcpy (steps, pat[editBar], sizeof (steps));
-            if (hadFill) makeFill();
-            for (int k = 0; k < barChips.size(); ++k) barChips[k]->setVisible (k < kitBars && kitBars > 1);
-            showBar (juce::jmin (editBar, kitBars - 1));
-            resized();
-            render();
-        }
-        // a fill on the last bar: replaces its last beat, two beats or half bar
-        void makeFill()
-        {
-            syncBar();
-            auto& L = pat[kitBars - 1];
-            if (! hasFill) std::memcpy (fillBackup, L, sizeof (fillBackup));
-            else std::memcpy (L, fillBackup, sizeof (fillBackup));
-            const int len = fillLen.getSelectedId(), from = 16 - len, type = fillType.getSelectedId() - 1;
-            juce::Random R ((juce::int64) fillSeed);
-            for (int s = from; s < 16; ++s)
-            {
-                const float ramp = 0.45f + 0.55f * (float) (s - from + 1) / (float) len;
-                switch (type)
-                {
-                    case 0:   // snare roll, getting louder
-                        for (int v : { (int) pk::ClosedHat, (int) pk::OpenHat }) L[v][s] = 0.0f;
-                        L[pk::Snare][s] = ramp;
-                        if (s == from) L[pk::Kick][s] = 1.0f;
-                        break;
-                    case 1:   // tom run, toms and snare taking turns
-                        for (int v : { (int) pk::ClosedHat, (int) pk::OpenHat, (int) pk::Clap }) L[v][s] = 0.0f;
-                        L[pk::Tom][s] = (s - from) % 2 == 0 ? ramp : 0.0f;
-                        L[pk::Snare][s] = (s - from) % 2 == 1 ? ramp : 0.0f;
-                        if (s == from) L[pk::Kick][s] = 1.0f;
-                        break;
-                    case 2:   // build: 16th hats and claps stacking up
-                        L[pk::ClosedHat][s] = ramp;
-                        if (s >= 12) { L[pk::Clap][s] = ramp; L[pk::Snare][s] = ramp; }
-                        break;
-                    case 3:   // drop: everything out but a last kick
-                        for (int v = 0; v < 8; ++v) L[v][s] = 0.0f;
-                        if (s == 15) L[pk::Kick][s] = 0.8f;
-                        break;
-                    case 4:   // stutter: the first beat of the bar, again and again
-                        for (int v = 0; v < 8; ++v) L[v][s] = L[v][(s - from) % 4];
-                        break;
-                    default:  // shuffle: hits of the bar, moved round
-                    {
-                        const int src = R.nextInt (16);
-                        for (int v = 0; v < 8; ++v) L[v][s] = fillBackup[v][src];
-                        if (R.nextFloat() < 0.35f) L[pk::Snare][s] = 0.6f + 0.4f * R.nextFloat();
-                    }
-                }
-            }
-            hasFill = true;
-            if (editBar == kitBars - 1) std::memcpy (steps, L, sizeof (steps));
-            repaint();
-            render();
-        }
-        void removeFill()
-        {
-            if (! hasFill) return;
-            syncBar();
-            std::memcpy (pat[kitBars - 1], fillBackup, sizeof (fillBackup));
-            hasFill = false;
-            if (editBar == kitBars - 1) std::memcpy (steps, pat[editBar], sizeof (steps));
-            repaint();
-            render();
-        }
-        // how many bars the whole thing runs: the kit's bars and the perc loop's, both fitting
-        int totalBars() const
-        {
-            const int K = kitBars, L = loopBars();
-            return (K % L == 0) ? K : (L % K == 0 ? L : K * L);
-        }
-        // bus drive and output level, the same for the loop and for each exported sound
-        void busFx (juce::AudioBuffer<float>& b) const
-        {
-            if (drive > 0.001f) { const float kd = 1.0f + drive * 5.0f, norm = 1.0f / std::tanh (kd); for (int c = 0; c < b.getNumChannels(); ++c) { float* x = b.getWritePointer (c); for (int i = 0; i < b.getNumSamples(); ++i) x[i] = std::tanh (x[i] * kd) * norm; } }
-            b.applyGain (juce::Decibels::decibelsToGain (outDb));
-        }
-        void render()
-        {
-            syncBar();
-            const double bpm = proc.renderBpm(), sr = proc.renderRate(), sd = 15.0 / bpm * sr;
-            const int K = kitBars, bar = (int) std::round (16 * sd), span = bar * K;
-            juce::AudioBuffer<float> out (2, span), brk (2, bar);
-            out.clear(); brk.clear();
-            pk::DrumEngine e, be;
-            e.prepare (sr);
-            be.prepare (sr);
-            for (int i = 0; i < 8; ++i) { e.params[i] = params[i]; if (samples[i] != nullptr) e.params[i].level = 0.0f; }
-            pk::breakKit (brSeed, be.params);
-            struct Trig { int at, v; float vel; };
-            std::vector<Trig> trig, btrig;
-            const double sw = swing.getValue();
-            for (int rep = 0; rep < 2; ++rep)
-                for (int b = 0; b < K; ++b)
-                    for (int s = 0; s < 16; ++s)
-                    {
-                        const int at = rep * span + b * bar + (int) std::round ((s + ((s & 1) ? sw : 0.0)) * sd);
-                        for (int v = 0; v < 8; ++v)
-                            if (pat[b][v][s] > 0.0f) trig.push_back ({ at, v, pat[b][v][s] });
-                    }
-            // the break is one bar, the same in every bar
-            for (int rep = 0; rep < 2; ++rep)
-                for (int s = 0; s < 16; ++s)
-                    if (brOn && brSl[s] >= 0)
-                    {
-                        const int at = rep * bar + (int) std::round ((s + ((s & 1) ? sw : 0.0)) * sd);
-                        int vs[4]; float vl[4];
-                        const int n = pk::breakHits (brIdx, brSl[s], vs, vl);
-                        for (int h = 0; h < n; ++h) btrig.push_back ({ at, vs[h], vl[h] * (s % 4 == 0 ? 1.0f : 0.85f) });
-                    }
-            std::stable_sort (trig.begin(), trig.end(), [] (const Trig& a, const Trig& b) { return a.at < b.at; });
-            std::stable_sort (btrig.begin(), btrig.end(), [] (const Trig& a, const Trig& b) { return a.at < b.at; });
-            // play everything twice and keep the second time, so tails from the end wrap to the start
-            size_t k = 0;
-            for (int i = 0; i < 2 * span; ++i)
-            {
-                while (k < trig.size() && trig[k].at <= i) { e.trigger (trig[k].v, trig[k].vel); ++k; }
-                float l, r;
-                e.renderDry (l, r);
-                if (i >= span) { out.addSample (0, i - span, l * 0.8f); out.addSample (1, i - span, r * 0.8f); }
-            }
-            k = 0;
-            for (int i = 0; i < 2 * bar; ++i)
-            {
-                while (k < btrig.size() && btrig[k].at <= i) { be.trigger (btrig[k].v, btrig[k].vel); ++k; }
-                float l, r;
-                be.renderDry (l, r);
-                if (i >= bar) { brk.addSample (0, i - bar, l * brLevel * 0.8f); brk.addSample (1, i - bar, r * brLevel * 0.8f); }
-            }
-            const int n16 = 16 * K;
-            for (int v = 0; v < 8; ++v)
-            {
-                if (samples[v] == nullptr) continue;
-                juce::AudioBuffer<float> hitBuf;
-                voiceHit (v, hitBuf, sr);
-                for (int p = 0; p < n16; ++p)
-                {
-                    const int b = p / 16, s = p % 16;
-                    if (pat[b][v][s] <= 0.0f) continue;
-                    const int at = b * bar + (int) std::round ((s + ((s & 1) ? sw : 0.0)) * sd);
-                    int until = span - at;   // a sample rings until its next hit (choke), wrapping round the loop
-                    for (int n = 1; n <= n16; ++n) { const int q = (p + n) % n16; if (pat[q / 16][v][q % 16] > 0.0f) { until = (int) std::round (n * sd); break; } }
-                    const int len = juce::jmin (hitBuf.getNumSamples(), until);
-                    const int first = juce::jmin (len, span - at);
-                    addSegment (out, hitBuf, at, 0, first, pat[b][v][s]);
-                    if (len > first) addSegment (out, hitBuf, 0, first, len - first, pat[b][v][s]);
-                }
-            }
-            lastBreak.makeCopyOf (brk);
-            // the whole thing: the kit's bars, the break every bar, the perc loop over its own bars
-            const int nb = totalBars(), L = loopBars();
-            juce::AudioBuffer<float> full (2, bar * nb);
-            full.clear();
-            for (int b = 0; b < nb; b += K) for (int c = 0; c < 2; ++c) full.copyFrom (c, b * bar, out, c, 0, span);
-            if (brOn) for (int b = 0; b < nb; ++b) for (int c = 0; c < 2; ++c) full.addFrom (c, b * bar, brk, c, 0, bar);
-            lastPerc.setSize (2, 0);
-            if (lpOn && lpBuf.getNumSamples() > 0)
-            {
-                resampleTo (lpBuf, bar * L, lastPerc);
-                lastPerc.applyGain (lpLevel * 0.8f);
-                for (int b = 0; b < nb; b += L) for (int c = 0; c < 2; ++c) full.addFrom (c, b * bar, lastPerc, c, 0, bar * L);
-            }
-            // room: run the reverb twice round the loop so its tail wraps to the start
-            if (room > 0.01f)
-            {
-                juce::Reverb rv;
-                rv.setSampleRate (sr);
-                juce::Reverb::Parameters p;
-                p.roomSize = 0.35f + room * 0.5f; p.damping = 0.55f; p.wetLevel = room * 0.45f; p.dryLevel = 1.0f; p.width = 1.0f; p.freezeMode = 0.0f;
-                rv.setParameters (p);
-                juce::AudioBuffer<float> warm (full);
-                rv.processStereo (warm.getWritePointer (0), warm.getWritePointer (1), warm.getNumSamples());
-                rv.processStereo (full.getWritePointer (0), full.getWritePointer (1), full.getNumSamples());
-            }
-            busFx (full);
-            limit (full);
-            emit (std::move (full), juce::String ("Pocket Kit ") + pk::genreProfile (genre).name, 4.0 * nb, tagKit, accent);
-        }
-        void toMidi (bool refresh = false)
-        {
-            if (! refresh && proc.samplerOwner == tagKit) { proc.samplerOwner = 0; auto s = selected(); if (s.isObject()) proc.samplerFromSound (s); repaint(); return; }
-            CrateSampler::Ptr s = new CrateSampler();
-            s->mode = CrateSampler::Kit;
-            s->name = juce::String ("Pocket Kit ") + pk::genreProfile (genre).name;
-            for (int v = 0; v < 8; ++v)
-            {
-                auto* b = s->zones.add (new juce::AudioBuffer<float>());
-                voiceHit (v, *b, proc.renderRate());
-            }
-            proc.setSampler (s, tagKit);
-            repaint();
-        }
-        juce::File midiFile (bool withLoops = false)
-        {
-            syncBar();
-            juce::Array<mus::Note> t;
-            const int nb = withLoops ? totalBars() : kitBars;
-            for (int b = 0; b < nb; ++b)
-                for (int v = 0; v < 8; ++v)
-                    for (int s = 0; s < 16; ++s)
-                        if (pat[b % kitBars][v][s] > 0.0f)
-                        {
-                            mus::Note n;
-                            n.start = b * 4.0 + s * 0.25 + ((s & 1) ? swing.getValue() * 0.25 : 0.0);
-                            n.len = 0.2;
-                            n.pitch = padNote (v);
-                            n.vel = pat[b % kitBars][v][s];
-                            t.add (n);
-                        }
-            // the Break and Perc loop pads: one note where each loop starts
-            if (withLoops)
-            {
-                if (brOn && lastBreak.getNumSamples() > 0) for (int b = 0; b < nb; ++b) { mus::Note n; n.start = b * 4.0; n.len = 0.25; n.pitch = loopNote (0); n.vel = 1.0f; t.add (n); }
-                if (lpOn && lastPerc.getNumSamples() > 0) for (int b = 0; b < nb; b += loopBars()) { mus::Note n; n.start = b * 4.0; n.len = 0.25; n.pitch = loopNote (1); n.vel = 1.0f; t.add (n); }
-            }
-            juce::Array<juce::Array<mus::Note>> tracks;
-            tracks.add (t);
-            return writeMidi (juce::String ("Crate beat ") + pk::genreProfile (genre).name, tracks, proc.renderBpm(), 10);
-        }
-
-        int padNote (int v) const { return rackConsec ? 36 + v : pk::voiceMidiNote (v); }
-        int loopNote (int i) const { return rackConsec ? 44 + i : 48 + i; }   // Break on C2, Perc loop on C#2
-        int loopBars() const { if (! lpOn || lpBuf.getNumSamples() == 0) return 1; return juce::jlimit (1, 4, (int) std::round (lpBeats / 4.0)); }
-        void newBreak()
-        {
-            juce::Random r;
-            pk::Rng rng ((juce::uint64) r.nextInt64());
-            brIdx = (brIdx + 1 + rng.below (3)) % 4;
-            brSeed = (rng.nextU32() | 1u);
-            static const float amount[] = { 0.25f, 0.8f, 0.6f, 0.3f, 0.25f, 1.0f, 0.3f, 0.25f, 0.4f, 1.0f, 0.3f, 0.5f, 0.3f, 0.4f, 0.4f, 0.6f, 0.8f };
-            pk::chopBreak (rng, amount[juce::jlimit (0, 16, genre)], brSl);
-        }
-        void paintExtraRows (juce::Graphics& g, juce::Rectangle<int> gr, float rh, float sw)
-        {
-            for (int v = 8; v < 10; ++v)
-            {
-                auto nameR = juce::Rectangle<float> ((float) gr.getX(), (float) gr.getY() + (float) v * rh + 2.0f, (float) nameW - 6.0f, rh - 4.0f);
-                const bool on = v == 8 ? brOn : (lpOn && lpPath.isNotEmpty());
-                g.setColour (panel);
-                g.fillRoundedRectangle (nameR, 6.0f);
-                g.setColour (on ? gold : muted);
-                g.setFont (juce::FontOptions (11.5f, juce::Font::bold));
-                g.drawFittedText (v == 8 ? juce::String ("Break: ") + pk::breakName (brIdx) : (lpPath.isEmpty() ? juce::String ("Perc loop") : lpName), nameR.toNearestInt().reduced (8, 0), juce::Justification::centredLeft, 1);
-                if (v == 9)
-                {
-                    auto bar = juce::Rectangle<float> ((float) gr.getX() + (float) nameW + 1.5f, nameR.getY(), sw * 16.0f - 3.0f, rh - 4.0f);
-                    g.setColour (panel);
-                    g.fillRoundedRectangle (bar, 4.0f);
-                    if (lpPath.isNotEmpty())
-                    {
-                        g.setColour (instColour ("Percussion").withAlpha (on ? 0.75f : 0.25f));
-                        g.fillRoundedRectangle (bar.reduced (1.0f), 4.0f);
-                        g.setColour (ink);
-                        g.setFont (juce::FontOptions (11.0f));
-                        g.drawText (juce::String (loopBars()) + (loopBars() > 1 ? " bars" : " bar") + (lpCands > 0 ? "  ·  " + juce::String (lpAt) + " of " + juce::String (lpCands) : juce::String()) + (on ? "" : "  ·  off"), bar.toNearestInt().reduced (8, 0), juce::Justification::centredLeft, true);
-                    }
-                    else { g.setColour (muted); g.setFont (juce::FontOptions (11.0f)); g.drawText ("< > picks real percussion loops from your library that suit the genre", bar.toNearestInt().reduced (8, 0), juce::Justification::centredLeft, true); }
-                    continue;
-                }
-                for (int s = 0; s < 16; ++s)
-                {
-                    auto cell = juce::Rectangle<float> ((float) gr.getX() + (float) nameW + (float) s * sw + 1.5f, nameR.getY(), sw - 3.0f, rh - 4.0f);
-                    g.setColour (s % 4 == 0 ? panel2 : panel);
-                    g.fillRoundedRectangle (cell, 4.0f);
-                    if (brSl[s] >= 0)
-                    {
-                        g.setColour (gold.withAlpha (brOn ? (brSl[s] == s ? 0.55f : 0.9f) : 0.2f));
-                        g.fillRoundedRectangle (cell.reduced (1.0f), 4.0f);
-                        if (brSl[s] != s) { g.setColour (juce::Colour (0xff1a0c10)); g.setFont (juce::FontOptions (10.0f, juce::Font::bold)); g.drawText (juce::String (brSl[s] + 1), cell.toNearestInt(), juce::Justification::centred, false); }
-                    }
-                }
-            }
-        }
-        // percussion loops from the library: tops, shakers, congas... ranked by genre, then tempo
-        juce::Array<juce::var> loopCandidates()
-        {
-            static const char* gmap[] = { "Trap,Hip Hop,Drill", "Hip Hop,Boom Bap,Lo-fi", "Lo-fi,Hip Hop,Jazz", "House,Deep House,Tech House", "Techno,Tech House", "DnB,Drum & Bass,Jungle", "Reggaeton,Dancehall,Latin,Trap", "Synthwave,Retro,Pop", "Soul,Funk,Motown", "Breakbeat,DnB,Hip Hop",
-                                          "Acoustic,Pop,Rock", "Funk,Soul,Disco", "Rock,Indie", "Jazz,Lo-fi,Soul", "Afro,Afrobeats,Amapiano,Afro House", "UK Garage,Garage,House", "Footwork,Juke,Jersey Club,Trap", "Jump Up,DnB,Drum & Bass", "Neurofunk,DnB,Drum & Bass" };
-            juce::StringArray gs; gs.addTokens (gmap[juce::jlimit (0, 18, genre)], ",", "");
-            juce::Array<juce::var> c;
-            const auto* lib = librarySounds (proc);
-            if (lib == nullptr) return c;
-            const std::regex re ("top|shaker|hat|perc|conga|bongo|tamb|groove", std::regex::icase);
-            std::vector<std::pair<double, juce::var>> sc;
-            const double bpm = proc.renderBpm();
-            for (auto& s : *lib)
-            {
-                if ((bool) s.getProperty ("mi", false) || ! isLoop (s)) continue;
-                const auto inst = s.getProperty ("i", "").toString(), text = s.getProperty ("n", "").toString() + " " + s.getProperty ("s", "").toString();
-                if (! (inst == "Percussion" || (inst == "Drums" && std::regex_search (text.toStdString(), re)))) continue;
-                const double b = (double) s.getProperty ("b", 0.0);
-                double score = gs.contains (s.getProperty ("g", "").toString(), true) ? 2.0 : 0.0;
-                if (b > 0.0) score += juce::jmax (0.0, 1.0 - std::abs (b - bpm) / 40.0);
-                sc.push_back ({ score, s });
-            }
-            std::stable_sort (sc.begin(), sc.end(), [] (const auto& a, const auto& b) { return a.first > b.first; });
-            for (auto& p : sc) c.add (p.second);
-            return c;
-        }
-        void cycleLoop (int dir)
-        {
-            auto c = loopCandidates();
-            lpCands = c.size();
-            if (c.isEmpty()) { lpName = "No percussion loops in your library yet"; repaint(); return; }
-            int i = -1;
-            for (int k = 0; k < c.size(); ++k) if (c.getReference (k).getProperty ("p", "").toString() == lpPath) i = k;
-            i = i < 0 ? (dir > 0 ? 0 : c.size() - 1) : (i + dir + c.size()) % c.size();
-            const auto& s = c.getReference (i);
-            juce::AudioBuffer<float> b;
-            if (! proc.readSound (juce::File (s.getProperty ("p", "").toString()), b)) return;
-            lpBuf = std::move (b);
-            lpPath = s.getProperty ("p", "").toString();
-            lpName = s.getProperty ("n", "").toString();
-            lpBeats = beatsAt (s, proc.renderBpm());
-            if (lpBeats <= 0.0) lpBeats = 4.0;
-            lpAt = i + 1;
-            lpOn = true;
-            render();
-            repaint();
-        }
-        // the kit as files: one-shots, break and perc loops, the full loop, MIDI, and an Ableton Drum Rack
-        struct KitExport { juce::File dir, rack, midi; juce::StringArray pads; };
-        KitExport exportKit()
-        {
-            KitExport r;
-            const double sr = proc.renderRate();
-            const auto gname = juce::String (pk::genreProfile (genre).name);
-            auto root = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("Crate/PocketKit kits");
-            root.createDirectory();
-            r.dir = root.getNonexistentChildFile (juce::File::createLegalFileName ("PocketKit " + gname + " Kit"), {}, true);
-            r.dir.createDirectory();
-            auto smp = r.dir.getChildFile ("Samples");
-            smp.createDirectory();
-            std::vector<adg::Pad> pads;
-            render();   // so the break and perc loop are current
-            for (int v = 0; v < 8; ++v)
-            {
-                // each sound exactly as it is in the loop: its level and pan, the kit's drive and output
-                juce::AudioBuffer<float> b;
-                voiceHit (v, b, sr);
-                if (samples[v] == nullptr) b.applyGain (0.8f);
-                busFx (b);
-                const auto name = samples[v] != nullptr ? sampleNames[v] : juce::String (pk::voiceName (v));
-                auto f = smp.getChildFile (juce::File::createLegalFileName (juce::String (v + 1).paddedLeft ('0', 2) + " " + gname + " " + pk::voiceName (v) + ".wav"));
-                if (! adg::writeWav (f, b, sr)) continue;
-                pads.push_back ({ name, f, pk::voiceMidiNote (v), b.getNumSamples(), sr });
-                r.pads.add (f.getFullPathName());
-            }
-            // the Break and the Perc loop as one-shot pads, triggered where each loop starts
-            const auto bpmTxt = juce::String ((int) std::round (proc.renderBpm())) + " BPM";
-            if (brOn && lastBreak.getNumSamples() > 0)
-            {
-                juce::AudioBuffer<float> b (lastBreak);
-                busFx (b);
-                auto f = smp.getChildFile (juce::File::createLegalFileName ("09 " + gname + " Break " + pk::breakName (brIdx) + " " + bpmTxt + ".wav"));
-                if (adg::writeWav (f, b, sr)) { pads.push_back ({ juce::String ("Break ") + pk::breakName (brIdx), f, 48, b.getNumSamples(), sr }); r.pads.add (f.getFullPathName()); }
-            }
-            if (lpOn && lastPerc.getNumSamples() > 0)
-            {
-                juce::AudioBuffer<float> b (lastPerc);
-                busFx (b);
-                auto f = smp.getChildFile (juce::File::createLegalFileName ("10 " + lpName + " " + bpmTxt + ".wav"));
-                if (adg::writeWav (f, b, sr)) { pads.push_back ({ lpName, f, 49, b.getNumSamples(), sr }); r.pads.add (f.getFullPathName()); }
-            }
-            const auto rackName = "PocketKit " + gname;
-            r.rack = r.dir.getChildFile (juce::File::createLegalFileName (rackName) + ".adg");
-            rackConsec = ! adg::write (r.rack, pads, rackName);
-            if (rackConsec) { r.rack = juce::File(); rackNote = "No Ableton Drum Rack found on this computer to copy, so the samples and MIDI come out on their own: drop the samples on a Drum Rack (pads from C1)."; }
-            else rackNote = "Drum Rack made from Live's own " + adg::findTemplate().getFileNameWithoutExtension() + " kit with your sounds on its pads, each at the level it has here." + juce::String (brOn || lpOn ? " The Break (C2) and Perc loop (C#2) are pads too, started by the MIDI." : "") + (room > 0.01f ? " The Room reverb isn't in the rack." : "") + " Saved in Music/Crate/PocketKit kits.";
-            // loops: the whole kit, the break alone and the perc loop at this tempo
-            if (last.audio.getNumSamples() > 0) adg::writeWav (r.dir.getChildFile (juce::File::createLegalFileName (rackName + " Loop " + juce::String ((int) std::round (proc.renderBpm())) + " BPM.wav")), last.audio, sr);
-            if (lpOn && lpBuf.getNumSamples() > 0)
-            {
-                juce::AudioBuffer<float> lp;
-                const int bar = (int) std::round (16 * 15.0 / proc.renderBpm() * sr);
-                resampleTo (lpBuf, bar * loopBars(), lp);
-                adg::writeWav (r.dir.getChildFile (juce::File::createLegalFileName (lpName + " " + juce::String ((int) std::round (proc.renderBpm())) + " BPM.wav")), lp, sr);
-            }
-            auto mid = midiFile (true);
-            if (mid.existsAsFile()) { r.midi = r.dir.getChildFile (juce::File::createLegalFileName (rackName) + ".mid"); mid.copyFileTo (r.midi); }
-            return r;
-        }
-        // one drag: the Drum Rack and its MIDI clip together (or the samples and the MIDI without a rack)
-        juce::StringArray rackFiles()
-        {
-            auto r = exportKit();
-            repaint();
-            juce::StringArray f;
-            if (r.rack.existsAsFile()) f.add (r.rack.getFullPathName()); else f = r.pads;
-            if (r.midi.existsAsFile()) f.add (r.midi.getFullPathName());
-            return f;
-        }
-
-        pk::VoiceParams params[pk::kNumVoices];
-        float steps[8][16] {}, pat[4][8][16] {}, fillBackup[8][16] {};
-        int kitBars = 1, editBar = 0;
-        bool hasFill = false;
-        juce::uint32 fillSeed = 1;
-        juce::AudioBuffer<float> lastBreak, lastPerc;
-        juce::ComboBox barsBox, fillType, fillLen;
-        juce::OwnedArray<Chip> barChips;
-        juce::TextButton fillBtn { "Fill" }, noFillBtn { "No fill" };
-        float drive = 0.0f, outDb = 0.0f, brLevel = 0.75f, lpLevel = 0.7f, room = 0.0f;
-        int brIdx = 0, brSl[16] { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 }, lpCands = 0, lpAt = 0;
-        juce::uint32 brSeed = 1;
-        bool brOn = false, lpOn = false, rackConsec = false;
-        juce::AudioBuffer<float> lpBuf;
-        juce::String lpPath, lpName, rackNote;
-        double lpBeats = 4.0;
-        juce::TextButton brPrev { "<" }, brNext { ">" }, brNew { "New break" }, lpPrev { "<" }, lpNext { ">" }, saveKitBtn { "Save kit folder" };
-        DragOut dragRack { "Drag kit + MIDI", [this] { return rackFiles(); } };
-        std::unique_ptr<juce::AudioBuffer<float>> samples[8];
-        juce::StringArray sampleNames { "", "", "", "", "", "", "", "" }, samplePaths { "", "", "", "", "", "", "", "" };
-        int genre = 1, gridTop = 300, nameW = 110, dropRow = -1, selV = 0, cands = 0, candAt = 0;
-        juce::ComboBox genreBox;
-        juce::TextButton beatBtn { "New beat" }, kitBtn { "New sounds" }, bothBtn { "New both" }, libBtn { "From my sounds" }, clearBtn { "Clear" }, playBtn { "Play" }, midiBtn { "Play from MIDI" },
-                         prevS { "<" }, nextS { ">" }, optsBtn { "Options..." }, useSelBtn { "Use selected" }, synthBtn { "Synth" }, rollBtn { "Roll" }, growBtn { "Grow" };
-        GrowPanel growPanel;
-        int growV = 0;
-        juce::Slider swing;
-        juce::OwnedArray<juce::Slider> knobs;
-        juce::StringArray knobNames;
-        juce::Rectangle<int> swingLabel, selLabel;
-    };
-
     /* ---------- effects for Sketch lanes and the master ---------- */
     struct FxSettings
     {
@@ -4263,7 +3380,7 @@ namespace studio
             for (int i = 0; i < fxSliders.size(); ++i)
             {
                 g.setColour (muted);
-                g.setFont (juce::FontOptions (11.0f));
+                g.setFont (look::font (11.0f));
                 g.drawText (fxNames[i], fxSliders[i]->getBounds().translated (0, -14).withHeight (14), juce::Justification::centredLeft, true);
             }
             // the arrangement: a ruler, lane headers on the left, clips on a bar grid
@@ -4272,7 +3389,7 @@ namespace studio
             auto ruler = juce::Rectangle<int> (tl.getX(), lanesTop - 22, tl.getWidth(), 20);
             g.setColour (deep);
             g.fillRoundedRectangle (ruler.toFloat(), 6.0f);
-            g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
+            g.setFont (look::font (10.5f, juce::Font::bold));
             for (int b = 0; b < bars; ++b)
             {
                 g.setColour (muted);
@@ -4282,7 +3399,7 @@ namespace studio
             {
                 g.setColour (deep);
                 g.fillRoundedRectangle (juce::Rectangle<float> ((float) tl.getX(), (float) lanesTop, (float) tl.getWidth(), 90.0f), 8.0f);
-                note (g, juce::Rectangle<int> (12, lanesTop + 10, getWidth() - 24, 80), "Press + Sketch in Pattern, Chop, Stack, Chords or Kit to add what you made here. Click or drag across bars to say where each part plays. Click a lane's name to make it active: sounds you try in Browse then play through its effects.");
+                note (g, juce::Rectangle<int> (12, lanesTop + 10, getWidth() - 24, 80), "Press + Sketch in Pattern, Sampler, Stack or Chords to add what you made here. Click or drag across bars to say where each part plays. Click a lane's name to make it active: sounds you try in Browse then play through its effects.");
                 return;
             }
             const auto body = juce::Rectangle<int> (tl.getX(), lanesTop, tl.getWidth(), lanes.size() * laneH);
@@ -4309,10 +3426,10 @@ namespace studio
                 g.setColour (L->clip.colour.withAlpha (dim ? 0.4f : 1.0f));
                 g.fillRoundedRectangle (badge, 5.0f);
                 g.setColour (bg);
-                g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+                g.setFont (look::font (11.0f, juce::Font::bold));
                 g.drawText (juce::String (i + 1), badge.toNearestInt(), juce::Justification::centred);
                 g.setColour (dim ? muted : ink);
-                g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+                g.setFont (look::font (12.0f, juce::Font::bold));
                 g.drawFittedText (L->clip.name, juce::Rectangle<int> (hr.getX() + 30, hr.getY() + 5, hr.getWidth() - 36, 20), juce::Justification::centredLeft, 1);
                 // clips: each run of bars that are on is one block, with the part's waveform
                 const int ly = lanesTop + i * laneH + 4, lh = laneH - 8;
@@ -4341,7 +3458,7 @@ namespace studio
                         }
                     }
                     g.setColour (bg);
-                    g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
+                    g.setFont (look::font (10.5f, juce::Font::bold));
                     g.drawText (L->clip.name, blk.toNearestInt().reduced (6, 2).removeFromTop (14), juce::Justification::centredLeft, true);
                     b = e2 + 1;
                 }
@@ -4423,7 +3540,7 @@ namespace studio
         }
         void mouseUp (const juce::MouseEvent&) override { if (paintLane >= 0) rerender(); paintLane = -1; }
     private:
-        struct Lane { SketchClip clip; bool on[16] {}; juce::Slider vol; juce::TextButton remove { "x" }, fxBtn { "FX" }, mute { "M" }, solo { "S" }; bool ready = false, mute_ = false, solo_ = false; FxSettings fx; std::vector<float> peaks; };
+        struct Lane { SketchClip clip; bool on[16] {}; juce::Slider vol; juce::TextButton remove { juce::String::fromUTF8 ("\xc3\x97") }, fxBtn { "FX" }, mute { "M" }, solo { "S" }; bool ready = false, mute_ = false, solo_ = false; FxSettings fx; std::vector<float> peaks; };
         static constexpr int laneH = 58, headW = 190;
         juce::Rectangle<int> timeline() const { return { headW + 8, lanesTop, juce::jmax (80, getWidth() - headW - 8), 0 }; }
         juce::Rectangle<int> header (int i) const { return { 0, lanesTop + i * laneH + 2, headW, laneH - 4 }; }
@@ -4588,7 +3705,7 @@ namespace studio
                     sl.onDragEnd = [this] { if (learn >= 0) { macroBtn[learn]->setToggleState (false, juce::dontSendNotification); learn = -1; repaint(); } };
                     addChildComponent (sl);
                     addChildComponent (r->lb[k]);
-                    r->lb[k].setFont (juce::FontOptions (10.5f));
+                    r->lb[k].setFont (look::font (10.5f));
                     r->lb[k].setColour (juce::Label::textColourId, muted);
                 }
                 for (juce::Component* c : { (juce::Component*) &r->type, (juce::Component*) &r->on, (juce::Component*) &r->del }) addChildComponent (c);
@@ -4607,7 +3724,7 @@ namespace studio
                 auto* n = names.add (new juce::Label());
                 n->setEditable (true);
                 n->setJustificationType (juce::Justification::centred);
-                n->setFont (juce::FontOptions (11.0f, juce::Font::bold));
+                n->setFont (look::font (11.0f, juce::Font::bold));
                 n->onTextChange = [this, m] { proc.fx.macroName[m] = names[m]->getText(); };
                 addAndMakeVisible (n);
                 auto* b = macroBtn.add (new juce::TextButton ("Map"));
@@ -4689,13 +3806,13 @@ namespace studio
             addBtn.setBounds (r.removeFromTop (28).removeFromLeft (140));
         }
     private:
-        struct Row { juce::ComboBox type; juce::ToggleButton on { "On" }; juce::TextButton del { "x" }; juce::Slider p[5]; juce::Label lb[5]; juce::Rectangle<int> area; };
+        struct Row { juce::ComboBox type; juce::ToggleButton on { "On" }; juce::TextButton del { juce::String::fromUTF8 ("\xc3\x97") }; juce::Slider p[5]; juce::Label lb[5]; juce::Rectangle<int> area; };
         juce::OwnedArray<Row> rows;
         juce::OwnedArray<juce::Slider> knobs;
         juce::OwnedArray<juce::Label> names;
         juce::OwnedArray<juce::TextButton> macroBtn, macroClr;
         juce::ComboBox presetBox;
-        juce::TextButton prevBtn { "<" }, nextBtn { ">" }, clearAll { "Clear all" }, addBtn { "+ Add effect" }, clearMacros { "Clear all macros" };
+        juce::TextButton prevBtn { juce::String::fromUTF8 ("\xe2\x97\x80") }, nextBtn { juce::String::fromUTF8 ("\xe2\x96\xb6") }, clearAll { "Clear all" }, addBtn { "+ Add effect" }, clearMacros { "Clear all macros" };
         juce::ToggleButton bypass { "Bypass" };
         juce::Rectangle<int> chainLbl, macroLbl;
         int learn = -1; float learnFrom = 0.0f;

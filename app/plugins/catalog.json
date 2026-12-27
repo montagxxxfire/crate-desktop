@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-26",
+ "updated": "2026-12-27",
  "items": [
   {
    "id": "crate-bridge",
@@ -16,6 +16,34 @@
    "prefs": "daw"
   },
   {
+   "id": "crate-score",
+   "name": "Crate Score",
+   "kind": "VST3 and Audio Unit instrument",
+   "version": "1.4.0",
+   "about": "Crate’s Score in your DAW: play the chords and a whole ensemble follows. It has all 32 scores, 2,020 classical passages to mix and match, the whole-piece builder, and 24 recorded and synth instruments with 230 presets. Drag out audio, stems, MIDI, or a Live Set with the right instrument on every track.",
+   "note": "1.4: 12 new scores and 54 new instrument presets. Harmony still drags out as one track. Installing builds it on your Mac: a few minutes the first time.",
+   "manual": "crate-score/guide.txt",
+   "build": {
+    "dir": "crate-score",
+    "source": "crate-score/source.json",
+    "installed": "Library/Audio/Plug-Ins/VST3/Crate Score.vst3"
+   }
+  },
+  {
+   "id": "crate-instrument",
+   "name": "Crate Instrument",
+   "kind": "VST3 and Audio Unit instrument",
+   "version": "1.1.0",
+   "about": "All 24 Crate instruments and 230 presets on any MIDI track. It also plays what comes out of Crate Score: each track gets the right instrument, level, pan and room.",
+   "note": "1.1: 54 new presets. Installing builds it on your Mac: a few minutes the first time. It shares about 35 MB of recordings with Crate Score.",
+   "manual": "crate-instrument/guide.txt",
+   "build": {
+    "dir": "crate-instrument",
+    "source": "crate-instrument/source.json",
+    "installed": "Library/Audio/Plug-Ins/VST3/Crate Instrument.vst3"
+   }
+  },
+  {
    "id": "pocketkit",
    "name": "PocketKit",
    "kind": "VST3 and Audio Unit",
@@ -26,33 +54,48 @@
   {
    "id": "combwreck",
    "name": "Combwreck",
-   "kind": "VST3 effect",
-   "version": "1.2.0",
+   "kind": "VST3 and Audio Unit effect",
+   "version": "1.3.0",
    "about": "Dual comb and filter effect for bass, with one big Wreck knob, vowel mode, wobble LFOs, steps and a sub guard. Put it on a bass channel.",
-   "note": "The Mac build has not been confirmed working in a DAW yet.",
+   "note": "1.3: 22 new presets, from half-time reeses to dub plates. Your songs open the same. Installing builds it on your Mac: a few minutes the first time.",
    "manual": "combwreck/README.txt",
    "vst3": {
     "bundle": "Combwreck.vst3",
     "exe": "Combwreck",
     "id": "com.combwreck.vst3",
     "mac": "combwreck/mac.gz",
-    "win": "combwreck/win.gz"
+    "win": "combwreck/win.gz",
+    "winVersion": "1.2.0"
+   },
+   "build": {
+    "dir": "combwreck",
+    "source": "combwreck/source.json",
+    "installed": "Library/Audio/Plug-Ins/VST3/Combwreck.vst3"
    }
   },
   {
-   "id": "crate-bass",
-   "name": "Crate Dubplate",
-   "kind": "VST3 and Audio Unit, and runs inside Crate",
-   "about": "All-in-one bass effects: 39 chains, eight macros, sixteen effects, print-and-process-again resampling, and modulators: a drawable LFO, a 16-step Performer, envelopes and a level follower. Was called Crate Bass.",
+   "id": "crate-fx",
+   "name": "Crate FX",
+   "kind": "VST3 and Audio Unit effect, and runs inside Crate",
+   "about": "Every Crate effect in one plug-in, with the same cards, moving pictures and modulators as the Effects tab: 32 effects, 277 chains, 273 presets for single effects, eight macros, and LFOs you draw. Print the result and process it again.",
    "artifact": "https://claude.ai/artifact/3a7dcVEpng4cLX6nHfsTxz",
+   "manual": "crate-fx/guide.txt",
    "prefs": "plug"
   },
   {
    "id": "cinderblock",
    "name": "Cinderblock",
-   "kind": "Runs inside Crate",
+   "kind": "VST3 and Audio Unit effect, and runs inside Crate",
    "about": "Dual-engine multiband distortion: 160 presets, 32 distortion types, a crusher, filter, feedback, six modulators, and four macros per preset with a wrecking ball to throw around.",
-   "artifact": "https://claude.ai/artifact/VHaCYxMbKkQhtmy9vceJ2F"
+   "artifact": "https://claude.ai/artifact/VHaCYxMbKkQhtmy9vceJ2F",
+   "version": "1.0.0",
+   "note": "New as a plug-in for your DAW, with presets of your own. Installing builds it on your Mac: a few minutes the first time.",
+   "manual": "cinderblock/guide.txt",
+   "build": {
+    "dir": "cinderblock",
+    "source": "cinderblock/source.json",
+    "installed": "Library/Audio/Plug-Ins/VST3/Cinderblock.vst3"
+   }
   },
   {
    "id": "solstice",

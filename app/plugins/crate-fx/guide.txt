@@ -1,0 +1,39 @@
+Crate FX 3.0
+
+What it is
+Every Crate effect in one plug-in: 32 effects, 277 chains, 273 presets for single effects, and all of Crate's modulators. It was called Crate Bass, then Crate Dubplate. Projects that use either, or an earlier Crate FX, open with the same sound.
+
+Start
+1. Put Crate FX on an audio or instrument track.
+2. Click the chain's name at the top to browse every chain by kind, or search for one. The arrows step through them.
+3. Turn a macro, or try a preset on any effect.
+
+Effects
+- The strip shows the chain from IN to OUT. Drag to reorder, click to jump to an effect. Add effect puts in another.
+- Each effect has its own card with a moving picture of what it is doing. On switches it off and keeps its place. The dice rolls new settings.
+- The menu under the picture holds that effect's presets, with arrows to step through them. Save these settings adds your own.
+- The arrow on a card folds it down to its title, and Fold all does every card at once. Modulators fold the same way. Your song remembers which were folded.
+- Dim names in the strip are effects that stay silent until a macro moves them.
+- Double-click a slider to reset it. Hold Shift for fine moves.
+
+Modulators
+Add up to eight. Each one can move several settings and macros at once.
+- LFO: draw the curve. Drag points and the small circles between them, double-click to add or remove a point, or pick a shape and paint it into the grid.
+- Performer: 16 steps, each with its own curve. Pick a curve and paint it. Drag up or down for its level, and right-click to flip it. Row B is a second pattern to blend to. Drag the numbers along the top to play fewer steps.
+- Random, Envelope, Follow the level and Drift.
+- Move it with an LFO, on any card, adds one already connected.
+- Choose what it moves lists every setting and macro. Or press Map, then drag any slider.
+- A white mark on a slider shows where the setting is right now.
+- Each kind has presets, and Save keeps your own.
+
+Macros
+Click Map under a macro, drag any slider to set how far it goes, then click Done. Click a macro's name to choose what it does, or to rename it. Names in italics spring back when you let go. Menu > Macro sets loads eight at once.
+
+Low end and output
+The last card is always on. Everything below Sub lock skips the effects and stays mono. Sub level, Warmth and Sub octave work on that part. It also has the low and high cuts, and the LFO used by Notch, Filter and Comb.
+
+Printing
+Capture track records what's coming in, Print runs it through the chain, and each print can go through again. Modulators are printed in. Drag the waveform into your DAW. Drift changes the tone a little on every pass.
+
+Your chains
+Save this chain, in the chain browser, keeps it under Mine for every song. Copy patch as text and Paste patch, under Menu, move a patch between the plug-in and the Crate FX inside Crate, modulators included.

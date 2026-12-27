@@ -1,0 +1,103 @@
+CRATE SCORE 1.3
+Crate's Score as an instrument for your DAW: pick a score, play the chords, and a whole ensemble follows.
+
+START
+1. Put Crate Score on a MIDI or instrument track.
+2. Hold a chord. The lowest note is its root, and one note alone picks the chord that fits the key.
+3. Turn up Dynamics, or push the mod wheel, to bring in more players.
+4. Set the key at the top. The tempo comes from your DAW.
+It plays when your song plays. With the song stopped, press Play or the space bar.
+
+SCORE
+- 32 scores, from epic, gothic and horror to synthwave, lo-fi and drum & bass.
+- Intro, Main A, Main B, Outro: the change lands on the next bar. You can automate it, and Dynamics, Key, Mode, Room and Volume.
+- Plain, 7th, 9th, Open: how rich each chord is.
+- Write it: click chords to write a progression of up to 16 bars. With the song stopped you can also play them in. Click a chord to change its length.
+- The parts: sound, rhythm, octave, level, and how loud Dynamics must be before each one joins. Click players on the stage to turn them off or on.
+
+INSTRUMENTS
+- Strings, brass, woodwinds, piano, harp, organ, bells and drums are recordings of real players. The choir and the synths are made for Crate.
+- Press Edit beside a part, or Instruments at the bottom, to open one.
+- Pick a preset on the left, or search all of them.
+- Each instrument opens as a picture you can play. Hold the bow and move it, shape the mouth, hit the drum, pull the organ stops, strum the harp, or drag the filter and draw a wave.
+- The controls below do the same things by number. Vary it makes a variation; Save as mine keeps a sound for every song.
+- The letter keys A to K play notes, and the space bar plays a phrase.
+- Original synth, at the end of each list, is the sound from version 1.0.
+- The first time you open a song, the recordings take a moment to load. Until then you hear the original synths.
+
+CLASSICS
+- 2,020 passages of public-domain music by 100 composers, 388 by Bach.
+- The round button plays one as written. Use all takes the whole passage; Melody, Harmony, Bass or Pulse takes one part.
+- Everything moves to your key, tempo and one set of chords. Each part has its own sound, octave, level and twist: backwards, upside down, half time, double time or bars shuffled.
+- Surprise me makes a new mix from what the filters show. Lock keeps a part.
+- Keep this mix saves it for every song. Add to a piece makes it a section.
+
+WHOLE PIECE
+- Start from a shape, or press Surprise me.
+- Drag the dots for how loud it gets, a section sideways to move it, or its right edge to change its length.
+- Each section has its own music, orchestra, speed, key, chords, players, and way into the next one.
+- It starts at bar 1 of your song.
+
+GET IT INTO YOUR SONG
+- Drag audio: what the page plays, as one file.
+- Drag stems: one audio file for each part.
+- Drag to Live: for Ableton Live 12.2 or later. Every part gets its own track with Crate Instrument on it, already set to the right sound, level and pan. Install Crate Instrument from Crate first.
+  Drop it in the empty space beside your tracks. If Live won't take it there, click the button instead and double-click the saved file, which opens as a set of its own.
+- Drag MIDI: every part on its own MIDI track. In other DAWs, put Crate Instrument on each track and press play: it works out which part it is from the track's name or the first few notes.
+- Every way out follows the window: Melody, Harmony, Bass and Pulse are one track each. Harmony stays whole, even when the music writes it on two or three staves.
+Click a button instead of dragging to save the files. They go in Music/Crate Exports/Score.
+On the Score page, they all use the chords under Write it.
+A long piece can take a few seconds to make, so for stems it is often easier to click, then drag the files in from Finder.
+
+OPTIONS
+- Keep the chord when the keys come up: turn it off to hear the ensemble only while you hold keys.
+- Send the parts out as MIDI: each part gets its own channel, so other instruments can play them. Turn Volume down to hear only yours.
+
+DIFFERENT FROM CRATE
+- Sounds you save here stay in Crate Score, and Crate's stay in Crate.
+- Solstice and your own samples aren't in the Sound menus. Send the parts as MIDI to use other instruments.
+- Songs you make here stay in your DAW project. Mixes and shapes kept here don't appear in Crate, or the other way round.
+
+
+WHERE THE CLASSICAL MUSIC COMES FROM
+
+All of the compositions are in the public domain. The notes come from these open editions:
+
+OpenScore String Quartets (CC0) https://github.com/OpenScore/StringQuartets
+OpenScore Lieder (CC0) https://github.com/OpenScore/Lieder
+Mutopia Project, only editions marked public domain or CC0 https://www.mutopiaproject.org
+MCTL Symphony Dataset (MIT licence, below) https://github.com/kyuchia/mctl-symphony-dataset
+
+
+MIT License
+
+Copyright (c) 2024 Chia
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+THE LIVE SET
+
+The empty Live set that Drag to Live fills in is adapted from abletoolz's test files, under the Mozilla Public License 2.0: https://github.com/elixirbeats/abletoolz
+
+
+WHERE THE INSTRUMENTS COME FROM
+
+VSCO 2 Community Edition (CC0) https://github.com/sgossner/VSCO-2-CE
+Versilian Community Sample Library (CC0) https://github.com/sgossner/VCSL
+Both by Versilian Studios. The choir was made for Crate.

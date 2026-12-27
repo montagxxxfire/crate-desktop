@@ -99,21 +99,25 @@ Test on Linux (real mouse, second app, virtual sound card; needs xdotool, openbo
 
 The page's **Preferences → My plug-ins** lists `app/plugins/catalog.json`, copied by
 `npm run import` from the `plugins/` folder beside the page. Plug-ins Crate.app builds itself
-(PocketKit, Crate Dubplate, Solstice) point from there to Preferences → Plugins, so an older
+(PocketKit, Crate FX, Solstice) point from there to Preferences → Plugins, so an older
 copy in the page never replaces them.
 
 Crate.app carries four plug-ins (VST3 + AU, universal), built in CI:
 
 * **PocketKit** (`pocketkit/`): drum machine with a sound map, kick and snare designers, and Jungle.
-* **Crate Dubplate** (`crate-bass/`): all-in-one bass effects, with Crate's bass chains and macros.
+* **Crate FX** (`crate-fx/`): every Crate effect, with presets, chains, macros and modulators. It replaces Crate Bass and Crate Dubplate.
 * **Solstice** (`solstice/`): FM growl synth with a built-in vocoder.
 * **Crate Bridge** (`bridge/`): plays Crate's sounds in Ableton Live.
 
 Install, update or remove them in **Preferences → Plugins → Crate's plug-ins**
 (or Crate menu → Plug-ins…). That block is added by the desktop app
 (`src/preload/plugins-panel.js`), so importing a new page doesn't remove it.
-`pocketkit/` and `bridge/` are exact copies of their sources; PocketKit includes
-`../bridge/Source` for the shared drum engine.
+`bridge/` is an exact copy of the source inside the page. `pocketkit/Shared/` has the drum
+engine that came from the Bridge.
+
+Crate Score, Crate Instrument, Combwreck and Cinderblock are built on the user's Mac by the
+page (Preferences → My plug-ins), from the sources in `app/plugins`. `app/plugins/sounds` has
+the recorded instruments that the page and those plug-ins play.
 
 ## Updates
 

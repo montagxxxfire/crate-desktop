@@ -1,4 +1,10 @@
-PocketKit 2.0
+PocketKit 2.1
+
+New in 2.1
+Drum Rack: the rack now plays what you hear. Each pad is the drum after its level, pan, room, drive and output, the break comes along as its own pads, and the MIDI plays them. Kits made with 2.0 went through effects left over from Ableton's own kit, so make those racks again.
+To use one in Live: drag the Drum Rack onto a MIDI track, then drag the MIDI onto that same track. Leave the pads at 0 dB.
+Dubstep: a genre with five styles: Deep 140, Classic drop, Riddim, Tearout and Halftime melodic.
+Level: new kits set Output so they peak around -6 dB.
 
 What it is
 PocketKit and PocketKit Faces in one plug-in. The window is the one you know; the second row of buttons is new. Everything writes the same beat, so switch whenever you like.

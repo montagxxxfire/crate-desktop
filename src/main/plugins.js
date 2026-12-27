@@ -18,11 +18,11 @@ const CATALOG = [
     after: 'Rescan plug-ins in your DAW (or restart it), then load PocketKit as an instrument.'
   },
   {
-    id: 'bass', name: 'Crate Dubplate', dir: 'bass',
-    files: { vst3: 'Crate Dubplate.vst3', au: 'Crate Dubplate.component' },
-    was: { vst3: 'Crate Bass.vst3', au: 'Crate Bass.component' },   // its name in 0.1.13; same plug-in ID, so only one may be installed
-    about: 'All-in-one bass effects: Crate’s bass chains and macros, a separate sub section, and resampling. Works in any DAW, without Crate.',
-    after: 'Rescan plug-ins in your DAW (or restart it), then put Crate Dubplate on a bass track as an audio effect.'
+    id: 'fx', name: 'Crate FX', dir: 'fx',
+    files: { vst3: 'Crate FX.vst3', au: 'Crate FX.component' },
+    was: { vst3: ['Crate Bass.vst3', 'Crate Dubplate.vst3'], au: ['Crate Bass.component', 'Crate Dubplate.component'] },   // its earlier names; same plug-in ID, so only one may be installed
+    about: 'Every Crate effect in one plug-in: 32 effects with moving pictures and presets, 277 chains, eight macros, modulators you draw, and resampling. Works in any DAW, without Crate.',
+    after: 'Rescan plug-ins in your DAW (or restart it), then put Crate FX on a track as an audio effect.'
   },
   {
     id: 'solstice', name: 'Solstice', dir: 'solstice',
@@ -84,7 +84,7 @@ function status() {
         formats[k] = !!have;
         if (have && available && have !== binarySha(path.join(src, f))) state = 'different';
       }
-      if (Object.entries(p.was || {}).some(([k, f]) => fs.existsSync(path.join(DEST[k], f)))) state = 'different';
+      if (Object.entries(p.was || {}).some(([k, fs_]) => fs_.some(f => fs.existsSync(path.join(DEST[k], f))))) state = 'different';
       if (state !== 'different' && Object.values(formats).every(Boolean)) state = 'installed';
       return { id: p.id, name: p.name, about: p.about, available, state, formats, where: Object.keys(p.files).map(k => path.join(DEST[k], p.files[k])) };
     })
@@ -115,7 +115,7 @@ async function install(id) {
 }
 
 function removeOldName(p) {
-  for (const [k, f] of Object.entries(p.was || {})) fs.rmSync(path.join(DEST[k], f), { recursive: true, force: true });
+  for (const [k, old] of Object.entries(p.was || {})) for (const f of old) fs.rmSync(path.join(DEST[k], f), { recursive: true, force: true });
 }
 
 function remove(id) {

@@ -902,7 +902,10 @@ void CrateBridgeProcessor::getStateInformation (juce::MemoryBlock& destData)
     juce::DynamicObject::Ptr o = new juce::DynamicObject();
     o->setProperty ("fx", fx.toVar());
     o->setProperty ("smp", juce::Array<juce::var> { smpPlay.load(), smpVoices.load(), smpA.load(), smpD.load(), smpS.load(), smpR.load(), smpGlide.load(), smpStart.load(), smpLoopA.load(), smpLoopB.load(), smpLegato.load() });
+    { juce::Array<juce::var> mc; for (auto* m : macro) mc.add (m != nullptr ? m->get() : 0.0f); o->setProperty ("mac", mc); }
     o->setProperty ("kmidi", keyFromMidi.load());
+    o->setProperty ("flt", showFilters);
+    o->setProperty ("ui", juce::Array<juce::var> { uiTab, uiW, uiH, uiToolW, uiSplit });
     s.writeString (juce::JSON::toString (juce::var (o.get()), true));
 }
 
@@ -928,7 +931,10 @@ void CrateBridgeProcessor::setStateInformation (const void* data, int sizeInByte
                     smpS = (float) (double) a->getReference (4); smpR = (float) (double) a->getReference (5); smpGlide = (float) (double) a->getReference (6); smpStart = (float) (double) a->getReference (7);
                     smpLoopA = (float) (double) a->getReference (8); smpLoopB = (float) (double) a->getReference (9); smpLegato = (bool) a->getReference (10);
                 }
+            if (auto* mc = v.getProperty ("mac", juce::var()).getArray()) for (int i = 0; i < bfx::NM && i < mc->size(); ++i) if (macro[i] != nullptr) *macro[i] = juce::jlimit (0.0f, 1.0f, (float) (double) mc->getReference (i));
             keyFromMidi = (bool) v.getProperty ("kmidi", false);
+            showFilters = (bool) v.getProperty ("flt", true);
+            if (auto* u = v.getProperty ("ui", juce::var()).getArray()) if (u->size() >= 5) { uiTab = juce::jlimit (0, 6, (int) u->getReference (0)); uiW = juce::jlimit (560, 2200, (int) u->getReference (1)); uiH = juce::jlimit (560, 1800, (int) u->getReference (2)); uiToolW = juce::jlimit (0, 1600, (int) u->getReference (3)); uiSplit = (bool) u->getReference (4); }
         }
     }
 }

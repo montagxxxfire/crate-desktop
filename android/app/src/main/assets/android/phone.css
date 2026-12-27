@@ -8,7 +8,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 #tabs [data-tab="pl"],#prefnav [data-ps="plug"],#prefnav [data-ps="daw"],#prefnav [data-ps="mine"],[data-ca="f:mine"],#prefnav [data-ps="rm"],
 #fdq [data-q="Desktop"],#fdq [data-q="Splice"],#fdq [data-q="Music/Ableton"]{display:none!important}
 
-#cpk{background:#1f3550;border-color:#4b78a8;color:#dcecff}
+#cpk{border-radius:8px!important;background:#1f3550;border-color:#4b78a8;color:#dcecff}
 #cnav{display:none}
 /* iPhone: no web MIDI, no shared Downloads folder; holding a sound opens its menu rather than dragging it */
 .ios #midibtn,.ios #prefnav [data-ps="midi"],.ios #fdq [data-q="Documents"],.ios #fdq [data-q="Downloads"]{display:none!important}

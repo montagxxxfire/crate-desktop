@@ -10,7 +10,7 @@
 
 namespace adg
 {
-    struct Pad { juce::String name; juce::File file; int note = 36; int frames = 0; double rate = 44100.0; };
+    struct Pad { juce::String name; juce::File file; int note = 36; int frames = 0; double rate = 44100.0; int choke = 0; };   // choke: pads in the same group cut each other off
 
     inline void collect (juce::XmlElement* e, const char* tag, std::vector<juce::XmlElement*>& out)
     {
@@ -114,8 +114,16 @@ namespace adg
         collectTop (root.get(), br);
         for (auto* b : br) if (usable (b)) ok.push_back (b);
         if (ok.empty()) return false;
-        if (pads.size() > ok.size()) pads.resize (ok.size());
+        // more pads than the kit has: copies of its last usable one, each with a number of its own
+        if (pads.size() > ok.size())
+        {
+            auto* last = ok.back(); auto* home = root->findParentElementOf (last); if (home == nullptr) return false;
+            int id = 0; for (auto* b : br) id = juce::jmax (id, b->getIntAttribute ("Id"));
+            for (auto* after = last; ok.size() < pads.size();) { auto* c = new juce::XmlElement (*last); c->setAttribute ("Id", ++id); int at = 0; for (auto* q : home->getChildIterator()) { ++at; if (q == after) break; } home->insertChildElement (c, at); after = c; ok.push_back (c); }
+        }
         std::vector<juce::XmlElement*> keep (ok.begin(), ok.begin() + (long) pads.size());
+        // the factory kit's own send effects (EQ, bit reduction, compressor, Drum Buss...) are not part of this kit
+        { std::vector<juce::XmlElement*> rt, sends; collect (root.get(), "ReturnBranchPresets", rt); for (auto* r : rt) r->deleteAllChildElements(); collect (root.get(), "SendInfos", sends); for (auto* s : sends) s->deleteAllChildElements(); }
         for (auto* b : br)
             if (std::find (keep.begin(), keep.end(), b) == keep.end())
                 if (auto* p = root->findParentElementOf (b)) p->removeChildElement (b, true);
@@ -126,6 +134,7 @@ namespace adg
             const auto& pd = pads[i];
             setV (b, "Name", pd.name);
             setV (b->getChildByName ("ZoneSettings"), "ReceivingNote", juce::String (128 - pd.note));   // Live stores pad notes as 128 - note
+            setV (b->getChildByName ("ZoneSettings"), "ChokeGroup", juce::String (pd.choke));
             std::vector<juce::XmlElement*> refs, parts;
             collect (b, "SampleRef", refs);
             collect (b, "MultiSamplePart", parts);

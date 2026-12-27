@@ -1,0 +1,42 @@
+CRATE INSTRUMENT 1.0
+Every instrument in Crate, on any MIDI track: 24 instruments and 230 presets.
+
+START
+1. Put Crate Instrument on a MIDI or instrument track.
+2. Pick an instrument, then a preset on the left. Or search all of them.
+3. Play. The recordings take a moment to load the first time you pick a sound.
+
+WITH CRATE SCORE, IN ABLETON LIVE
+1. In Crate Score, press Drag to Live and drop it in the empty space beside your tracks. In Crate, the button is To DAW on the Score page.
+2. Every part has its own track, with Crate Instrument already set to its sound, level, pan and room.
+If Live won't take the drop, double-click the saved .als file instead. It opens as a set of its own.
+It needs Live 12.2 or later.
+
+WITH CRATE SCORE, IN OTHER DAWS
+1. Drag MIDI out of Crate Score, or bring in the .mid file Crate saved.
+2. Put Crate Instrument on each track.
+3. Press play. It knows its part by the track's name, or by the first few notes, and sets its sound, level, pan and room.
+It remembers the last twelve things you took out of Crate Score. Two parts playing the same notes can swap places: rename the track, or pick the sound yourself.
+- Match Crate Score starts listening again. Pick any sound yourself and it stops.
+
+THE SOUND
+- Each instrument opens as a picture you can play. Hold the bow and move it, shape the mouth, hit the drum, pull the organ stops, strum the harp, or drag the filter and draw a wave.
+- The controls below do the same things by number. Vary it makes a variation. Save as mine keeps a sound for every song, and Crate Score has it too.
+- Room is the same four rooms Crate Score has, or None if you use your own reverb.
+- Notes: Long plays for as long as you hold the key. Short uses the short recordings, where the instrument has them. Cymbals also have Swells.
+- The sustain pedal, pitch bend and expression (CC 11) work. Level, Pan, Room, Notes, Velocity and Pitch bend range can be automated.
+- Original synth, at the end of each list, is the sound Crate used before the recordings.
+
+TRANSITIONS
+A whole piece can have impacts, risers, snare builds, swells and sweeps. They come out as one track called Transitions. The octave picks which one, from C1 up in Live, and the note within it is how many bars it lasts.
+
+GOOD TO KNOW
+- Solstice, your own samples and other plug-ins from Crate aren't in here. A part that used one gets the score's own sound.
+- A part can be a touch louder or softer than in Crate Score, which presses the whole ensemble together a little.
+- The recordings are shared with Crate Score, in Library/Application Support/Crate/Sounds.
+
+WHERE THE INSTRUMENTS COME FROM
+
+VSCO 2 Community Edition (CC0) https://github.com/sgossner/VSCO-2-CE
+Versilian Community Sample Library (CC0) https://github.com/sgossner/VCSL
+Both by Versilian Studios. The choir was made for Crate.

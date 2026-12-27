@@ -75,19 +75,19 @@ jobs:
       - name: Build the PocketKit plugin (VST3 + AU, universal)
         if: runner.os == 'macOS'
         run: npm run build:pocketkit
-      - name: Build the Crate Dubplate plugin (VST3 + AU, universal)
+      - name: Build the Crate FX plugin (VST3 + AU, universal)
         if: runner.os == 'macOS'
-        run: npm run build:bass
+        run: npm run build:fx
       - name: Build the Solstice plugin (VST3 + AU, universal)
         if: runner.os == 'macOS'
         run: npm run build:solstice
         env:
           TESTS: '1'     # releases too: nothing publishes unless its checks pass
-      - name: Validate the Crate Dubplate Audio Unit (test builds)
+      - name: Validate the Crate FX Audio Unit (test builds)
         if: runner.os == 'macOS' && needs.prepare.outputs.publish != 'true'
         run: |
           mkdir -p ~/Library/Audio/Plug-Ins/Components
-          ditto "dist-bass/Crate Dubplate.component" ~/Library/Audio/Plug-Ins/Components/"Crate Dubplate.component"
+          ditto "dist-fx/Crate FX.component" ~/Library/Audio/Plug-Ins/Components/"Crate FX.component"
           killall -9 AudioComponentRegistrar 2>/dev/null || true
           sleep 3
           auval -v aufx Crbs Crte
@@ -107,10 +107,10 @@ jobs:
           for a in dist/mac-arm64/Crate.app dist/mac/Crate.app; do
             ls "$a/Contents/Resources/bridge/Crate Bridge.vst3" "$a/Contents/Resources/bridge/Crate Bridge.component" >/dev/null
             ls "$a/Contents/Resources/pocketkit/PocketKit.vst3" "$a/Contents/Resources/pocketkit/PocketKit.component" >/dev/null
-            ls "$a/Contents/Resources/bass/Crate Dubplate.vst3" "$a/Contents/Resources/bass/Crate Dubplate.component" >/dev/null
+            ls "$a/Contents/Resources/fx/Crate FX.vst3" "$a/Contents/Resources/fx/Crate FX.component" >/dev/null
             ls "$a/Contents/Resources/solstice/Solstice.vst3" "$a/Contents/Resources/solstice/Solstice.component" >/dev/null
             codesign --verify --deep --strict "$a"
-            echo "$a: Bridge, PocketKit, Crate Dubplate and Solstice included, signature OK"
+            echo "$a: Bridge, PocketKit, Crate FX and Solstice included, signature OK"
           done
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'

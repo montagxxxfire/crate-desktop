@@ -108,7 +108,7 @@ public:
     // the session key: from Live (Crate Key device) or Crate
     juce::String getSessionKey (juce::String* source = nullptr) const;
     bool matchKey = true;
-    bool followDaw = true;
+    bool followDaw = true, showFilters = true;
     // MIDI out: a tool's notes, played while the DAW plays (route them to an instrument on another track)
     void setMidiOut (MidiLoop::Ptr m);
     void disarm (int tag) { const juce::SpinLock::ScopedLockType lock (swapLock); if (armed != nullptr && armed->tag == tag) armed = nullptr; }
@@ -137,7 +137,9 @@ public:
     // the key of what you play: learned from the MIDI coming in (for DAWs like Logic that don't share their key)
     std::atomic<bool> keyFromMidi { false };
     juce::String getMidiKey() const { return midiKey; }
-    // the tools (Pattern, Sampler, Stack, Chords, Kit, Sketch, FX) live here, so closing the window keeps them playing and editable
+    // the tools (Pattern, Sampler, Stack, Chords, Sketch, FX) live here, so closing the window keeps them playing and editable
+    int uiTab = 0, uiW = 1180, uiH = 780, uiToolW = 0; bool uiSplit = true;   // the window, as you left it
+    juce::StringArray recents;   // files played here, newest first
     juce::var uiSelected;   // the sound picked in the browser
 
 private:

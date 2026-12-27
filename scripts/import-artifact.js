@@ -39,7 +39,7 @@ for (const [k, n] of [...calls].sort()) console.log(`  ${k}  ×${n}`);
 // point at Preferences → Plugins, so an older build in the page can't replace a newer one.
 const plugs = path.join(path.dirname(src), 'plugins');
 if (fs.existsSync(path.join(plugs, 'catalog.json'))) {
-  const OWN = { pocketkit: 'VST3 and Audio Unit', 'crate-bass': 'VST3 and Audio Unit, and runs inside Crate', solstice: 'VST3 and Audio Unit instrument, and runs inside Crate' };
+  const OWN = { pocketkit: 'VST3 and Audio Unit', 'crate-fx': 'VST3 and Audio Unit effect, and runs inside Crate', solstice: 'VST3 and Audio Unit instrument, and runs inside Crate' };
   const to = path.join(__dirname, '..', 'app', 'plugins');
   const cat = JSON.parse(fs.readFileSync(path.join(plugs, 'catalog.json'), 'utf8'));
   fs.rmSync(to, { recursive: true, force: true });
@@ -54,10 +54,17 @@ if (fs.existsSync(path.join(plugs, 'catalog.json'))) {
     }
   }
   fs.mkdirSync(to, { recursive: true });
+  // Recorded instruments: the page plays them, and Crate Score and Crate Instrument are built with them.
+  const packs = path.join(plugs, 'sounds');
+  if (fs.existsSync(packs) && html.includes("'sounds/'")) { fs.cpSync(packs, path.join(to, 'sounds'), { recursive: true }); console.log(`recordings: ${fs.readdirSync(packs).length} files`); }
+  for (const it of cat.items) {
+    const s = it.build && it.build.source; if (!s) continue;
+    for (const f of Object.values(JSON.parse(fs.readFileSync(path.join(to, s), 'utf8')).bins || {})) if (!fs.existsSync(path.join(to, f))) throw new Error(`${it.id} needs plugins/${f}`);
+  }
   // Files the page itself loads from plugins/, such as the engine that plays Solstice inside Crate.
   for (const f of fs.readdirSync(plugs)) {
     if (f === 'catalog.json' || !fs.statSync(path.join(plugs, f)).isFile()) continue;
-    if (html.includes(`'${f}'`)) { fs.copyFileSync(path.join(plugs, f), path.join(to, f)); console.log(`page file: plugins/${f}`); }
+    if (html.includes(`'${f}'`) || f.endsWith('-credits.txt')) { fs.copyFileSync(path.join(plugs, f), path.join(to, f)); console.log(`page file: plugins/${f}`); }
     else console.log(`  NOT USED by the page, left out: plugins/${f}`);
   }
   fs.writeFileSync(path.join(to, 'catalog.json'), JSON.stringify(cat, null, 1) + '\n');

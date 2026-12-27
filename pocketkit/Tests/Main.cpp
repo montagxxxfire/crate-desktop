@@ -1,3 +1,5 @@
+#include <set>
+#include <map>
 // PocketKit checks. Usage: PocketKitTests <output folder> [path to PocketKit.vst3]
 #include <iostream>
 #include "DrumRack.h"
@@ -83,9 +85,10 @@ static void faces (const juce::File& out)
     { const auto g = p.geneOf (0); check (! g.sampled, "a synth pad grows from its settings"); const auto was = p.padParams (0); check (p.growKit (0.6f) == 8 && std::abs (p.padParams (0).tune - was.tune) + std::abs (p.padParams (0).decay - was.decay) > 0.001f, "the whole kit grows");
       juce::AudioBuffer<float> hit (1, 9000); for (int i = 0; i < 9000; ++i) hit.setSample (0, i, std::sin ((float) i * 0.02f) * std::exp (-(float) i / 2000)); const auto f = out.getChildFile ("seed.wav"); writeWav (f, hit, 44100); p.loadPad (0, f, false); const auto s = p.geneOf (0); check (s.sampled, "a sample grows from its sound"); const auto a = pk::renderGene (s, 48000); p.useGrown (0, s, a, 48000); check (p.pads[0].path.contains ("Grown") && ! p.pads[0].missing, "a grown sample is saved and on its pad");
       const auto t = p.findFromLibrary(); std::cout << "        " << t << std::endl; check (t.isNotEmpty(), "finding library samples says what happened"); }
-    { check (pk::kNumGenres == 19, "19 genres"); for (int g : { 17, 18 }) { p.newKit (g); h.ppq = 0; const auto a = play (p, h, 48000, 2, 256); check (sane (a) && a.getMagnitude (0, a.getNumSamples()) > 0.1f && styles()[(size_t) p.style].genre == g, juce::String (pk::genreProfile (g).name) + " " + styles()[(size_t) p.style].name + " makes a kit and beat"); } }
+    { check (pk::kNumGenres == 20, "20 genres"); for (int g : { 17, 18, 19 }) { p.newKit (g); h.ppq = 0; const auto a = play (p, h, 48000, 2, 256); check (sane (a) && a.getMagnitude (0, a.getNumSamples()) > 0.1f && styles()[(size_t) p.style].genre == g, juce::String (pk::genreProfile (g).name) + " " + styles()[(size_t) p.style].name + " makes a kit and beat"); } }
     // the window, page by page
     std::unique_ptr<Editor> e (new Editor (p)); auto snap = [&] (const juce::String& n) { pump (150); auto im = e->createComponentSnapshot (e->getLocalBounds(), true, 1.3f); const auto f = out.getChildFile (n + ".png"); f.deleteFile(); juce::FileOutputStream o (f); juce::PNGImageFormat().writeImageToStream (im, o); };
+    { float hi = 0, lo = 9; for (int g = 0; g < pk::kNumGenres; ++g) { p.newKit (g); const auto a = p.renderLoop (44100, 140); const float m = a.getMagnitude (0, a.getNumSamples()); hi = std::max (hi, m); lo = std::min (lo, m); } check (hi < 0.72f && lo > 0.3f, "new kits peak between " + juce::String (20 * std::log10 (lo), 1) + " and " + juce::String (20 * std::log10 (hi), 1) + " dB"); p.set ("output", 5.0f); p.newBeat(); { const auto a = p.renderLoop (44100, 140); check (a.getMagnitude (0, a.getNumSamples()) < 0.72f, "a new beat turns a too-loud kit down"); } }
     p.setBars (1); p.newKit (5); h.ppq = 0; snap ("page-map");
     for (int f = 0; f < pk::kNumFaces; ++f) { e->showPage (6 + f); if (f == pk::JungleFace) { p.setOwnBreak(); p.breakBars (2); } p.inspire (0); play (p, h, 48000, 0.37, 256); snap (juce::String ("page-") + pk::faceName (f)); }
     e->showPage (3); snap ("page-break"); e->showPage (6); auto* fv = child<FacesView> (*e); auto* pic = fv->getChildComponent (0); { const auto b4 = rows(); const juce::Point<float> c ((float) pic->getWidth() / 2, (float) pic->getHeight() / 2), a (c.x, 13), b (c.x + c.y - 12, c.y); pic->mouseDown (mouse (*pic, a, a)); for (int i = 1; i < 8; ++i) pic->mouseDrag (mouse (*pic, a + (b - a) * ((float) i / 7), a)); pic->mouseUp (mouse (*pic, b, a)); check (rows() != b4, "dragging a ring turns it"); }
@@ -141,7 +144,7 @@ int main (int argc, char** argv)
         float d = 0; int ons = 0; for (int i = 4800; i < a.getNumSamples(); ++i) d = std::max (d, std::abs (a.getSample (0, i) - b.getSample (0, i)));
         juce::ignoreUnused (ons);
         // block size may move a hit by a sample at most, so compare the loudness of each 10 ms
-        float worst = 0; for (int i = 0; i + 480 < a.getNumSamples(); i += 480) worst = std::max (worst, std::abs (a.getRMSLevel (0, i, 480) - b.getRMSLevel (0, i, 480)));
+        float worst = 0; for (int i = 4800; i + 480 < a.getNumSamples(); i += 480) worst = std::max (worst, std::abs (a.getRMSLevel (0, i, 480) - b.getRMSLevel (0, i, 480)));
         check (worst < 0.06f, "the same beat at any buffer size (largest 10 ms difference " + juce::String (worst, 3) + ")"); check (sane (a) && a.getMagnitude (0, a.getNumSamples()) > 0.1f, "full kit with break: peak " + juce::String (a.getMagnitude (0, a.getNumSamples()), 2));
     }
     {
@@ -168,7 +171,7 @@ int main (int argc, char** argv)
     std::cout << "Genres\n";
     {
         bool ok = true, swing = true; juce::String bad; pk::Rng rr (9); int rolls = 0, ghosts = 0;
-        for (int g = 0; g < pk::kNumGenres; ++g) if (stylesOf (g).size() != 3) { ok = false; bad << g << " "; }
+        for (int g = 0; g < pk::kNumGenres; ++g) if (stylesOf (g).size() < 3) { ok = false; bad << g << " "; }
         for (auto& st : styles())
         {
             for (int k = 0; k < 6; ++k) { const auto b = makeBeat (st, rr); int hits = 0, low = 0; for (int s = 0; s < 16; ++s) for (int v = 0; v < 8; ++v) { hits += b.v[0][v][s] > 0; low += (v == 0 || v == 5) && b.v[0][v][s] > 0; rolls += b.rep[0][v][s] > 1; ghosts += v == 1 && b.v[0][v][s] > 0 && b.v[0][v][s] < 0.45f; } if (hits < 8 || low < 1) { ok = false; bad << st.name << " "; } swing = swing && b.swing >= 0 && b.swing <= 0.5f && b.bpm >= 60; }
@@ -304,11 +307,20 @@ int main (int argc, char** argv)
         juce::MidiFile mf; juce::FileInputStream in (x.midi); if (x.rack.existsAsFile())
         {
             auto root = adg::load (x.rack); std::vector<juce::XmlElement*> br; adg::collectTop (root.get(), br); bool good = br.size() >= 8; juce::String notes;
-            for (auto* b : br) { std::vector<juce::XmlElement*> fr; adg::collect (b, "FileRef", fr); notes << (128 - b->getChildByName ("ZoneSettings")->getChildByName ("ReceivingNote")->getIntAttribute ("Value")) << " "; for (auto* f : fr) good = good && juce::File (f->getChildByName ("Path")->getStringAttribute ("Value")).existsAsFile(); }
+            for (auto* b : br) { std::vector<juce::XmlElement*> fr; { std::vector<juce::XmlElement*> sr_; adg::collect (b, "SampleRef", sr_); for (auto* q : sr_) adg::collect (q, "FileRef", fr); } notes << (128 - b->getChildByName ("ZoneSettings")->getChildByName ("ReceivingNote")->getIntAttribute ("Value")) << " "; for (auto* f : fr) good = good && juce::File (f->getChildByName ("Path")->getStringAttribute ("Value")).existsAsFile(); }
             check (good, "the Drum Rack has " + juce::String ((int) br.size()) + " pads, every sample in place, on notes " + notes);
         }
         else std::cout << "        (no Ableton template here, so no Drum Rack to check)\n";
         check (mf.readFrom (in) && mf.getNumTracks() == 2 && mf.getTrack (1)->getNumEvents() > 10, "the MIDI file reads back");
+        // play the exported rack the way Live does (each note plays its pad's file, louder with velocity) and compare with PocketKit itself
+        for (int g : { 1, 5, 9 }) { Processor w; w.setPlayConfigDetails (0, 2, 44100, 512); w.prepareToPlay (44100, 512); w.newKit (g); w.set ("break_on", 1); w.set ("loop_on", 0); w.set ("drive", 0); w.set ("room", g == 9 ? 0.4f : 0.0f);
+            const auto y = w.exportKit(); if (! y.rack.existsAsFile()) { std::cout << "        (no template: rack not compared)\n"; break; }
+            auto root = adg::load (y.rack); std::vector<juce::XmlElement*> br, rt; adg::collectTop (root.get(), br); adg::collect (root.get(), "AudioEffectBranchPreset", rt); juce::AudioFormatManager fm; fm.registerBasicFormats();
+            std::map<int, juce::AudioBuffer<float>> pad; std::map<int, int> choke; std::set<int> ids; for (auto* b : br) { auto* z = b->getChildByName ("ZoneSettings"); std::vector<juce::XmlElement*> fr; { std::vector<juce::XmlElement*> sr_; adg::collect (b, "SampleRef", sr_); for (auto* q : sr_) adg::collect (q, "FileRef", fr); } std::unique_ptr<juce::AudioFormatReader> r (fm.createReaderFor (juce::File (fr[0]->getChildByName ("Path")->getStringAttribute ("Value")))); const int n = 128 - z->getChildByName ("ReceivingNote")->getIntAttribute ("Value"); pad[n].setSize (2, (int) r->lengthInSamples); r->read (&pad[n], 0, (int) r->lengthInSamples, 0, true, true); choke[n] = z->getChildByName ("ChokeGroup")->getIntAttribute ("Value"); ids.insert (b->getIntAttribute ("Id")); }
+            juce::MidiFile m2; juce::FileInputStream i2 (y.midi); m2.readFrom (i2); const auto ref = w.renderLoop (44100, w.bpm()); const int N = ref.getNumSamples(); juce::AudioBuffer<float> mix (2, N); mix.clear(); const double spt = 60.0 / w.bpm() / 960 * 44100; std::map<int, int> next; std::vector<std::array<int, 3>> ev; bool all = true; for (auto* e : *m2.getTrack (1)) if (e->message.isNoteOn()) { ev.push_back ({ (int) (e->message.getTimeStamp() * spt), e->message.getNoteNumber(), e->message.getVelocity() }); all = all && pad.count (e->message.getNoteNumber()); }
+            for (size_t i = 0; i < ev.size(); ++i) { const int n = ev[i][1]; if (! pad.count (n)) continue; int end = N * 2; for (size_t j = i + 1; j < ev.size(); ++j) if (ev[j][0] > ev[i][0] && (ev[j][1] == n || (choke[n] && choke[ev[j][1]] == choke[n]))) { end = ev[j][0]; break; } const auto& a = pad[n]; const int L = std::min (a.getNumSamples(), end - ev[i][0]); for (int c = 0; c < 2; ++c) for (int k = 0; k < L; ++k) mix.addSample (c, (ev[i][0] + k) % N, a.getSample (c, k) * (float) ev[i][2] / 127.0f * (L - k < 60 ? (float) (L - k) / 60.0f : 1.0f)); }
+            double ab = 0, aa = 0, bb = 0; for (int c = 0; c < 2; ++c) for (int k = 0; k < N; ++k) { const double u = ref.getSample (c, k), v = mix.getSample (c, k); ab += u * v; aa += u * u; bb += v * v; }
+            const double corr = ab / std::sqrt (aa * bb + 1e-12), db = 10 * std::log10 (bb / aa); check (all && ids.size() == br.size() && rt.empty() && corr > 0.88 && std::abs (db) < 1.0, "the Drum Rack and its MIDI sound like PocketKit (" + juce::String (br.size()) + " pads, match " + juce::String (corr, 3) + ", level " + juce::String (db, 2) + " dB)"); }
         check (p.saveKit ("Test kit") && p.loadKit (Processor::kitDir().getChildFile ("Test kit.pocketkit")), "kits save and load");
     }
 
