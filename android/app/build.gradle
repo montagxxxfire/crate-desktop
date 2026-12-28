@@ -5,7 +5,8 @@ plugins { id 'com.android.application' }
 def version = new JsonSlurper().parse(file('../../package.json')).version as String
 def (major, minor, patch) = version.tokenize('.').collect { it as int }
 
-def crateKey = System.getenv('CRATE_ANDROID_KEY')?.trim()?.split('\\.', 2)
+def crateKeyText = System.getenv('CRATE_ANDROID_KEY')?.trim()
+def crateKey = crateKeyText?.contains('.') ? crateKeyText.split('\\.', 2) : null
 def keyFile = new File(System.getProperty('java.io.tmpdir'), 'crate-signing.p12')
 if (crateKey) { keyFile.bytes = crateKey[1].replaceAll('\\s', '').decodeBase64(); keyFile.deleteOnExit() }
 
