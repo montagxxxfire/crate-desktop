@@ -42,7 +42,7 @@ import java.util.List;
 public class PocketKitActivity extends Activity {
     static final String FOLDERS = "folders";
     private static final String TAG = "PocketKit";
-    private FrameLayout root;
+    private FrameLayout root, stage;   // the whole screen, and the part of it clear of the camera cutout
     private boolean opened;
 
     private native void nativeOpen(View view, float density, String stateFile, String[] places, String[] folders);
@@ -61,6 +61,8 @@ public class PocketKitActivity extends Activity {
         if (getResources().getConfiguration().smallestScreenWidthDp < 600) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         root = new Fingers();
         root.setBackgroundColor(0xff13111c);
+        stage = new FrameLayout(this);
+        root.addView(stage, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         if (Build.VERSION.SDK_INT >= 28) getWindow().getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
@@ -90,14 +92,18 @@ public class PocketKitActivity extends Activity {
             }
             return true;
         }
-        private void send(MotionEvent e, int i, int phase, long now) { nativeTouch(e.getPointerId(i), phase, e.getX(i) - getPaddingLeft(), e.getY(i) - getPaddingTop(), now); }
+        private void send(MotionEvent e, int i, int phase, long now) { nativeTouch(e.getPointerId(i), phase, e.getX(i) - at().leftMargin, e.getY(i) - at().topMargin, now); }
         @Override protected void onSizeChanged(int w, int h, int ow, int oh) { super.onSizeChanged(w, h, ow, oh); post(PocketKitActivity.this::fit); }
     }
+
+    private FrameLayout.LayoutParams at() { return (FrameLayout.LayoutParams) stage.getLayoutParams(); }
 
     private void fit() {
         WindowInsetsCompat in = ViewCompat.getRootWindowInsets(root);
         Insets i = in == null ? Insets.NONE : in.getInsets(WindowInsetsCompat.Type.displayCutout());
-        root.setPadding(i.left, i.top, i.right, i.bottom);
+        // JUCE puts its view at 0, 0 of whatever holds it, whatever the padding, so the holder itself moves.
+        FrameLayout.LayoutParams p = at();
+        if (p.leftMargin != i.left || p.topMargin != i.top || p.rightMargin != i.right || p.bottomMargin != i.bottom) { p.setMargins(i.left, i.top, i.right, i.bottom); stage.setLayoutParams(p); }
         int w = root.getWidth() - i.left - i.right, h = root.getHeight() - i.top - i.bottom;
         if (opened && w > 0 && h > 0) nativeSize(w, h);
     }
@@ -109,7 +115,7 @@ public class PocketKitActivity extends Activity {
             boolean files = Build.VERSION.SDK_INT >= 30 ? Environment.isExternalStorageManager() : checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == android.content.pm.PackageManager.PERMISSION_GRANTED;
             if (!files) nativeEnv(getFilesDir().getPath() + "/PocketKit");
             String[] known = getIntent().getStringArrayExtra(FOLDERS);
-            nativeOpen(root, getResources().getDisplayMetrics().density, new File(getFilesDir(), "pocketkit.state").getPath(), places(files), known == null ? new String[0] : known);
+            nativeOpen(stage, getResources().getDisplayMetrics().density, new File(getFilesDir(), "pocketkit.state").getPath(), places(files), known == null ? new String[0] : known);
             opened = true;
             root.post(this::fit);
             if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) report();
@@ -180,5 +186,5 @@ public class PocketKitActivity extends Activity {
     }
 
     /** Only the debug build: the emulator test reads this from the log. */
-    private void report() { if (opened) { Log.i(TAG, "STATE " + nativeState()); root.postDelayed(this::report, 700); } }
+    private void report() { if (opened) { Log.i(TAG, "STATE " + nativeState()); Log.i(TAG, "LEFT " + at().leftMargin); root.postDelayed(this::report, 700); } }
 }
