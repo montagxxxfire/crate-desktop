@@ -39,7 +39,7 @@ for (const [k, n] of [...calls].sort()) console.log(`  ${k}  ×${n}`);
 // point at Preferences → Plugins, so an older build in the page can't replace a newer one.
 const plugs = path.join(path.dirname(src), 'plugins');
 if (fs.existsSync(path.join(plugs, 'catalog.json'))) {
-  const OWN = { pocketkit: 'VST3 and Audio Unit', 'crate-fx': 'VST3 and Audio Unit effect, and runs inside Crate', solstice: 'VST3 and Audio Unit instrument, and runs inside Crate' };
+  const OWN = { pocketkit: 'VST3 and Audio Unit', 'crate-fx': 'VST3 and Audio Unit effect, and runs inside Crate', solstice: 'VST3 and Audio Unit instrument, and runs inside Crate', gunfinger: 'VST3 and Audio Unit instrument, and runs inside Crate' };
   const to = path.join(__dirname, '..', 'app', 'plugins');
   const cat = JSON.parse(fs.readFileSync(path.join(plugs, 'catalog.json'), 'utf8'));
   fs.rmSync(to, { recursive: true, force: true });

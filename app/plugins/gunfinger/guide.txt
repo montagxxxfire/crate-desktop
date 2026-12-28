@@ -1,0 +1,23 @@
+GUNFINGER 1.0
+
+- Start with First Finger, Tear Gun or Dockside, notes C1 to G2. 174 BPM for drum and bass, 140 for dubstep.
+- 293 presets in 14 categories, matched in loudness. Click the preset name to browse, search, filter by tag and keep favorites.
+- Play is all you need: the preset, the waves and eight macros. Dice throws the macros somewhere new, Reset puts them back.
+- The other tabs open the sound up, one part at a time.
+  - Orange is Osc A, blue is Osc B. Drag a wave up and down to move through its table.
+  - Hit (yellow) is a quick decay on every note. Pattern (green) is a shape in time with the song: Gun is eight
+    shots, Double and Triple are bursts. Each has a knob for everything it can move.
+  - Map on a macro, then drag any control, sets how far the macro moves it. Double-click unmaps.
+- Right-click a macro to learn a MIDI controller, map or rename it.
+- Mod wheel opens the sound up. Pitch bend is 12 semitones. Amp > Chord plays a whole chord from one key.
+
+SIGNAL PATH
+
+Two wavetable oscillators (14 tables, 7 warps, up to 7 voices of unison) with FM, 2x oversampled -> filter 1 -> drive
+(2x oversampled) -> filter 2 -> three-band squash -> punch -> width -> space. The sub is a separate clean mono sine.
+
+
+IN CRATE
+
+Choose Gunfinger in any Sound menu: a track, a MIDI clip, Chords, Stack or Pattern. Browse opens every preset with
+its macros and controls. It sounds the same there as in the plug-in, and works on Android too.

@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-27",
+ "updated": "2026-12-28",
  "items": [
   {
    "id": "crate-bridge",
@@ -104,6 +104,15 @@
    "about": "FM growl synth with a built-in vocoder for talking basses: 293 presets, each with eight macros. It’s also an instrument in Crate: choose Solstice in any Sound menu.",
    "artifact": "https://claude.ai/artifact/KReXwt8X2Utwu7UrPPmcBV",
    "manual": "solstice/guide.txt",
+   "prefs": "plug"
+  },
+  {
+   "id": "gunfinger",
+   "name": "Gunfinger",
+   "kind": "VST3 and Audio Unit instrument, and runs inside Crate",
+   "about": "Wavetable and FM synth for the first hit of the drop: 293 guns, growls, foghorns and stabs, each with eight macros. It’s also an instrument in Crate: choose Gunfinger in any Sound menu.",
+   "artifact": "https://claude.ai/artifact/NisoVdTWkoSSrky7jEHJx1",
+   "manual": "gunfinger/guide.txt",
    "prefs": "plug"
   },
   {
