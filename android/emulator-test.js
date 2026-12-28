@@ -111,7 +111,7 @@ const launch = () => sh(`am start -W -n ${PKG}/.MainActivity`);
   assert(!on || left > 20, 'the cutout is seen: ' + left); sh(`input tap ${Math.round(left + strip / 2)} ${Math.round(H * 1.5 / 7)}`); await until('PocketKit plays beside a cutout', () => pk().playing === 1, 10000);
   sh(`input tap ${Math.round(left + strip / 2)} ${Math.round(H * 0.5 / 7)}`); await until('back in Crate', () => front().includes('MainActivity'), 10000); console.log('ok   PocketKit keeps clear of a camera cutout', left);
   // the taps from here on were measured on a screen without one
-  if (on) { for (const o of on.split('\n')) sh(`cmd overlay disable ${o.slice(4).trim()}`); await sleep(4000); launch(); ev = await page(); await until('Crate ready', () => ev(() => !!document.getElementById('cpk'))); await sleep(1500); }
+  if (on) { for (const o of on.split('\n')) sh(`cmd overlay disable ${o.slice(4).trim()}`); await sleep(4000); launch(); ev = await page(); await until('Crate ready', () => ev(() => !!document.getElementById('cpk'))); await sleep(1500); await ev(() => { document.querySelector('#list .row .nm').click(); }); await until('sound on', async () => ((await ev(() => crateAndroid.audio())) || {}).state === 'running', 10000); }
 
   // PocketKit: the plug-in itself, on its own screen
   adb('logcat', '-c'); await ev(() => { document.getElementById('cpk').click(); });
