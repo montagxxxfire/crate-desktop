@@ -107,7 +107,8 @@ Crate.app carries five plug-ins (VST3 + AU, universal), built in CI:
 * **PocketKit** (`pocketkit/`): drum machine with a sound map, kick and snare designers, and Jungle.
 * **Crate FX** (`crate-fx/`): every Crate effect, with presets, chains, macros and modulators. It replaces Crate Bass and Crate Dubplate.
 * **Solstice** (`solstice/`): FM growl synth with a built-in vocoder.
-* **Gunfinger** (`gunfinger/`): wavetable and FM stabs for drum and bass and dubstep drops.
+* **Gunfinger** (`gunfinger/`): wavetable and FM stabs for drum and bass and dubstep drops. It also plays inside Crate on every platform
+  (`app/plugins/gunfinger-engine.json`, made from `gunfinger/Web`).
 * **Crate Bridge** (`bridge/`): plays Crate's sounds in Ableton Live.
 
 Install, update or remove them in **Preferences → Plugins → Crate's plug-ins**
