@@ -49,7 +49,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
+          - os: macos-15-intel
             dist: dist:mac
             files: dist/*.dmg
           - os: windows-latest
