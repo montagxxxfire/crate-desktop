@@ -20,11 +20,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - name: Check for the signing key
-        env:
-          CRATE_ANDROID_KEY: ${{ secrets.CRATE_ANDROID_KEY }}
-        run: |
-          case "$CRATE_ANDROID_KEY" in *.*) ;; *) echo "::error::Add the CRATE_ANDROID_KEY secret in Settings > Secrets and variables > Actions, then run this again."; exit 1;; esac
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
@@ -42,10 +37,24 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.2.12479018' 'cmake;3.22.1' > /dev/null
           ./gradlew --console=plain lintDebug assembleDebug assembleRelease
           mkdir -p ../dist
-          cp app/build/outputs/apk/release/app-release.apk "../dist/Crate-$(node -p "require('../package.json').version")-android.apk"
-          "$ANDROID_HOME"/build-tools/35.0.0/apksigner verify --print-certs ../dist/*.apk | head -3
+          V=$(node -p "require('../package.json').version")
+          if [ -n "$CRATE_ANDROID_KEY" ]; then
+            cp app/build/outputs/apk/release/app-release.apk "../dist/Crate-$V-android.apk"
+            "$ANDROID_HOME"/build-tools/35.0.0/apksigner verify --print-certs ../dist/*.apk | head -3
+          else
+            # No key here: hand over the unsigned APK, to be signed where the key is kept.
+            cp app/build/outputs/apk/release/app-release-unsigned.apk "../dist/Crate-$V-android-unsigned.apk"
+            cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" ../dist/
+          fi
           "$ANDROID_HOME"/build-tools/35.0.0/aapt2 dump badging ../dist/*.apk | grep -E "^package|permission|Sdk"
           ls -l ../dist
+      - name: Keep the unsigned APK for signing
+        if: ${{ hashFiles('dist/*-unsigned.apk') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Crate-android-unsigned
+          path: dist/*
+          retention-days: 3
       - name: Start an emulator
         env:
           ANDROID_AVD_HOME: ${{ github.workspace }}/.avd
@@ -67,7 +76,13 @@ jobs:
           done
           sleep 10
       - name: Run Crate on it
-        run: node android/emulator-test.js android/app/build/outputs/apk/debug/app-debug.apk dist/*-android.apk
+        run: |
+          APK=$(ls dist/*-android.apk 2>/dev/null || true)
+          if [ -z "$APK" ]; then   # unsigned build: test a copy signed with this machine's debug key
+            APK=/tmp/test-release.apk
+            "$ANDROID_HOME"/build-tools/35.0.0/apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android --out "$APK" dist/*-unsigned.apk
+          fi
+          node android/emulator-test.js android/app/build/outputs/apk/debug/app-debug.apk "$APK"
       - name: Add the APK to the draft release
         if: inputs.publish == 'true'
         env:
