@@ -115,13 +115,13 @@ const launch = () => sh(`am start -W -n ${PKG}/.MainActivity`);
   assert(!/FATAL|Fatal signal/.test(adb('logcat', '-d', '-s', 'AndroidRuntime:E', 'libc:F'))); assert(!/JNI DETECTED ERROR/.test(adb('logcat', '-d')), 'PocketKit closes cleanly'); console.log('ok   PocketKit opens, plays and returns'); await sleep(1500);
 
   // the same screen with a camera cutout: the buttons move clear of it and still work
-  sh('cmd overlay enable-exclusive --category com.android.internal.display.cutout.emulation.tall || true'); await sleep(4000); launch(); ev = await page();
+  for (const o of on ? on.split('\n') : []) sh(`cmd overlay enable ${o.slice(4).trim()}`); await sleep(4000); launch(); ev = await page();
   await until('Crate ready', () => ev(() => !!document.getElementById('cpk'))); await sleep(1500); adb('logcat', '-c'); await ev(() => { document.getElementById('cpk').click(); });
   await until('PocketKit open beside a cutout', () => { const s = pk(); return s && s.sounds > 300 && s.scale > .5; }, 60000); await sleep(2000);
   const left = Number((adb('logcat', '-d', '-s', 'PocketKit:I').match(/LEFT (\d+)(?![\s\S]*LEFT)/) || [0, 0])[1]); await shot('pocketkit-cutout');
   assert(left > 20, 'the cutout is seen: ' + left); sh(`input tap ${Math.round(left + strip / 2)} ${Math.round(H * 1.5 / 7)}`); await until('PocketKit plays beside a cutout', () => pk().playing === 1, 10000);
   sh(`input tap ${Math.round(left + strip / 2)} ${Math.round(H * 0.5 / 7)}`); await until('back in Crate', () => front().includes('MainActivity'), 10000);
-  sh('cmd overlay disable com.android.internal.display.cutout.emulation.tall || true'); await sleep(4000); ev = await page(); console.log('ok   PocketKit keeps clear of a camera cutout', left);
+  for (const o of on ? on.split('\n') : []) sh(`cmd overlay disable ${o.slice(4).trim()}`); await sleep(4000); ev = await page(); console.log('ok   PocketKit keeps clear of a camera cutout', left);
 
   sh('input keyevent 3'); await until('quiet when put away', async () => (await clock()).state === 'suspended', 8000);
   launch(); await until('sound back on return', async () => (await clock()).state === 'running', 8000); console.log('ok   quiet in the background');
