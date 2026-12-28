@@ -81,7 +81,8 @@ jobs:
           APK=$(ls dist/*-android.apk 2>/dev/null || true)
           if [ -z "$APK" ]; then   # unsigned build: test a copy signed with this machine's debug key
             APK=/tmp/test-release.apk
-            "$ANDROID_HOME"/build-tools/35.0.0/apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android --out "$APK" dist/*-unsigned.apk
+            KS=$(ls ~/.android/debug.keystore ~/.config/.android/debug.keystore "$ANDROID_USER_HOME/debug.keystore" 2>/dev/null | head -1)
+            "$ANDROID_HOME"/build-tools/35.0.0/apksigner sign --ks "$KS" --ks-pass pass:android --out "$APK" dist/*-unsigned.apk
           fi
           node android/emulator-test.js android/app/build/outputs/apk/debug/app-debug.apk "$APK"
       - name: Add the APK to the draft release
