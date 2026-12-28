@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gunfinger stab synth</title>
+<meta name="claude:search" content="A playable wavetable and FM synth for drum and bass and dubstep drops: tear-out guns, growls, foghorn stabs, neuro stabs and drop openers. Tap Hit or play the keyboard, start a drum loop at 174 or 140, pick one of 293 presets in 14 categories, turn eight macro knobs. Dark olive plugin panel with orange and blue moving wavetables. Also called a bass stab synthesizer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Saira:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* orange is Osc A and anything selected, blue is Osc B, yellow is Hit, green is Pattern */
+:root{color-scheme:dark;--bg:#14160f;--panel:#20231a;--up:#2e3226;--up2:#3c4133;--ink:#ece8d4;--dim:#b5b39c;--hot:#ff6a1f;--blue:#6fd0ff;--yel:#ffd23f;--grn:#7be0a0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Saira,system-ui,sans-serif;overflow-x:clip}
+.w{padding-inline:max(14px,calc((100vw - 1240px)/2))}
+h1{font:400 34px/1 "Saira Stencil One",Impact,sans-serif;margin:0;color:var(--hot)}
+h2{font-size:17px;font-weight:700;margin:0;color:var(--a,var(--ink))}
+button,select{font:600 16px Saira,system-ui,sans-serif;color:var(--ink);border:0;border-radius:6px;min-height:44px;cursor:pointer;background:var(--up)}
+button:hover,select:hover{background:var(--up2)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+canvas{display:block;width:100%;background:var(--bg);border-radius:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding-block:12px}
+.pick{display:flex;gap:6px;flex:0 1 520px}.pick button{width:44px;flex:none}
+#preset{flex:1 1 auto;display:flex;align-items:center;gap:12px;padding:0 14px;text-align:left}#preset[aria-expanded=true]{background:var(--up2)}
+#preset b{flex:1;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#preset small{color:var(--hot);font-size:14px;white-space:nowrap}@media(max-width:480px){#preset small{display:none}.pick{flex-basis:100%}}
+#hint{flex:1 1 240px;margin:0;color:var(--dim)}
+</style>
+<header class="w top">
+  <h1>Gunfinger</h1>
+  <div class="pick"><button id="preset" aria-expanded="false" aria-controls="lib"><svg width="18" height="16" viewBox="0 0 18 16" fill="currentColor" aria-hidden="true"><path d="M0 0h3v3H0zM6 0h12v3H6zM0 6.500h3v3H0zM6 6.500h12v3H6zM0 13h3v3H0zM6 13h12v3H6z"/></svg><b id="pn">First Finger</b><small id="pc"></small></button><button id="prev" aria-label="Previous preset">&lt;</button><button id="next" aria-label="Next preset">&gt;</button></div>
+  <p id="hint"></p>
+</header>
+<style>
+#lib{display:grid;grid-template-columns:240px minmax(0,1fr) 290px;height:min(680px,calc(100vh - 90px));background:var(--panel)}
+#lib[hidden]{display:none}
+#cats{background:var(--bg);padding:12px 10px;overflow-y:auto}
+#cats button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 12px;background:none;font-size:15px;text-align:left}
+#cats button:hover{background:var(--up)}#cats button[aria-pressed=true]{background:var(--hot);color:var(--bg)}
+#cats span{font-weight:500;font-size:13px}
+#mid{display:flex;flex-direction:column;padding:16px 20px 0;min-height:0}
+#find{font:16px Saira,system-ui,sans-serif;height:44px;flex:none;padding:0 14px;color:var(--ink);background:var(--bg);border:1px solid #b5b39c66;border-radius:6px;width:100%}
+#find::placeholder{color:var(--dim)}
+#tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}#tags button{min-height:36px;padding:0 11px;font-size:14px}#tags button[aria-pressed=true]{background:var(--hot);color:var(--bg)}
+#count{margin:0 0 6px 12px;font-size:14px;color:var(--dim)}
+#list{overflow-y:auto;flex:1;margin:0;padding:0 0 12px;list-style:none}
+#list li{display:flex;align-items:center;border-bottom:1px solid #ece8d41a}
+#list button{background:none}
+#list .h{width:44px;flex:none;color:var(--hot);display:grid;place-items:center}
+#list .n{flex:1;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:0 14px 0 2px}
+#list small{font-weight:500;font-size:13px}
+#list li:hover{background:#ece8d40d}#list li.on{background:var(--hot);border-radius:6px}#list li.on button{color:var(--bg)}
+#info{background:var(--up);padding:20px 22px;display:flex;flex-direction:column;overflow-y:auto}
+#info h2{font-size:29px;line-height:1.1;margin:0 0 6px}#info strong{color:var(--hot);font-size:15px}#info p{margin:10px 0 18px}
+#info .m{font-size:14px;margin-bottom:12px}#info .m i{display:block;height:9px;border-radius:5px;background:var(--bg);margin-top:4px}#info .m u{display:block;height:9px;border-radius:5px;background:var(--ink);min-width:9px}
+#chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 18px}#chips span{background:var(--bg);font-weight:600;font-size:13px;padding:3px 10px;border-radius:4px}
+#info button{width:100%;margin-top:8px;flex:none;background:var(--up2)}#like{margin-top:auto!important}
+#shut2{display:none;margin:8px 0 12px;flex:none}
+@media(max-width:940px){#lib{grid-template-columns:200px minmax(0,1fr)}#info{display:none}#shut2{display:block}}
+@media(max-width:600px){#lib{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}#cats{display:flex;overflow-x:auto;padding:8px 12px}#cats button{width:auto;white-space:nowrap;flex:none}#mid{padding:12px 14px 0}#tags{flex-wrap:nowrap;overflow-x:auto;flex:none}#tags button{flex:none}}
+</style>
+<section id="lib" aria-label="Preset browser" hidden>
+  <nav id="cats" aria-label="Categories"></nav>
+  <div id="mid"><input id="find" type="search" placeholder="Search names and descriptions" aria-label="Search presets" autocomplete="off"><div id="tags"></div><p id="count" role="status"></p><ul id="list"></ul><button id="shut2">Close</button></div>
+  <aside id="info"><h2 id="in"></h2><strong id="ic"></strong><p id="ih"></p><div id="im"></div><div id="chips"></div><button id="like"></button><button id="shut">Close</button></aside>
+</section>
+<style>
+#tabs{display:flex;gap:6px;overflow-x:auto;padding-block:2px 10px;scrollbar-width:none}
+#tabs button{flex:1 0 auto;padding:0 16px}#tabs button[aria-selected=true]{background:var(--hot);color:var(--bg)}
+.view{height:372px;overflow-y:auto}.view[hidden]{display:none!important}
+#t0{display:flex;gap:10px;overflow:hidden}#t0 canvas{flex:1 1 0;height:100%;cursor:ns-resize;touch-action:pan-x}#t0 canvas[hidden]{display:none}
+.card{background:var(--panel);border-radius:8px;padding:14px 18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px 40px;align-content:start}
+.card canvas{height:92px;margin-top:8px;touch-action:none;cursor:pointer}#cf{height:150px;margin:0 0 12px}
+.cells{display:flex;flex-wrap:wrap;gap:12px 0;margin-top:10px}
+.c{flex:0 1 92px;text-align:center;font-size:14px}
+.c span,.c output{display:block;white-space:nowrap}
+.k{width:58px;height:58px;margin:2px auto;display:block;cursor:ns-resize;touch-action:none;border-radius:50%}
+.c select{width:88px;max-width:96%;font-size:14px;padding:0 0 0 4px;margin-top:8px}
+@media(max-width:760px){body.edit #macs{display:none}.view{height:270px}.card{height:auto;min-height:270px}.two{grid-template-columns:minmax(0,1fr)}.c{flex:1 1 25%;max-width:25%}}
+</style>
+<nav class="w" id="tabs" role="tablist" aria-label="Sections"></nav>
+<div class="w">
+  <section class="view" id="t0" aria-label="Play"><canvas id="wa" role="img" aria-label="Osc A wavetable. Drag up and down to move through it."></canvas><canvas id="wb" role="img" aria-label="Osc B wavetable. Drag up and down to move through it."></canvas></section>
+  <section class="view card two" id="t1" hidden><div style="--a:var(--hot)"><h2>Osc A</h2><div class="cells" id="gA"></div></div><div><h2>FM</h2><div class="cells" id="gF"></div></div></section>
+  <section class="view card" id="t2" style="--a:var(--blue)" hidden><h2>Osc B</h2><div class="cells" id="gB"></div></section>
+  <section class="view card two" id="t3" hidden><div style="--a:var(--yel)"><h2>Hit: every note</h2><canvas id="ch" role="img" aria-label="Hit envelope. Drag across for its decay."></canvas><div class="cells" id="gH"></div></div><div style="--a:var(--grn)"><h2>Pattern: in time with the song</h2><canvas id="cp" role="img" aria-label="Pattern shape. Press for the next shape."></canvas><div class="cells" id="gP"></div></div></section>
+  <section class="view card" id="t4" hidden><canvas id="cf" role="img" aria-label="Filter curves. Drag for cutoff and resonance."></canvas><div class="two"><div><h2>Filter 1</h2><div class="cells" id="gC"></div></div><div><h2>Filter 2</h2><div class="cells" id="gC2"></div></div></div></section>
+  <section class="view card two" id="t5" hidden><div><h2>Filth</h2><div class="cells" id="gD"></div></div><div><h2>Output</h2><div class="cells" id="gO"></div></div><div><h2>Weight</h2><div class="cells" id="gW"></div></div></section>
+  <section class="view card two" id="t6" hidden><div><h2>Amp</h2><div class="cells" id="gE"></div></div><div><h2>Voice</h2><div class="cells" id="gV"></div></div></section>
+</div>
+<style>
+#macs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr)) auto;gap:10px;align-items:center;padding-block:16px 10px}
+#macs .c{max-width:none;font-size:16px;font-weight:600}#macs .k{width:70px;height:70px}#macs output{font-weight:500;font-size:14px;color:var(--dim)}
+#macs>div:last-child{display:grid;gap:8px}#macs button{padding:0 18px}
+@media(max-width:820px){#macs{grid-template-columns:repeat(4,minmax(0,1fr))}#macs>div:last-child{grid-column:1/-1;grid-template-columns:1fr 1fr}}
+.play{display:flex;flex-wrap:wrap;gap:10px;padding-block:8px 14px}
+.play>*{min-height:58px;flex:1 1 150px}#hit{background:var(--hot);color:var(--bg);font:400 25px "Saira Stencil One",Impact,sans-serif;flex-grow:2;touch-action:none;user-select:none;-webkit-user-select:none}
+#hit:hover{background:#ff8445}#hit.on{background:var(--yel)}#riff[aria-pressed=true]{background:var(--ink);color:var(--bg)}#beat{padding:0 12px}
+.keys{display:flex;position:relative;height:120px;touch-action:none;user-select:none;-webkit-user-select:none}
+.keys i{flex:1;background:var(--ink);border:solid var(--bg);border-width:0 1px;border-radius:0 0 5px 5px;cursor:pointer}
+.keys b{position:absolute;top:0;height:62%;width:4%;background:var(--up);border-radius:0 0 4px 4px;cursor:pointer}
+.keys .on{background:var(--hot)}
+.oct{display:flex;gap:10px;align-items:center;padding-block:10px 24px}.oct button{width:44px}.oct span{color:var(--dim)}@media(hover:none){.oct span{display:none}}
+</style>
+<section class="w" aria-label="Macros"><div id="macs"></div></section>
+<section class="w play" aria-label="Play">
+  <button id="hit">Hit</button><button id="riff" aria-pressed="false">Play a drop</button>
+  <select id="beat" aria-label="Drums and tempo"><option value="0">Drum and bass, 174</option><option value="1">Dubstep, 140</option><option value="2">No drums, 174</option><option value="3">No drums, 140</option></select>
+</section>
+<section class="w"><div class="keys" id="keys"></div>
+  <div class="oct"><button id="down" aria-label="Octave down">-</button><strong id="range"></strong><button id="up" aria-label="Octave up">+</button><span>Computer keys A to K also play. Z and X change octave.</span></div>
+</section>
+<script>
+{
+const T = /*TABLE*/null, WASM = "/*WASM*/";
+const $ = id => document.getElementById(id), ix = Object.fromEntries(T.params.map((p, i) => [p.id, i]));
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const BYTES = Uint8Array.from(atob(WASM), c => c.charCodeAt(0));
+let mv = Array(8).fill(0), vals = T.presets[0].v.slice(), preset = 0, bpm = 174, dub = false, drums = true, base = 24;
+
+// ---- state kept across visits and page updates
+const KEY = 'gunfinger-1';
+const pack = () => ({ vals, mv, preset, name: T.presets[preset].name, bpm, dub, drums, base });
+const unpack = s => {
+  if (!s || !Array.isArray(s.vals) || s.vals.length !== T.params.length || !s.vals.every(Number.isFinite) ) return;
+  const at = T.presets.findIndex(p => p.name === s.name); if (at < 0) return;
+  vals = s.vals.map((v, i) => Math.min(T.params[i].max, Math.max(T.params[i].min, v)));
+  if (Array.isArray(s.mv) && s.mv.length === 8 && s.mv.every(x => x >= 0 && x <= 1)) mv = s.mv.slice();
+  preset = at; bpm = +s.bpm || 174; dub = !!s.dub; drums = !!s.drums; base = [12, 24, 36, 48, 60].includes(s.base) ? s.base : 24;
+};
+let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(pack())); } catch {} }, 300); };
+
+// ---- audio: one small wrapper runs in the worklet, or on the page if worklets are blocked
+function makeCore(bytes, sr) {
+  const x = new WebAssembly.Instance(new WebAssembly.Module(bytes), { env: Math }).exports;
+  x.init(sr);
+  const f = (p, n) => new Float32Array(x.memory.buffer, p, n);
+  const out = f(x.outp(), 256); let q = [];
+  return {
+    msg(m) {
+      if (m.vals) { m.vals.forEach((v, i) => x.param(i, v)); if (m.snap) x.snap(); }
+      if (m.p !== undefined) x.param(m.p, m.v);
+      if (m.tempo) x.tempo(m.tempo);
+      if (m.clear) { q = []; x.alloff(); }
+      if (m.ev) { q.push(...m.ev); q.sort((a, b) => a.t - b.t); }
+    },
+    run(L, R, t) {   // 128 samples
+      while (q.length && q[0].t <= t) { const e = q.shift(); e.on ? x.on(e.n, e.v) : x.off(e.n); }
+      x.run(128); L.set(out.subarray(0, 128)); R.set(out.subarray(128, 256));
+    },
+    view: () => f(x.view(), 520).slice()
+  };
+}
+let ctx, out, send = () => {}, look = null, starting;
+function start() {
+  if (starting) { if (ctx && ctx.state === 'suspended') ctx.resume(); return starting; }
+  return starting = (async () => {
+    ctx = new (window.AudioContext || webkitAudioContext)({ latencyHint: 'interactive' });
+    ctx.resume();
+    const bytes = BYTES;
+    let node;
+    try {
+      const src = makeCore.toString() + `
+registerProcessor('gunfinger', class extends AudioWorkletProcessor {
+  constructor(o) { super(); this.c = makeCore(o.processorOptions.bytes, sampleRate); this.n = 0; this.port.onmessage = e => this.c.msg(e.data); this.port.postMessage('up'); }
+  process(i, o) { this.c.run(o[0][0], o[0][1], currentTime); if (++this.n % 8 === 0) this.port.postMessage(this.c.view()); return true; }
+});`;
+      const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      await ctx.audioWorklet.addModule(url);
+      node = new AudioWorkletNode(ctx, 'gunfinger', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { bytes } });
+      await new Promise((ok, no) => { node.port.onmessage = ok; node.onprocessorerror = no; setTimeout(no, 3000); });
+      node.port.onmessage = e => look = e.data;
+      send = m => node.port.postMessage(m);
+    } catch {
+      const core = makeCore(bytes, ctx.sampleRate);
+      node = ctx.createScriptProcessor(1024, 0, 2);
+      node.onaudioprocess = e => {
+        const l = e.outputBuffer.getChannelData(0), r = e.outputBuffer.getChannelData(1);
+        for (let k = 0; k < 1024; k += 128) core.run(l.subarray(k, k + 128), r.subarray(k, k + 128), e.playbackTime + k / ctx.sampleRate);
+        look = core.view();
+      };
+      send = m => core.msg(m);
+    }
+    out = ctx.createGain(); out.gain.value = .58; out.connect(ctx.destination); node.connect(out);
+    send({ vals: vals.map((_, i) => eff(i)), snap: true, tempo: bpm });
+  })().catch(() => { $('say').textContent = 'This browser blocked the audio engine. Try the page in Chrome, Edge, Firefox or Safari on a computer.'; });
+}
+const note = async (on, n) => { await start(); send({ ev: [{ t: 0, on, n, v: .9 }] }); };
+
+// ---- drops: short answers for stabs, room for bursts, long notes for the big ones
+const RIFFS = {
+  stab: [[0,29,.9],[1.5,29,.4],[2.5,32,.4],[3,27,.8],[4,29,.9],[5.5,36,.4],[6,34,.7],[7,24,.4],[7.5,27,.4]],
+  burst: [[0,29,1.95],[2,29,.95],[3,32,.95],[4,27,1.95],[6,34,1.95]],
+  long: [[0,29,3.9],[4,27,3.9]] };
+const BEATS = [8, 4, 2, 4 / 3, 1, 2 / 3, .5, 1 / 3, .25, 1 / 6];
+function riffFor() {
+  const v = k => vals[ix[k]], moves = ['ppos', 'pfm', 'ppit', 'pcut', 'pamp'].some(k => v(k)), len = moves && !v('plp') ? BEATS[v('prt')] : 0;
+  return RIFFS[len >= 4 || v('dec') >= 1700 || (v('hpit') && v('hdec') >= 900) ? 'long' : len >= 2 || (v('plp') && v('pamp') > .5) ? 'burst' : 'stab'];
+}
+let timer, beat0, upto;
+function hit(t, kind) {
+  const g = ctx.createGain(); g.connect(out);
+  if (kind === 'k') {
+    const o = ctx.createOscillator(); o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(46, t + .09);
+    g.gain.setValueAtTime(.75, t); g.gain.exponentialRampToValueAtTime(.001, t + .26); o.connect(g); o.start(t); o.stop(t + .28); return;
+  }
+  const b = ctx.createBufferSource(), len = kind === 's' ? .24 : .05, buf = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const h = ctx.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = kind === 's' ? 900 : 8000;
+  b.buffer = buf; b.connect(h); h.connect(g); g.gain.setValueAtTime(kind === 's' ? .5 : .12, t); g.gain.exponentialRampToValueAtTime(.001, t + len); b.start(t);
+  if (kind === 's') { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'triangle'; o.frequency.value = 205; og.gain.setValueAtTime(.5, t); og.gain.exponentialRampToValueAtTime(.001, t + .13); o.connect(og); og.connect(out); o.start(t); o.stop(t + .14); }
+}
+function tick() {
+  const s = 60 / bpm, to = ctx.currentTime + .2;
+  while (beat0 + upto * s < to) {
+    const t = beat0 + upto * s, pos = upto % 8, ev = [];
+    const up = T.groups[T.presets[preset].g].shift;
+    for (const [b, n, l] of riffFor()) if (b === pos) ev.push({ t, on: 1, n: n + up, v: .9 }, { t: t + l * s, on: 0, n: n + up });
+    if (ev.length) send({ ev });
+    if (drums) { const q = pos % 4; if (dub ? q === 0 || pos === 5.5 : q === 0 || q === 2.5) hit(t, 'k'); if (dub ? q === 2 : q === 1 || q === 3) hit(t, 's'); hit(t, 'h'); }
+    upto += .5;
+  }
+}
+async function riff(on) {
+  clearInterval(timer); timer = 0;
+  if (on) { await start(); if (!ctx) return; beat0 = ctx.currentTime + .08; upto = 0; timer = setInterval(tick, 40); tick(); }
+  else send({ clear: 1 });
+  $('riff').setAttribute('aria-pressed', on); $('riff').textContent = on ? 'Stop' : 'Play a drop';
+}
+$('riff').onclick = () => riff(!timer);
+const setBpm = n => {
+  const old = bpm; bpm = n;
+  if (timer) beat0 += upto * (60 / old - 60 / bpm);   // keep the beat where it is
+  send({ tempo: bpm }); paintTop(); save();
+};
+$('beat').onchange = e => { const k = +e.target.value; dub = !!(k & 1); drums = k < 2; setBpm(dub ? 140 : 174); };
+{ const h = $('hit'), root = () => 29 + T.groups[T.presets[preset].g].shift, up = () => { if (h.n !== undefined) note(0, h.n); h.n = undefined; h.classList.remove('on'); };
+  const dn = () => { up(); h.n = root(); note(1, h.n); h.classList.add('on'); };
+  h.onpointerdown = e => { h.setPointerCapture(e.pointerId); dn(); }; h.onpointerup = h.onpointercancel = h.onblur = up;
+  h.onkeydown = e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); dn(); } }; h.onkeyup = up; }
+
+// ---- controls
+const toPos = (p, v) => { let t = (v - p.min) / (p.max - p.min); if (p.mid) t = t ** (Math.log(.5) / Math.log((p.mid - p.min) / (p.max - p.min))); return t; };
+const toVal = (p, t) => { t = Math.min(1, Math.max(0, t)); if (p.mid) t = t ** (Math.log((p.mid - p.min) / (p.max - p.min)) / Math.log(.5)); const v = p.min + t * (p.max - p.min); return p.step ? Math.round(v) : v; };
+const text = (p, v) => p.unit === '%' ? Math.round(v * 100) + '%' : p.unit === 'Hz' ? (v < 1000 ? Math.round(v) + ' Hz' : (v / 1000).toFixed(1) + ' kHz')
+  : p.unit === 'ms' ? (v < 1000 ? Math.round(v) + ' ms' : (v / 1000).toFixed(2) + ' s') : p.unit === 'x' ? v.toFixed(2) + 'x' : p.step ? v + (p.unit === 'oct' ? ' oct' : '') : v.toFixed(1) + (p.unit ? ' ' + p.unit : '');
+const LAY = { gA: 'atbl awrp apos aamt aoct asem auni adet alev', gB: 'btbl bwrp bpos bamt boct bsem buni bdet blev', gF: 'fsrc frat fm', gV: 'mode chrd glid', gC: 'f1 c1 q1', gC2: 'f2 c2 q2 fol',
+  gH: 'hdec hpos hfm hpit hcut', gP: 'psh prt plp ppos pfm ppit pcut pamp', gE: 'atk dec sus rel', gD: 'dt drv crsh sq', gW: 'sub soct pnch nois ndec', gO: 'wid spc out' };
+const NAMES = {};
+const arc = (a, b) => { const q = t => [26 + 23 * Math.sin(t), 26 - 23 * Math.cos(t)], [x, y] = q(a), [u, v] = q(b); return `M${x} ${y}A23 23 0 ${b - a > Math.PI ? 1 : 0} 1 ${u} ${v}`; };
+const A0 = -2.36, A1 = 2.36;
+for (const [g, ids] of Object.entries(LAY)) $(g).innerHTML = ids.split(' ').map(id => {
+  const p = T.params[ix[id]], name = `${p.group} ${p.name}`;
+  return `<div class="c"><span>${NAMES[id] || p.name}</span>` + (p.choices
+    ? `<select id="p-${id}" aria-label="${name}">${p.choices.split('|').map((c, i) => `<option value="${i}">${c}</option>`).join('')}</select>`
+    : `<svg class="k" id="p-${id}" viewBox="0 0 52 52" tabindex="0" role="slider" aria-label="${name}" aria-valuemin="${p.min}" aria-valuemax="${p.max}"><path d="${arc(A0, A1)}" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="4"/><path class="v" fill="none" stroke="var(--a,var(--ink))" stroke-width="4"/><path class="w" fill="none" stroke="var(--a,var(--ink))" stroke-opacity=".55" stroke-width="4"/><circle class="d" r="4" fill="currentColor"/><circle cx="26" cy="26" r="17" fill="#4a5040"/><line x1="26" y1="11" x2="26" y2="20" stroke="var(--ink)" stroke-width="3.4" stroke-linecap="round"/></svg><output></output>`) + '</div>';
+}).join('');
+function paint(i) {
+  const p = T.params[i], el = $('p-' + p.id); if (!el) return;
+  if (p.choices) { el.value = vals[i]; return; }
+  const at = A0 + toPos(p, vals[i]) * (A1 - A0), z = p.min < 0 && p.max > 0 ? A0 + toPos(p, 0) * (A1 - A0) : A0;
+  el.querySelector('.v').setAttribute('d', Math.abs(at - z) < .01 ? '' : arc(Math.min(at, z), Math.max(at, z)));
+  el.querySelector('line').setAttribute('transform', `rotate(${at * 57.2958} 26 26)`);
+  const to = Math.min(A1, Math.max(A0, at + shift(i) * (A1 - A0))), mov = Math.abs(to - at) > .02, dot = el.querySelector('.d');
+  el.querySelector('.w').setAttribute('d', mov ? arc(Math.min(at, to), Math.max(at, to)) : ''); dot.style.display = mov ? '' : 'none'; dot.setAttribute('cx', 26 + 23 * Math.sin(to)); dot.setAttribute('cy', 26 - 23 * Math.cos(to));
+  el.setAttribute('aria-valuenow', vals[i]); el.setAttribute('aria-valuetext', text(p, vals[i]));
+  el.nextElementSibling.textContent = text(p, vals[i]);
+}
+// macros: each adds its amounts, in knob travel, on top of the controls
+const shift = i => { let s = 0; T.presets[preset].mc.forEach((m, k) => { if (mv[k]) for (const t of m.slice(1)) if (t[0] === i) s += mv[k] * t[1]; }); return s; };
+function eff(i) { const s = shift(i); return s ? toVal(T.params[i], toPos(T.params[i], vals[i]) + s) : vals[i]; }
+function setMac(k, v) { dirty = true; mv[k] = Math.min(1, Math.max(0, v)); for (const t of T.presets[preset].mc[k].slice(1)) { send({ p: t[0], v: eff(t[0]) }); paint(t[0]); } paintMac(k); save(); }
+$('macs').innerHTML = mv.map((_, k) => `<div class="c"><span id="mn${k}"></span><svg class="k" id="mk${k}" viewBox="0 0 52 52" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100"><path d="${arc(A0, A1)}" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="4"/><path class="v" fill="none" stroke="var(--a,var(--ink))" stroke-width="4"/><circle cx="26" cy="26" r="17" fill="#4a5040"/><line x1="26" y1="11" x2="26" y2="20" stroke="var(--ink)" stroke-width="3.4" stroke-linecap="round"/></svg><output id="mo${k}"></output></div>`).join('') + '<div><button id="dice">Dice</button><button id="zero">Reset</button></div>';
+function paintMac(k) {
+  const el = $('mk' + k), at = A0 + mv[k] * (A1 - A0), n = T.presets[preset].mc[k][0];
+  el.querySelector('.v').setAttribute('d', mv[k] < .005 ? '' : arc(A0, at)); el.querySelector('line').setAttribute('transform', `rotate(${at * 57.2958} 26 26)`);
+  el.setAttribute('aria-label', 'Macro ' + n); el.setAttribute('aria-valuenow', Math.round(mv[k] * 100)); $('mn' + k).textContent = n; $('mo' + k).textContent = Math.round(mv[k] * 100) + '%';
+}
+mv.forEach((_, k) => {
+  const el = $('mk' + k); let y;
+  el.onpointerdown = e => { el.setPointerCapture(e.pointerId); y = e.clientY - e.clientX; };
+  el.onpointermove = e => { if (!el.hasPointerCapture(e.pointerId)) return; const n = e.clientY - e.clientX; setMac(k, mv[k] + (y - n) / 160); y = n; };
+  el.ondblclick = () => setMac(k, 0);
+  el.onkeydown = e => { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 5, PageDown: -5 }[e.key]; if (d) { e.preventDefault(); setMac(k, mv[k] + d * .02); } };
+});
+$('dice').onclick = () => mv.forEach((_, k) => setMac(k, Math.random() < .5 ? 0 : .15 + .8 * Math.random()));
+$('zero').onclick = () => mv.forEach((_, k) => setMac(k, 0));
+function setP(i, v) { dirty = true; vals[i] = v; send({ p: i, v: eff(i) }); paint(i); save(); }
+T.params.forEach((p, i) => {
+  const el = $('p-' + p.id); if (!el) return;
+  if (p.choices) { el.onchange = () => setP(i, +el.value); return; }
+  let y, t;
+  el.onpointerdown = e => { el.setPointerCapture(e.pointerId); y = e.clientY - e.clientX; t = toPos(p, vals[i]); };
+  el.onpointermove = e => { if (!el.hasPointerCapture(e.pointerId)) return; const n = e.clientY - e.clientX; t += (y - n) / (e.shiftKey ? 900 : 180); t = Math.min(1, Math.max(0, t)); y = n; setP(i, toVal(p, t)); };
+  el.ondblclick = () => setP(i, T.presets[preset].v[i]);
+  el.onkeydown = e => {
+    const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 5, PageDown: -5 }[e.key]; if (!d) return; e.preventDefault();
+    setP(i, p.step ? Math.min(p.max, Math.max(p.min, vals[i] + Math.sign(d))) : toVal(p, toPos(p, vals[i]) + d * .02));
+  };
+});
+// ---- preset browser: same categories, tags and favorites as the plugin
+let favs = []; try { favs = JSON.parse(localStorage.getItem('gunfinger-favorites')) || []; } catch {}
+if (!Array.isArray(favs)) favs = [];
+let cat = -1, tagMask = 0, shown = T.presets.map((_, i) => i);
+const liked = i => favs.includes(T.presets[i].name);
+const HEART = on => `<svg width="18" height="17" viewBox="0 0 18 17" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 15.500C-3 7.500 2-1.500 9 4c7-5.500 12 3.500 0 11.500z"/></svg>`;
+const inCat = (i, c) => c === -1 || (c === -2 ? liked(i) : T.presets[i].g === c);
+const fits = (i, c) => { const p = T.presets[i], hay = `${p.name} ${p.hint} ${T.groups[p.g].name}`.toLowerCase(); return inCat(i, c) && (p.t & tagMask) === tagMask && $('find').value.toLowerCase().split(/\s+/).every(w => hay.includes(w)); };
+function drawLib() {
+  shown = T.presets.map((_, i) => i).filter(i => fits(i, cat));
+  const row = (c, n) => `<button data-c="${c}" aria-pressed="${c === cat}">${n}<span>${T.presets.filter((_, i) => fits(i, c)).length}</span></button>`;
+  $('cats').innerHTML = row(-1, 'All presets') + row(-2, 'Favorites') + T.groups.map((x, c) => row(c, x.name)).join('');
+  $('tags').innerHTML = T.tags.map((t, k) => `<button data-t="${k}" aria-pressed="${!!(tagMask >> k & 1)}">${t}</button>`).join('');
+  $('count').textContent = shown.length ? shown.length + (shown.length === 1 ? ' preset' : ' presets') : 'Nothing matches. Clear the search or a tag.';
+  $('list').innerHTML = shown.map(i => `<li data-i="${i}"><button class="h" aria-pressed="${liked(i)}" aria-label="Favorite ${T.presets[i].name}">${HEART(liked(i))}</button><button class="n">${T.presets[i].name}<small>${T.groups[T.presets[i].g].name}</small></button></li>`).join('');
+  markLib();
+}
+function markLib() {
+  const p = T.presets[preset];
+  for (const li of $('list').children) { const on = +li.dataset.i === preset; li.classList.toggle('on', on); li.lastChild.setAttribute('aria-current', on); if (on && !$('lib').hidden) li.scrollIntoView({ block: 'nearest' }); }
+  $('in').textContent = p.name; $('ic').textContent = T.groups[p.g].name; $('ih').textContent = p.hint;
+  $('im').innerHTML = ['Bite', 'Movement', 'Dirt', 'Size'].map((n, k) => `<div class="m">${n}<i><u style="width:${p.m[k] * 100}%"></u></i></div>`).join('');
+  $('chips').innerHTML = T.tags.filter((_, k) => p.t >> k & 1).map(t => `<span>${t}</span>`).join('');
+  $('like').textContent = liked(preset) ? 'Remove from favorites' : 'Add to favorites';
+}
+function like(i) { const n = T.presets[i].name; favs = liked(i) ? favs.filter(f => f !== n) : [...favs, n]; try { localStorage.setItem('gunfinger-favorites', JSON.stringify(favs)); } catch {} drawLib(); }
+function openLib(on) { $('lib').hidden = !on; $('preset').setAttribute('aria-expanded', on); if (on) { drawLib(); if (matchMedia('(hover:hover)').matches) $('find').focus(); } else $('preset').focus(); }
+$('preset').onclick = () => openLib($('lib').hidden); $('shut').onclick = $('shut2').onclick = () => openLib(false);
+$('find').oninput = drawLib; $('like').onclick = () => like(preset);
+$('cats').onclick = e => { const b = e.target.closest('button'); if (b) { cat = +b.dataset.c; drawLib(); $('list').scrollTop = 0; $('cats').querySelector('[aria-pressed=true]').focus(); } };
+$('tags').onclick = e => { const b = e.target.closest('button'); if (b) { tagMask ^= 1 << b.dataset.t; drawLib(); $('tags').children[b.dataset.t].focus(); } };
+$('list').onclick = e => { const li = e.target.closest('li'); if (!li) return; const i = +li.dataset.i; if (e.target.closest('.h')) { like(i); $('list').querySelector(`[data-i="${i}"] .h`)?.focus(); } else choose(i); };
+$('lib').onkeydown = e => {
+  if (e.key === 'Escape') { e.preventDefault(); openLib(false); }
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !e.target.closest('#cats,#tags')) { e.preventDefault(); step(e.key === 'ArrowDown' ? 1 : -1); }
+};
+function step(d) { const l = shown.length ? shown : T.presets.map((_, i) => i), k = l.indexOf(preset); choose(k < 0 ? (d > 0 ? l[0] : l[l.length - 1]) : l[(k + d + l.length) % l.length]); }
+function choose(i) {
+  dirty = true;
+  preset = (i + T.presets.length) % T.presets.length; vals = T.presets[preset].v.slice(); mv = Array(8).fill(0); mv.forEach((_, k) => paintMac(k));
+  send({ clear: 1 }); send({ vals }); T.params.forEach((_, k) => paint(k)); paintTop(); save();
+}
+$('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
+function paintTop() {
+  $('pn').textContent = T.presets[preset].name; $('pc').textContent = T.groups[T.presets[preset].g].name; $('hint').textContent = T.presets[preset].hint; markLib();
+  $('beat').value = (drums ? 0 : 2) + +dub;
+}
+
+// ---- keyboard
+const WH = [0, 2, 4, 5, 7, 9, 11], NM = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const held = new Map();
+function drawKeys() {
+  let h = ''; for (let k = 0; k < 15; k++) h += `<i data-n="${WH[k % 7] + 12 * (k / 7 | 0)}"></i>`;
+  for (let k = 0; k < 14; k++) if (![2, 6].includes(k % 7)) h += `<b data-n="${WH[k % 7] + 12 * (k / 7 | 0) + 1}" style="left:${(k + 1) / 15 * 100 - 2}%"></b>`;
+  $('keys').innerHTML = h;
+}
+function light() { $('range').textContent = `C${base / 12 - 1} to C${base / 12 + 1}`; const on = new Set(held.values()); for (const k of $('keys').children) k.classList.toggle('on', on.has(base + +k.dataset.n)); }
+function press(who, n) { if (held.get(who) === n) return; const old = held.get(who); n === undefined ? held.delete(who) : held.set(who, n); if (n !== undefined) note(1, n); if (old !== undefined) note(0, old); light(); }
+const at = e => { const k = document.elementFromPoint(e.clientX, e.clientY); return k && k.parentNode === $('keys') ? base + +k.dataset.n : undefined; };
+$('keys').onpointerdown = e => { e.preventDefault(); $('keys').setPointerCapture(e.pointerId); press(e.pointerId, at(e)); };
+$('keys').onpointermove = e => { if (held.has(e.pointerId)) { const n = at(e); if (n !== undefined) press(e.pointerId, n); } };
+$('keys').onpointerup = $('keys').onpointercancel = e => press(e.pointerId, undefined);
+const octave = d => { for (const w of [...held.keys()]) press(w, undefined); base = Math.min(60, Math.max(12, base + d)); light(); save(); };
+$('down').onclick = () => octave(-12); $('up').onclick = () => octave(12);
+const PC = 'awsedftgyhujk';
+addEventListener('keydown', e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('select,input')) return;
+  const k = e.key.toLowerCase(), i = PC.indexOf(k);
+  if (k.length === 1 && i >= 0) press(k, base + i); else if (k === 'z') octave(-12); else if (k === 'x') octave(12);
+});
+addEventListener('keyup', e => press(e.key.toLowerCase(), undefined));
+addEventListener('blur', () => { for (const w of [...held.keys()]) press(w, undefined); });
+
+// ---- pictures: a second copy of the engine on the page, only asked for shapes
+const pic = new WebAssembly.Instance(new WebAssembly.Module(BYTES), { env: Math }).exports;
+const fit = cv => { const W = cv.clientWidth, H = cv.clientHeight, r = Math.min(2, devicePixelRatio || 1); if (cv.width !== Math.round(W * r) || cv.height !== Math.round(H * r)) { cv.width = Math.round(W * r); cv.height = Math.round(H * r); } const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H); return [g, W, H]; };
+const HOT = '#ff6a1f', BLUE = '#6fd0ff', YEL = '#ffd23f', GRN = '#7be0a0', INK = '#ece8d4', DIM = '#b5b39c';
+const live = () => look && look[0] > .002;
+const tables = {};      // sixteen frames of 97 points for each table, worked out once
+const points = t => tables[t] ||= Array.from({ length: 16 }, (_, f) => Float32Array.from({ length: 97 }, (_, i) => pic.wave(t, f / 15, Math.min(.99999, i / 96))));
+function drawWave(cv, o) {
+  const [g, W, H] = fit(cv), k = o ? 'b' : 'a', w = points(vals[ix[k + 'tbl']]), heard = vals[ix[k + 'lev']] > .001 || (o && vals[ix.fsrc] === 1);
+  const pos = live() ? look[1 + o] : toPos(T.params[ix[k + 'pos']], eff(ix[k + 'pos'])), slant = W * .2, rise = H * .42, ww = W - slant - 28, amp = H * .24;
+  const line = (at, wd, al) => {
+    const y = at * 15, f = Math.min(14, y | 0), m = y - f, a = w[f], b = w[f + 1], x0 = 14 + slant * at, y0 = H * .78 - rise * at;
+    g.beginPath(); for (let i = 0; i <= 96; i++) g.lineTo(x0 + ww * i / 96, y0 - amp * (a[i] + m * (b[i] - a[i]))); g.globalAlpha = al; g.lineWidth = wd; g.stroke();
+  };
+  g.strokeStyle = heard ? (o ? BLUE : HOT) : DIM; g.lineJoin = 'round';
+  for (let f = 15; f >= 0; f--) line(f / 15, 1, .2 + .2 * (1 - f / 15));
+  line(pos, 3, 1); g.globalAlpha = 1;
+}
+const LO = 30, HI = 18000, hzX = (hz, W) => W * Math.log(hz / LO) / Math.log(HI / LO), xHz = (x, W) => LO * (HI / LO) ** (x / W);
+const dotAt = (f, W, H) => [hzX(vals[ix['c' + f]], W), H * (.84 - .68 * vals[ix['q' + f]])];
+function drawFilters() {
+  const [g, W, H] = fit($('cf')); g.fillStyle = '#ece8d41f'; for (const h of [100, 1000, 10000]) g.fillRect(hzX(h, W), 0, 1, H);
+  if (!vals[ix.f1] && !vals[ix.f2]) { g.fillStyle = DIM; g.font = '500 15px Saira,sans-serif'; g.textAlign = 'center'; g.fillText('Both filters are off', W / 2, H / 2 + 5); return; }
+  for (const f of [2, 1]) if (vals[ix['f' + f]]) {
+    const cut = live() ? look[2 + f] : eff(ix['c' + f]), q = eff(ix['q' + f]); g.beginPath();
+    for (let x = 0; x <= W; x += 2) g.lineTo(x, Math.min(H + 4, Math.max(2, H * (.36 - 20 * Math.log10(pic.gain(vals[ix['f' + f]], cut, q, xHz(x, W)) + 1e-4) / 46))));
+    g.strokeStyle = f === 1 ? INK : DIM; g.lineWidth = f === 1 ? 2.4 : 1.6; g.stroke();
+  }
+  g.textAlign = 'center'; g.font = '700 13px Saira,sans-serif';
+  for (const f of [1, 2]) if (vals[ix['f' + f]]) { const [x, y] = dotAt(f, W, H); g.fillStyle = f === 1 ? INK : DIM; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); g.fillStyle = '#14160f'; g.fillText(f, x, y + 4.5); }
+}
+function drawHit() {
+  const [g, W, H] = fit($('ch')), tau = .4 * eff(ix.hdec), w = W - 20, h = H - 14; g.beginPath(); g.moveTo(10, 7 + h);
+  for (let i = 0; i <= 80; i++) g.lineTo(10 + w * i / 80, 7 + h * (1 - Math.exp(-((i / 80) ** 2) * 1000 / tau)));
+  g.strokeStyle = YEL; g.lineWidth = 2.4; g.stroke(); g.lineTo(10 + w, 7 + h); g.closePath(); g.fillStyle = '#ffd23f26'; g.fill();
+  if (look && look[5] > .02) { g.fillStyle = INK; g.beginPath(); g.arc(10 + w * Math.sqrt(Math.min(1, -tau * Math.log(look[5]) / 1000)), 7 + h * (1 - look[5]), 5, 0, 7); g.fill(); }
+}
+function drawPattern() {
+  const [g, W, H] = fit($('cp')), w = W - 20, h = H - 16; g.fillStyle = '#ece8d41f'; for (let i = 1; i < 8; i++) g.fillRect(10 + w * i / 8, 0, 1, H);
+  g.beginPath(); for (let x = 0; x <= w; x++) g.lineTo(10 + x, 8 + h * (1 - pic.shape(vals[ix.psh], Math.min(.99999, x / w))));
+  g.strokeStyle = GRN; g.lineWidth = 2.4; g.stroke(); g.lineTo(10 + w, 8 + h); g.lineTo(10, 8 + h); g.closePath(); g.fillStyle = '#7be0a026'; g.fill();
+  if (live() && look[6] < 1) { g.fillStyle = INK; g.fillRect(9 + w * look[6], 3, 2, H - 6); }
+}
+let tab = 0, dirty = true, wasLive = false;
+function draw() {
+  const l = live(); if (l || wasLive || dirty) { if (tab === 0) { const b = vals[ix.blev] > .001 || vals[ix.fsrc] === 1; $('wb').hidden = !b; drawWave($('wa'), 0); if (b) drawWave($('wb'), 1); } if (tab === 3) { drawHit(); drawPattern(); } if (tab === 4) drawFilters(); dirty = false; }
+  wasLive = l; requestAnimationFrame(draw);
+}
+$('tabs').innerHTML = ['Play', 'Osc A', 'Osc B', 'Movement', 'Filter', 'Effects', 'Amp'].map((n, i) => `<button role="tab" id="tb${i}" aria-controls="t${i}" aria-selected="${!i}">${n}</button>`).join('');
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; tab = +b.id.slice(2); document.body.classList.toggle('edit', tab > 0); for (let i = 0; i < 7; i++) { $('t' + i).hidden = i !== tab; $('tb' + i).setAttribute('aria-selected', i === tab); } dirty = true; };
+new ResizeObserver(() => dirty = true).observe(document.body);
+const drag = (cv, down, move) => { cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); down(e); }; cv.onpointermove = e => { if (cv.hasPointerCapture(e.pointerId)) move(e); }; };
+for (const [id, k] of [['wa', 'apos'], ['wb', 'bpos']]) { let y, v; drag($(id), e => { y = e.clientY; v = vals[ix[k]]; }, e => setP(ix[k], Math.min(1, Math.max(0, v + (y - e.clientY) / ($(id).clientHeight * .8))))); }
+{ let f = 0; const cv = $('cf'), go = e => { if (!f) return; const b = cv.getBoundingClientRect(); setP(ix['c' + f], Math.min(18000, Math.max(40, xHz(e.clientX - b.left, b.width)))); setP(ix['q' + f], Math.min(1, Math.max(0, (.84 - (e.clientY - b.top) / b.height) / .68))); };
+  drag(cv, e => { const b = cv.getBoundingClientRect(), d = n => { const [x, y] = dotAt(n, b.width, b.height); return Math.hypot(e.clientX - b.left - x, e.clientY - b.top - y); }, on = [1, 2].filter(n => vals[ix['f' + n]]); f = on.sort((p, q) => d(p) - d(q))[0] || 0; go(e); }, go); }
+{ let x, t; const p = T.params[ix.hdec]; drag($('ch'), e => { x = e.clientX; t = toPos(p, vals[ix.hdec]); }, e => setP(ix.hdec, toVal(p, t + (e.clientX - x) / $('ch').clientWidth))); }
+$('cp').onclick = () => setP(ix.psh, (vals[ix.psh] + 1) % 10);
+
+function boot(s) {
+  if (s && s.vals) unpack(s); else try { unpack(JSON.parse(localStorage.getItem(KEY))); } catch {}
+  T.params.forEach((_, i) => paint(i)); mv.forEach((_, k) => paintMac(k)); paintTop(); drawKeys(); light(); draw();
+}
+const hot = window.claude?.hot; hot?.snapshot(pack);
+hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
+}
+</script>
+</body>
+</html>

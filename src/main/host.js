@@ -142,7 +142,7 @@ function appMenuTemplate(s, tpl, sender) {
     { type: 'separator' },
     ...require('./extras').menuItems(),
     { type: 'separator' },
-    { label: 'Plug-ins (PocketKit, Crate FX, Solstice, Crate Bridge)…', click: () => require('./plugins').showInPrefs(s.win) },
+    { label: 'Plug-ins (PocketKit, Crate FX, Solstice, Gunfinger, Crate Bridge)…', click: () => require('./plugins').showInPrefs(s.win) },
     { label: 'Install Crate Bridge Plugin…', click: () => require('./bridge-install').installFromMenu(s.win).catch(console.error) },
     { type: 'separator' }, { role: 'services' }, { type: 'separator' },
     { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }

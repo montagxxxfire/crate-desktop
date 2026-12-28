@@ -1,0 +1,307 @@
+## Drop Openers | 0 | atbl=Tear apos=.5 btbl=Growl bpos=.4 blev=.5 fm=.35 hfm=.35 hdec=380 hcut=2 f1=Low c1=2500 q1=.25 dt=Clip drv=14 sq=.75 sub=.55 pnch=.5 wid=.55 spc=.3 dec=1400 sus=0 rel=220 nois=.15 ndec=120 psh=Fall prt=1/1
+First Finger|The first hit of the drop. One long note on beat one.|ppos=.4 pcut=1.5
+Hands Up|Wide tear with a rising tail.|psh=Rise prt=1/1 ppos=.5 pfm=.3 pcut=2 c1=900 auni=3 adet=18
+Wheel It Up|Falls an octave while the room fills.|hpit=12 hdec=900 atbl=Horn apos=.7 spc=.45 fm=.45
+Pull The Pin|A clipped crack, then a growl underneath.|nois=.5 ndec=60 pnch=.9 atbl=Growl apos=.2 ppos=.7 psh=Rise prt=1/2
+Bar One|Short, dry and very loud.|dec=600 spc=.08 dt=Tear drv=18 pnch=.8
+Gate Crash|Eight chops, then silence.|psh=Gun prt=1/1 pamp=1 ppos=.6 dec=2600 sus=.6 atbl=Shard
+Concrete Curtain|Wall of detuned saws with a torn edge.|atbl=Basic apos=.67 auni=7 adet=32 blev=.7 wid=.9 fm=.15 hfm=.2 c1=3500
+Blackout|Slams shut like a door.|psh=Fall prt=1/2 pcut=4 c1=160 q1=.35 dec=1100 atbl=Tear apos=.8
+Last Train|Metal brakes over a long sub.|atbl=Metal apos=.7 fsrc=OscB btbl=Basic bpos=0 bsem=7 blev=.1 fm=.6 hfm=.2 hpit=5 hdec=1200 sub=.75
+Red Light|Two-note alarm hit.|psh=Stutter prt=1/1 ppit=7 plp=Loop atbl=Reed apos=.6 dec=1800 sus=.4
+Floor Gives Way|Drops two octaves in half a bar.|hpit=24 hdec=1300 atbl=Fold apos=.6 dec=2200 sub=.8 spc=.25 fm=.25
+Fuse|Fizzes upward and stops dead.|psh=Rise prt=1/1 ppit=12 ppos=.6 nois=.4 ndec=1600 dec=1500 atbl=Razor apos=.2 rel=30
+Rubble|Broken pieces falling at random.|psh=Random prt=1/1 ppos=.9 pcut=2 atbl=Shard apos=.1 crsh=.25 dec=1700
+Bell Of Doom|A struck pipe the size of a street.|atbl=Metal apos=.4 fsrc=Sine frat=3.5 fm=.55 hfm=.4 hdec=700 drv=9 dt=Warm dec=2600 spc=.6 sub=.6
+Kneecap|Fast knock with a sour middle.|dec=420 hpit=19 hdec=70 atbl=Gun apos=.6 pnch=1 spc=.15
+Sky Falls|Slow comb sweep down the whole bar.|f2=Comb+ c2=900 q2=.7 fol=1 psh=Fall prt=1/1 pcut=3 dec=2400 sus=.3 auni=3 adet=20
+Security|A bark, a gap, another bark.|psh=Double prt=1/2 pamp=1 ppos=.5 atbl=Vox apos=.2 dec=1300 sus=.5 fm=.3
+Power Cut|Bit rate dies as it fades.|crsh=.45 atbl=Machine apos=.4 ppos=.6 dec=1200 hpit=7 hdec=600
+Smoke Machine|Mostly air, with a growl hidden in it.|nois=.8 ndec=1500 f1=Vowel c1=300 q1=.5 pcut=4 psh=Swell prt=1/1 dec=2000 sus=.5 spc=.5 atk=20
+Riot Van|Sync scream over a low rev.|awrp=Sync aamt=.6 atbl=Tear apos=.3 ppos=.3 psh=Fall prt=1/2 hcut=3 fm=.25
+Every Speaker|Both oscillators flat out.|atbl=Growl apos=.6 btbl=Tear bpos=.7 blev=1 auni=3 buni=3 wid=.8 drv=20 sq=1 fm=.45
+Demolition|Three collapsing hits.|psh=Triple prt=1/1 pamp=.9 pcut=3 c1=500 ppit=5 atbl=Fold apos=.7 dec=2400 sus=.6
+Titan Step|Slow, folded and huge.|dt=Fold drv=20 atbl=Horn apos=.5 hfm=.5 hdec=800 dec=2200 aoct=0 sub=.8
+Final Warning|Siren wail into a hard stop.|psh=Swell prt=1/2 ppit=12 atbl=Reed apos=.8 awrp=Squeeze aamt=.2 dec=1100 sus=.3 rel=40
+Glass Ceiling|Bright shatter over nothing but sub.|atbl=Razor apos=.8 btbl=Metal bpos=.9 blev=.8 f1=High c1=500 hcut=0 dec=800 sub=.8 spc=.45
+Hold Tight|One bar growl that chews twice.|psh=Swell prt=1/2 plp=Loop ppos=.7 pcut=2 pfm=.3 c1=700 atbl=Growl apos=.1 dec=2600 sus=.7
+## Growls | 0 | atbl=Growl apos=.15 fm=.3 frat=1 f1=Low c1=6000 q1=.15 f2=Vowel c2=400 q2=.4 fol=.8 psh=Fall prt=1/4 ppos=.7 pfm=.2 pcut=2.5 dt=Tear drv=13 sq=.8 sub=.45 pnch=.3 wid=.4 dec=520 sus=0 rel=70
+Snarl|A quick growl that closes its mouth.|
+Snarl Back|The same growl, opening instead.|psh=Rise prt=1/4 dec=600
+Pit Bull|Two barks per hit.|psh=Double prt=1/4 dec=480 q2=.6 pamp=.5
+Gutter|Low, wet and slow to open.|psh=Swell prt=1/2 c1=1800 dec=900 fm=.4 aoct=0
+Chew Toy|Rubbery bounce with no grit.|dt=Warm drv=5 fm=.12 pfm=.05 psh=Swell prt=1/4 q2=.8
+Motorhead|Engine note with a hard edge.|atbl=Tear apos=.3 fsrc=Itself fm=.55 psh=Swell prt=1/8 plp=Loop dec=800 sus=.3
+Throatcut|Squeezed until it squeals.|awrp=Squeeze aamt=.35 fm=.35 ppos=.5 prt=1/8
+Swamp Thing|Phaser mud.|f2=Phaser c2=300 q2=.8 fol=1 psh=Swell prt=1/2 dec=1000 pcut=3.5
+Diesel Cough|Noise in the throat.|fsrc=Noise frat=2 fm=.45 pfm=.3 psh=Triple prt=1/4
+Backbite|Bites, then bites again quieter.|psh=Double prt=1/4T hfm=.5 hdec=60 atbl=Vox apos=.1
+Rottweiler|Big chest, short temper.|atbl=Horn apos=.4 btbl=Growl bpos=.5 blev=.8 fsrc=OscB fm=.5 drv=18 prt=1/8
+Lizard Tongue|Flicks at sixteenth speed.|psh=Swell prt=1/16 plp=Loop ppos=.6 dec=360 q2=.7
+Bear Trap|Snaps shut from wide open.|apos=.95 ppos=-.8 psh=Rise prt=1/8 f1=Low c1=9000 pcut=-4 dec=420
+Hungry|Slow vowel from oh to ee.|f2=Vowel c2=250 q2=.75 psh=Rise prt=1/2 pcut=5 fol=1 dec=1000 sus=.2
+Spit|Dry and gone in a sixteenth.|dec=150 prt=1/16 hfm=.5 hdec=50 pnch=.7
+Mud Guard|Dark growl with the top rolled off.|c1=700 pcut=1 f2=Off drv=20 fm=.5 dec=600
+Hydraulic|Pitch and vowel pull in opposite directions.|ppit=-7 psh=Rise prt=1/4 pcut=3 dec=560
+Chain Smoker|Folded and breathy.|dt=Fold drv=17 nois=.35 ndec=400 psh=Swell prt=1/4
+Double Jaw|Two throats a fifth apart.|btbl=Growl bpos=.7 bsem=7 blev=.8 prt=1/8 ppos=.5
+Gravel Spoon|Stepped and dusty.|awrp=Steps aamt=.75 crsh=.2 prt=1/4
+Wet Cement|Heavy squash, little movement.|sq=1 drv=22 ppos=.25 pcut=1 dec=700 dt=Clip
+Ripple Effect|High ripples riding a low growl.|awrp=Ripple aamt=.5 ppos=.4 prt=1/4T fm=.2
+Junk Mail|Random mouth shapes, new every step.|psh=Random prt=1/2 ppos=.9 pcut=3 dec=900 sus=.4
+Panther|Smooth body, sharp teeth at the end.|psh=Rise prt=1/8 pfm=.6 fm=.1 dt=Warm drv=9 dec=400
+Kick The Door|Pitch smack into a growl.|hpit=24 hdec=45 pnch=.9 prt=1/8 dec=450
+Tin Roof|Thin and rattling.|f1=High c1=350 pcut=1 sub=.15 awrp=Mirror aamt=.6 fm=.45
+Low Rider|Bounces on triplets.|psh=Double prt=1/2T ppos=.6 dec=800 sus=.2 c1=2200
+Ulcer|Self-feeding FM on the edge.|fsrc=Itself fm=.75 pfm=.25 atbl=Basic apos=.3 drv=10 prt=1/8
+Grudge|Starts late, ends angry.|psh=Rise prt=1/2 pamp=.8 pfm=.5 dec=1000 sus=.6 fm=.1
+Half Pipe|Up and back in one beat.|psh=Swell prt=1/4 ppit=5 ppos=.5 dec=600
+Bin Lorry|Reverse gear and all.|atbl=Machine apos=.2 ppos=.5 fsrc=OscB btbl=Reed bpos=.3 fm=.4 prt=1/4
+Sour Milk|Off-ratio FM, slightly sick.|frat=1.5 fm=.5 hfm=.2 q2=.3 prt=1/8 asem=0
+Knuckle Drag|Gallops: long, short, short.|psh=Gallop prt=1/2 pamp=.7 ppos=.6 dec=1000 sus=.5
+Hot Exhaust|Bright rasp with a quick fall.|atbl=Razor apos=.2 btbl=Growl bpos=.2 blev=1 ppos=.6 prt=1/8 drv=16
+Cave Mouth|A short growl in a large hole.|spc=.5 wid=.7 dec=420 f2=Vowel c2=200 q2=.6
+Old Dog|Slow, low and not bothered.|psh=Swell prt=1/1 dec=1800 sus=.4 c1=1200 drv=9 fm=.25
+## Tear-Out Guns | 0 | atbl=Gun apos=.5 fm=.4 frat=2 fsrc=Sine psh=Gun prt=1/2 pamp=.95 pfm=.35 ppos=.3 dt=Clip drv=18 sq=.85 f1=Low c1=5000 pcut=1.5 q1=.2 dec=1600 sus=.8 rel=30 sub=.35 pnch=.6 wid=.45
+Tear Gun|The classic burst: eight rounds in half a bar.|
+Short Burst|The same gun, one beat long.|prt=1/4 dec=600
+Uzi|Small calibre, very quick.|prt=1/8 plp=Loop aoct=1 f1=High c1=300 sub=.2 dec=700
+Belt Fed|Keeps firing as long as you hold.|prt=1/2 plp=Loop drv=22 dt=Tear
+Shotgun|One shell, no pattern.|psh=Fall prt=1/8 pamp=1 nois=.7 ndec=90 hfm=.6 hdec=60 pnch=1 dec=380 sus=0
+Double Barrel|Two shells.|psh=Double prt=1/4 nois=.5 ndec=250 hfm=.4 dec=700 pnch=1
+Sawn Off|Wide, close and nasty.|psh=Fall prt=1/8 atbl=Tear apos=.7 auni=5 adet=40 wid=.9 dec=320 sus=0 nois=.4
+Three Round Burst|Tidy triplet of shots.|psh=Triple prt=1/4 dec=700
+Ricochet|Each shot lands somewhere else.|psh=Gun prt=1/1 hpit=12 hdec=500 f2=Comb+ c2=1200 q2=.7 fol=.5 spc=.25
+Nail Gun|Tight, hollow and dry.|atbl=Hollow apos=.8 fm=.3 psh=Stutter prt=1/4 plp=Loop f1=Band c1=900 q1=.4 dec=800
+Rivets|Metal ratio, machine timing.|atbl=Metal apos=.5 frat=2.76 fm=.55 prt=1/4 plp=Loop
+Gatling|Spins up as the note goes on.|psh=Gun prt=1/4 plp=Loop hpit=-12 hdec=900 atbl=Machine apos=.4
+Blank Rounds|No low end, all crack.|sub=0 f1=High c1=700 pcut=0 nois=.5 ndec=700 prt=1/4
+Tommy|Old, brown and overdriven.|dt=Rectify drv=20 atbl=Reed apos=.4 psh=Gun prt=1/2 c1=2500
+Laser Rifle|Every round falls in pitch.|ppit=24 psh=Gun prt=1/2 atbl=Basic apos=.67 fm=.3 aoct=0
+Pistol Whip|One crack, then a tear.|psh=Rise prt=1/8 pamp=.4 pfm=.6 hpit=30 hdec=30 pnch=1 dec=420 sus=0 atbl=Tear
+Suppressor|All thump, no bang.|c1=500 pcut=1.5 nois=.3 ndec=60 dt=Warm drv=9 prt=1/2 sub=.7
+Tracer|Shots that climb.|psh=Gun prt=1/1 hpit=-24 hdec=1600 atbl=Razor apos=.4 blev=.6 btbl=Gun
+Cluster|Random hits, random colours.|psh=Random prt=1/1 pamp=.9 ppos=.9 atbl=Shard apos=.05 pcut=3 c1=900
+Jammed|Stutters, chokes, fires again.|psh=Gallop prt=1/2 pamp=1 plp=Loop crsh=.4 fsrc=Noise fm=.5
+Fifty Cal|Slow heavy rounds.|psh=Triple prt=1/1 pamp=1 drv=26 dt=Tear pnch=1 atbl=Horn apos=.8 sub=.7 dec=2600
+Tear Sheet|Pure ripping, no shots.|psh=Rise prt=1/2 pamp=0 ppos=.5 pfm=.5 atbl=Tear apos=.2 dt=Fold drv=24 dec=1100 sus=.4
+Paper Rip|A dry vertical tear.|atbl=Tear apos=.9 awrp=Sync aamt=.5 psh=Fall prt=1/8 pamp=.7 fsrc=Noise fm=.6 dec=300 sus=0
+Velcro|Fast grain, tiny teeth.|psh=Stutter prt=1/16 plp=Loop pamp=.8 atbl=Razor apos=.6 dec=420 sus=.2 aoct=0
+Zip Tie|Quick upward ratchet.|psh=Gun prt=1/4 hpit=-19 hdec=300 awrp=Squeeze aamt=.5 dec=520 sus=.5
+Ballistic|Neat eights through a comb.|f2=Comb- c2=440 q2=.6 fol=1 pcut=2 psh=Gun prt=1/2 atbl=Fold apos=.6
+Shell Case|Bright tink after every shot.|btbl=Metal bpos=.95 blev=.6 boct=2 psh=Gun prt=1/2 atbl=Gun apos=.3
+Mag Dump|Everything at once in two beats.|prt=1/2 drv=28 sq=1 fm=.7 dt=Tear nois=.3 ndec=1200 wid=.7
+Ratchet|Stepped waves on triplets.|awrp=Steps aamt=.8 psh=Triple prt=1/4T plp=Loop
+Pump Action|Load, then fire.|psh=Double prt=1/2 pcut=4 c1=400 ppit=-5 nois=.4 ndec=300 dec=1000 pnch=.9
+Warning Shot|One round with a big tail.|psh=Fall prt=1/4 pamp=1 spc=.65 wid=.8 dec=700 sus=0 hfm=.5 hdec=90
+Drive By|Moves past you in one bar.|psh=Gun prt=1/1 hpit=5 hdec=1500 f2=Phaser c2=600 q2=.7 fol=1 wid=1
+Automatic|Sixteenths, steady and square.|psh=Stutter prt=1/4 plp=Loop pamp=1 atbl=Basic apos=1 awrp=Sync aamt=.35 fm=.2
+Bolt|A single hard switch.|dec=170 sus=0 psh=Fall prt=1/16 pfm=.6 hpit=36 hdec=20 pnch=1 atbl=Hollow apos=.4
+Rust Bucket|Clanky and badly maintained.|atbl=Metal apos=.2 fsrc=OscB btbl=Shard bpos=.4 fm=.6 crsh=.3 psh=Gallop prt=1/2
+Hollow Point|Empty middle, sharp ends.|f2=Notch c2=700 q2=.1 atbl=Hollow apos=.3 ppos=.6 psh=Gun prt=1/2 fm=.35
+## Foghorn Stabs | 0 | atbl=Horn apos=.35 btbl=Basic bpos=.4 blev=.25 fm=.15 frat=1 hdec=260 hpos=.3 hpit=-3 f1=Low c1=1100 q1=.3 hcut=1.2 dt=Warm drv=14 sq=.55 sub=.65 pnch=.15 wid=.25 spc=.12 atk=8 dec=700 sus=0 rel=140
+Dockside|The foghorn stab. Short, round and rude.|
+Dockside Long|Same horn, held for the length of the note.|sus=1 dec=400 rel=220
+Bully Horn|Clipped harder, bites sooner.|dt=Clip drv=22 atk=2 dec=420 c1=1800
+Roller Horn|Soft edges for a rolling bassline.|drv=7 c1=600 hcut=.6 dec=500 sub=.75
+Horn Of Africa|Brass weight with a scoop.|hpit=-7 hdec=180 atbl=Reed apos=.2 c1=1500 dec=650
+Tugboat|Small horn, big sub.|apos=.15 c1=500 dec=380 sub=.9
+Cargo|Slow swell into the note.|atk=90 psh=Swell prt=1/2 pcut=2 c1=500 dec=1200 sus=.3
+Bridge Lift|Climbs a fifth and stops.|hpit=-7 hdec=700 dec=900 atbl=Horn apos=.6
+Going Under|Sinks as it fades.|hpit=5 hdec=1100 dec=1300 c1=900
+Honk|Short and shameless.|dec=190 atk=1 atbl=Reed apos=.5 c1=2400 drv=16 pnch=.4
+Honk Honk|Two honks for the price of one.|psh=Double prt=1/4 pamp=1 atk=1 dec=700 sus=.5 atbl=Reed apos=.5 c1=2400
+Triplet Horn Stab|Three swung pushes.|psh=Triple prt=1/2 pamp=.9 pcut=1.5 c1=700 dec=1200 sus=.6
+Night Ferry|Far away across water.|spc=.7 c1=700 atk=30 dec=1100 rel=500 wid=.5
+Air Raid Stab|Bends up and hangs there.|hpit=-12 hdec=420 atbl=Hollow apos=.3 c1=1600 dec=1000 sus=.2
+Growling Horn|A horn with a throat problem.|fsrc=OscB btbl=Growl bpos=.4 blev=.2 fm=.45 psh=Swell prt=1/8 plp=Loop pfm=.2 dec=900
+Rust Horn|Metal groan behind the note.|btbl=Metal bpos=.3 blev=.5 frat=1.41 fm=.35 dt=Clip drv=17
+Square Rigger|Hollow and woody.|atbl=Hollow apos=.1 c1=900 dec=520 fm=.05
+Jungle Horn|For breaks at full speed.|dec=300 atk=2 c1=1300 q1=.5 drv=16 dt=Clip hpit=-2 hdec=90
+Sub Horn|Barely a horn. You feel this one.|c1=260 hcut=.8 sub=1 drv=5 dec=700 apos=.2
+Folded Fog|Wavefolder snarl over a clean sub.|dt=Fold drv=19 c1=2200 dec=600 atbl=Fold apos=.3
+Megaphone|Midrange only, like a tannoy.|f2=Band c2=950 q2=.4 dt=Clip drv=20 sub=.2 dec=620
+Wide Load|Five horns side by side.|auni=5 adet=26 wid=.85 dec=900 c1=1400 blev=.4
+Fifth Ferry|Two horns a fifth apart.|chrd=Fifth c1=1300 dec=800 drv=11
+Minor Harbour|A whole minor chord of ships.|chrd=Minor c1=1500 dec=900 drv=8 spc=.3 sub=.5
+Acid Horn Stab|Resonance up, patience down.|c1=300 q1=.85 hcut=3.5 hdec=170 dec=480 atbl=Basic apos=.67
+Rewind Please|Loud, bright, wants a reload.|c1=4200 atbl=Horn apos=.85 dt=Tear drv=20 auni=2 adet=12 dec=650
+Bwomp|Closes from ah to oo.|f2=Vowel c2=1400 q2=.5 fol=1 psh=Rise prt=1/4 pcut=-3 dec=560
+Bwarp|Opens from oo to ah.|f2=Vowel c2=220 q2=.5 fol=1 psh=Rise prt=1/4 pcut=3 dec=620
+Phantom Horn|Phasing and hard to place.|f2=Phaser c2=350 q2=.7 fol=1 hcut=3 hdec=600 dec=1000 wid=.6
+Comb Harbour|A horn heard through a pipe.|f2=Comb+ c2=220 q2=.6 fol=0 dec=800 drv=10
+Tremble|Shakes sixteenths while held.|psh=Wobble prt=1/8 plp=Loop pamp=.6 pcut=1 dec=1300 sus=.7
+Bass Bin|Clipped sub with a horn on top.|dt=Clip drv=26 c1=700 sub=.9 dec=520 sq=.9
+Tape Horn|Old sampler, low rate.|crsh=.4 c1=1600 dec=560 hpit=-1
+Rectified|Octave-up fuzz.|dt=Rectify drv=22 c1=1700 dec=520
+Half Horn Half Gun|A horn that ends in a burst.|psh=Gun prt=1/2 pamp=.75 pfm=.4 dec=1300 sus=.7 dt=Clip drv=18 atk=2
+Goodnight|Long, low and final.|dec=2600 atk=40 hpit=4 hdec=1800 spc=.5 c1=650 rel=600
+## Neuro Stabs | 0 | atbl=Fold apos=.35 btbl=Tear bpos=.4 blev=.45 fsrc=OscB fm=.35 f1=Notch c1=500 q1=.1 f2=Low c2=5000 q2=.2 fol=.4 psh=Fall prt=1/8 ppos=.4 pcut=3 pfm=.25 dt=Tear drv=16 sq=.9 sub=.45 pnch=.55 wid=.35 dec=260 sus=0 rel=35
+Scalpel|Clean cut, no tail.|
+Circuit Jack|Sync edge with a notch falling through it.|awrp=Sync aamt=.4 prt=1/8 dec=300
+Servo|A tiny motor turning once.|atbl=Machine apos=.3 awrp=Ripple aamt=.4 prt=1/16 dec=220
+Hinge|Creaks open, snaps shut.|psh=Swell prt=1/8 f1=Phaser c1=300 q1=.8 dec=340
+Exoskeleton|Hard shell, hollow inside.|atbl=Hollow apos=.5 f1=Comb- c1=300 q1=.6 dec=320
+Solder|Hot and buzzing.|fsrc=Itself fm=.6 atbl=Basic apos=.67 dt=Fold drv=20 dec=240
+Synapse|Fires twice, a hair apart.|psh=Double prt=1/8 pamp=.9 dec=360 sus=.3
+Relay|Square on, square off.|psh=Stutter prt=1/4 pamp=1 dec=500 sus=.6 atbl=Fold apos=.6
+Carbon|Dark, dry, tight.|c2=1200 dt=Clip drv=20 dec=230 bpos=.2 fol=.2
+Titanium|Bright and exact.|atbl=Metal apos=.5 frat=3 fsrc=Sine fm=.4 f1=High c1=200 pcut=0 dec=240
+Machine Code|Steps through eight states.|psh=Random prt=1/4 ppos=.9 pcut=3 atbl=Shard apos=.05 dec=520 sus=.5
+Pressure Valve|Lets the air out.|nois=.5 ndec=220 psh=Fall prt=1/8 f1=Band c1=500 q1=.45 dec=330
+Bone Saw|Teeth in a hurry.|atbl=Tear apos=.6 awrp=Sync aamt=.7 psh=Stutter prt=1/8 pamp=.7 dec=360 sus=.3
+Undercarriage|The low part of something much bigger.|c2=900 f1=Comb+ c1=110 q1=.7 pcut=1 dec=420 sub=.6
+Cold Start|Turns over and catches.|psh=Rise prt=1/8 pfm=.6 fm=.15 dec=360 atbl=Growl apos=.1
+Precision|One transient, one note, done.|dec=130 pnch=1 hpit=12 hdec=18 pfm=.4
+Torque|Twists upward under load.|ppit=7 psh=Rise prt=1/8 awrp=Bend aamt=.5 dec=330
+Phase Cannon|A deep phaser swept in a sixteenth.|f1=Phaser c1=200 q1=.85 pcut=5 prt=1/8 dec=360
+Sinew|Stretchy, organic, still nasty.|atbl=Vox apos=.1 ppos=.7 awrp=Bend aamt=.3 psh=Swell prt=1/8 dec=340 dt=Warm drv=16
+Firmware|Quantised and polite until the end.|awrp=Steps aamt=.65 psh=Rise prt=1/8 pfm=.5 dec=320 crsh=.15
+Alloy|Two metals ringing together.|atbl=Metal apos=.6 btbl=Metal bpos=.3 bsem=5 fm=.45 blev=.4 dec=380
+Tendon Snap|Pulls tight, then goes.|hpit=-12 hdec=60 psh=Rise prt=1/16 pcut=4 dec=200 atbl=Reed apos=.6
+Gyro|Spins once around the notch.|psh=Swell prt=1/4 pcut=4 c1=250 auni=3 adet=22 dec=520 wid=.6
+Cluster Chip|Triplet chatter.|psh=Triple prt=1/4 pamp=.85 ppos=.5 atbl=Machine apos=.6 dec=520 sus=.4
+Vantablack|No highs, no mercy.|c2=420 fol=.3 drv=26 dt=Clip sq=1 sub=.7 dec=360
+Split Second|Two bands moving apart.|f1=Notch c1=300 f2=Notch c2=2400 fol=-.6 psh=Rise prt=1/8 pcut=3 dec=340
+Mandible|A mechanical bite.|f2=Vowel c2=300 q2=.7 fol=.9 psh=Double prt=1/4 dec=460 pcut=3 pamp=.4
+Null Space|A stab with a big dark room behind it.|spc=.45 wid=.7 dec=200 rel=120 c2=2400
+## Reese Hits | 0 | atbl=Basic apos=.67 auni=4 adet=26 btbl=Basic bpos=.67 buni=2 bdet=40 blev=.7 f1=Low c1=1400 q1=.15 f2=Notch c2=600 q2=.1 fol=1 psh=Swell prt=1/2 pcut=1.5 dt=Warm drv=13 sq=.7 sub=.55 wid=.55 dec=900 sus=0 rel=160 pnch=.3
+Reese Stab|Detuned saws, cut short.|dec=420 prt=1/4
+Reese Hold|The same stack, for as long as you hold it.|sus=1 plp=Loop prt=1/1
+Black Water|Slow notch under a dark lid.|c1=500 prt=1/1 plp=Loop dec=1800 sus=.5
+Razor Reese|Torn top end over the stack.|atbl=Tear apos=.3 c1=6000 dt=Tear drv=16 dec=600
+Moving Walls|Phaser on both sides.|f2=Phaser c2=300 q2=.7 pcut=3 dec=1200 wid=.8
+Low Ceiling|Close, thick and mono.|wid=.05 c1=700 drv=19 dt=Clip dec=520
+Tech Step|Nineties weight, single hit.|adet=16 auni=2 buni=1 bdet=0 bsem=0 dt=Clip drv=17 c1=1000 dec=700
+Shiver|Fast beating between five voices.|auni=5 adet=60 c1=2200 dec=650
+Swarm|Seven saws and no order.|auni=7 adet=85 blev=.9 buni=5 c1=3000 wid=1 dec=800 sub=.4
+Long Knife|Opens slowly, closes quickly.|psh=Rise prt=1/1 pcut=4 c1=220 dec=2200 sus=.7 rel=60
+Hollow Reese|Square stack with the middle gone.|atbl=Hollow apos=.2 btbl=Hollow bpos=.05 c2=800 dec=700
+Fifth Column|A fifth hidden in the detune.|bsem=7 bdet=20 dec=760 drv=16
+Reese Punch|Hard front, short body.|pnch=1 dec=260 hcut=2 hdec=70 c1=900
+Comb Reese|Tuned metal in the stack.|f2=Comb+ c2=300 q2=.55 fol=.6 dec=900 drv=11
+Crawler|Notches creeping upward.|psh=Rise prt=1/1 f1=Notch c1=200 f2=Notch c2=700 pcut=4 dec=2000 sus=.6
+Rolling Thunder|Triplet push on a wide stack.|psh=Triple prt=1/2 pamp=.7 dec=1300 sus=.6 c1=1100
+Folded Paper|Wavefolded reese, crisp edges.|dt=Fold drv=21 c1=3500 dec=560
+Deep Freeze|Barely moving, very low.|c1=280 drv=6 sub=.8 dec=1500 sus=.4 prt=1/1
+Static Reese|FM noise eating the saws.|fsrc=Noise fm=.45 frat=4 dec=700 c1=4000
+Bass Weight|Everything under two hundred, plus a rumour.|c1=380 dt=Clip drv=24 sub=.9 dec=800 sq=1
+Reese Gun|A detuned stack in eight shots.|psh=Gun prt=1/2 pamp=.95 dec=1300 sus=.8 c1=3000 dt=Clip drv=18
+Afterglow|Soft landing with a long tail.|spc=.55 c1=1200 drv=6 dec=1100 rel=700 wid=.9
+## Jump-Up | 0 | atbl=Basic apos=.95 fm=.35 frat=1 psh=Wobble prt=1/8 plp=Loop pfm=.35 pcut=2 f1=Low c1=900 q1=.45 dt=Clip drv=13 sq=.6 sub=.55 pnch=.4 wid=.2 dec=500 sus=.6 rel=50
+Bouncer|Eighth-note bounce, square and cheeky.|
+Donkey|Hee, then haw.|psh=Stutter prt=1/2 ppit=5 pcut=2 dec=700
+Frog|Croaks in triplets.|prt=1/8T f2=Vowel c2=300 q2=.7 fol=1 pcut=3
+Cheeky One|Pitch flick at the front of every note.|hpit=12 hdec=50 dec=240 sus=0 prt=1/8
+Clownfish|Bright, silly and loud.|c1=2600 atbl=Reed apos=.7 aoct=1 sub=.4 prt=1/16
+Screwface|Sync wobble with a sneer.|awrp=Sync aamt=.35 prt=1/8 drv=18
+Bassline Badger|Digs around in the low mids.|c1=420 pcut=3 q1=.6 fm=.5 prt=1/4
+Rubber Bullet|Short, round, bounces off.|dec=170 sus=0 psh=Fall prt=1/8 plp=Once hpit=7 hdec=60 dt=Warm
+Wobble Board|Slow bend, wooden tone.|atbl=Hollow apos=.2 prt=1/4 ppit=3 awrp=Bend aamt=.3
+Sirens Out|Two notes, forever arguing.|psh=Stutter prt=1/1 ppit=3 atbl=Reed apos=.4 aoct=1 c1=2200 sus=1
+Wind Up|Speeds the pitch up a fifth.|hpit=-7 hdec=400 prt=1/16 dec=700
+Goblin Mode|Random filter, steady nerve.|psh=Random prt=1/1 pcut=4 c1=350 q1=.65
+Wonky Door|Swings both ways.|prt=1/4T ppos=-.5 pcut=3 f2=Phaser c2=500 q2=.6 fol=.5
+Cartoon Punch|Boing.|psh=Fall prt=1/4 plp=Once ppit=17 dec=420 sus=0 atbl=Basic apos=.2 dt=Warm drv=9
+Skank|Off-beat chop with nothing under it.|dec=130 sus=0 f1=Band c1=1200 q1=.4 sub=.1 chrd=Minor atbl=Organ apos=.5
+Pogo|One big spring per beat.|psh=Swell prt=1/4 ppit=12 pcut=1 sus=.8
+Mosquito Bass|Buzzes round your head.|atbl=Razor apos=.4 aoct=1 prt=1/16 drv=10 c1=3000
+Drunk Robot|Steps and slurs.|awrp=Steps aamt=.8 glid=120 mode=Legato prt=1/8T
+Square Meal|Plain square, plain drive, works.|fm=0 pfm=0 prt=1/8 pcut=1.5 c1=700
+Reload Riff|Holds up to fast patterns.|dec=210 sus=0 hcut=2.5 hdec=90 pcut=0 fm=.4 pfm=0 pnch=.7
+Bin Bag|Flappy low end.|fsrc=Noise fm=.35 frat=.5 c1=600 prt=1/8 sub=.7
+Skippy|Gallops along the bar.|psh=Gallop prt=1/2 pamp=.8 pcut=2 dec=900
+## Screeches and Lasers | 24 | atbl=Razor apos=.4 awrp=Sync aamt=.35 fm=.4 frat=3 f1=High c1=300 q1=.2 psh=Fall prt=1/8 ppos=.4 pfm=.3 dt=Tear drv=15 sq=.8 sub=0 wid=.6 spc=.2 dec=420 sus=0 rel=80 pnch=.2
+Paint Stripper|High answer to a low growl.|
+Laser Pointer|Straight down, very fast.|hpit=36 hdec=110 atbl=Basic apos=.67 awrp=Off fm=.1 dec=300
+Laser Show|Eight of them.|psh=Gun prt=1/2 ppit=19 pamp=.9 awrp=Off dec=1200 sus=.7 atbl=Basic apos=.67
+Seagull Problem|Falls, wails, falls again.|psh=Double prt=1/2 ppit=9 f2=Vowel c2=1500 q2=.6 fol=0 dec=900 sus=.3
+Rubber Glove|Squeaks when stretched.|hpit=-9 hdec=180 atbl=Vox apos=.8 awrp=Bend aamt=.6 dec=340 drv=9
+Tyre Smoke|A slide with noise in it.|fsrc=Noise fm=.55 hpit=7 hdec=700 dec=900 sus=.2 glid=80 mode=Legato
+Dog Whistle|Thin and very high.|aoct=1 atbl=Basic apos=.1 awrp=Off fm=.35 frat=2 drv=6 dec=380
+Chalkboard|Exactly what you think.|atbl=Shard apos=.6 psh=Random prt=1/4 ppit=4 dec=520
+Alarm Clock|Ring modulated and rude.|atbl=Metal apos=.7 frat=2.76 fm=.6 psh=Stutter prt=1/4 plp=Loop pamp=.9 dec=800 sus=.7
+Monkey House|Climbs in jumps.|psh=Random prt=1/2 ppit=12 atbl=Vox apos=.6 ppos=.3 dec=800 sus=.4
+Kettle On|Rises until you let go.|hpit=-19 hdec=1200 dec=1400 sus=.6 nois=.2 ndec=1400
+Bat Signal|Quick chirp with a long echo of a room.|hpit=24 hdec=40 dec=160 spc=.7 wid=.9
+Bad Brakes|Two sync waves rubbing.|btbl=Tear bpos=.7 bwrp=Sync bamt=.6 bsem=1 blev=.9 dec=700 sus=.2
+Zap|Smaller than a laser.|hpit=30 hdec=25 dec=110 nois=.3 ndec=30
+Angle Grinder|Sixteenth grit up high.|psh=Stutter prt=1/8 plp=Loop pfm=.5 pamp=.4 atbl=Tear apos=.8 dec=900 sus=.6 dt=Clip drv=20
+Radio Ghost|Crushed voice from another station.|crsh=.5 atbl=Vox apos=.5 ppos=.4 f1=Band c1=1800 psh=Random prt=1/2 dec=900 sus=.4
+## Machine Fills | 0 | atbl=Machine apos=.3 btbl=Growl bpos=.4 blev=.4 fm=.35 frat=2 psh=Stutter prt=1/4 plp=Loop pamp=.95 ppos=.5 pcut=2 f1=Low c1=2500 q1=.3 dt=Clip drv=16 sq=.8 sub=.35 pnch=.4 wid=.45 dec=2000 sus=.9 rel=25
+Sixteenth Fill|Straight sixteenths. Hold a note across the turnaround.|
+Triplet Fill|The same idea, in triplets.|prt=1/2T psh=Stutter
+Thirty Seconds|Double speed.|prt=1/8 aoct=1
+Tape Stop|Slows down and dies.|psh=Fall prt=1/2 plp=Once pamp=.3 ppit=0 hpit=0 atbl=Tear apos=.4 crsh=.2 ppos=.8 dec=1000 sus=0
+Pitch Ladder|Climbs while it chops.|hpit=-24 hdec=1400 psh=Gun prt=1/1 plp=Once
+Pitch Slide|Falls while it chops.|hpit=24 hdec=1400 psh=Gun prt=1/1 plp=Once
+Glitch Hop|Random gate, random colour.|psh=Random prt=1/1 ppos=.9 crsh=.2
+Morse|Long, short, short.|psh=Gallop prt=1/2 atbl=Reed apos=.5
+Roll Call|Three and rest.|psh=Triple prt=1/2 pcut=3 c1=700
+Data Loss|Bits falling off the end.|crsh=.55 psh=Random prt=1/2 atbl=Shard apos=.2
+Typewriter|Dry little hammers.|atbl=Hollow apos=.7 psh=Gun prt=1/2 f1=Band c1=1600 q1=.3 sub=0 nois=.3 ndec=900
+Strobe|Hard on, hard off, very wide.|prt=1/8 auni=5 adet=30 atbl=Basic apos=.67 wid=1 blev=0
+Vinyl Brake|A pitch drop for the last beat.|psh=Fall prt=1/4 plp=Once pamp=0 hpit=30 hdec=420 dec=700 sus=0 atbl=Growl apos=.5
+Woodpecker|Fast, hollow, relentless.|prt=1/8 psh=Double atbl=Hollow apos=.5 f2=Comb+ c2=330 q2=.6 fol=0
+Engine Stall|Gallops and gives up.|psh=Gallop prt=1/1 plp=Once hpit=7 hdec=1600 dec=1900 sus=.2 fsrc=Itself fm=.6
+Countdown|Eight steps to the drop.|psh=Gun prt=2/1 plp=Once atbl=Organ apos=.6 blev=.2 fm=.15 drv=11 hcut=0 dec=4000 sus=.8
+## Metal Hits | 0 | atbl=Metal apos=.5 fsrc=Sine frat=2.76 fm=.5 hfm=.35 hdec=160 btbl=Fold bpos=.4 blev=.4 f1=Comb+ c1=220 q1=.5 dt=Fold drv=14 sq=.7 sub=.45 pnch=.6 wid=.5 spc=.15 dec=520 sus=0 rel=120
+Anvil Drop|Struck steel over sub.|
+Scaffold|Loose poles, dropped once.|psh=Random prt=1/4 ppit=5 pfm=.3 dec=700 frat=4.21
+Bin Lid|Cheap and brilliant.|sub=.1 f1=High c1=400 dt=Clip drv=18 frat=1.73 dec=360
+Manhole|Heavy, round, underground.|frat=1.41 apos=.25 dec=900 spc=.4 dt=Warm drv=10
+Pipe Bomb|Comb resonance pushed too far.|q1=.95 c1=110 dec=800 nois=.4 ndec=60 dt=Clip drv=20
+Tuning Fork|Nearly clean.|fm=.25 hfm=.2 dt=Warm drv=4 apos=.1 blev=0 frat=7 dec=1100 f1=Off
+Chain Link|Rattles in triplets.|psh=Triple prt=1/4 pamp=.8 frat=5.19 dec=700 sus=.4
+Girder|Long groan from a big beam.|hpit=-3 hdec=900 frat=.5 dec=1700 spc=.35 fm=.6
+Cutlery|Bright, small, too many.|boct=2 btbl=Metal bpos=.9 blev=.8 psh=Gun prt=1/4 pamp=.7 sub=.15 dec=600 sus=.4
+Wrecking Ball|Late, slow, enormous.|pnch=1 hpit=12 hdec=220 frat=1.5 dec=1500 sub=.8 spc=.45 drv=18
+Foil|Thin sheet shaking.|fsrc=Noise fm=.6 frat=8 f1=Band c1=2200 sub=.1 psh=Wobble prt=1/16 plp=Loop pfm=.3 dec=600 sus=.2
+Gong Show|A hit that blooms after it lands.|psh=Rise prt=1/2 pfm=.5 fm=.2 hfm=.1 dec=2200 spc=.5 dt=Warm drv=9
+Lock Pick|Tiny clicks and one clunk.|dec=140 psh=Double prt=1/16 pamp=.8 hpit=19 hdec=20 frat=9.3
+Iron Curtain|Seven detuned plates.|auni=7 adet=45 wid=1 fm=.4 dec=900 frat=3.5
+## Chord and Rave Stabs | 24 | atbl=Basic apos=.67 auni=5 adet=20 chrd=Minor f1=Low c1=1600 q1=.2 hcut=2.2 hdec=180 dt=Warm drv=7 sq=.5 sub=0 pnch=.35 wid=.75 spc=.3 dec=420 sus=0 rel=120 fm=0
+Rave Card|The minor stab. One key plays the chord.|
+Rave Card Major|The happy one.|chrd=Major
+Warehouse Nine|Minor ninth, wide and hazy.|chrd=Minor9 c1=1100 spc=.5 dec=700
+Hoover Hit|Sliding, detuned and proud.|chrd=Octave asem=0 btbl=Hollow bpos=.4 blev=.7 bsem=7 hpit=-5 hdec=120 adet=34 c1=5000 dec=600
+Organ Donor|Short organ chord.|atbl=Organ apos=.6 auni=1 chrd=Minor7 drv=10 dec=260 wid=.4
+Piano Shaped|Bright attack, quick fade.|atbl=Reed apos=.3 auni=2 adet=6 hdec=90 hcut=3 dec=700 chrd=Major
+Detroit Post|Dark minor seventh with an edge.|chrd=Minor7 c1=800 hcut=3 hdec=260 dec=520 drv=11
+Dub Chord|Filtered, and mostly room.|chrd=Minor7 c1=600 f1=Band q1=.4 spc=.8 dec=220 wid=.9
+Neon Glass|FM bells in a chord.|atbl=Basic apos=0 fm=.4 frat=3.5 hfm=.3 auni=1 chrd=Minor9 dec=900 drv=2 spc=.5
+Sus Behaviour|Unresolved on purpose.|chrd=Sus4 c1=2200 dec=520
+Torn Chord|Minor chord through the tear drive.|dt=Tear drv=17 atbl=Tear apos=.3 dec=360 sq=.9
+Chord Gun|Eight chopped chords.|psh=Gun prt=1/2 pamp=.95 dec=1300 sus=.8 c1=3000
+Vox Pop|A small choir, interrupted.|atbl=Vox apos=.5 hpos=.3 auni=5 adet=16 chrd=Minor dec=480 f1=Off
+Glitter Bomb|High fifths with sparkle.|chrd=Fifth btbl=Razor bpos=.7 blev=.6 boct=1 c1=9000 dec=520 spc=.6
+Bent Chord|Dips into tune.|hpit=-2 hdec=240 chrd=Minor9 atbl=Fold apos=.4 auni=3 dec=800 c1=2600
+Pumped|Swells back up after the hit.|psh=Rise prt=1/4 plp=Loop pamp=.85 dec=1600 sus=.8 c1=2800
+Eight Bit Stab|Crushed and square.|atbl=Basic apos=1 crsh=.45 auni=1 wid=.2 chrd=Major dec=300
+Last Tune|Long minor ninth for the lights coming on.|chrd=Minor9 atk=20 dec=2600 sus=.3 rel=900 spc=.75 c1=1300 hdec=900
+## Sub Hits | 0 | atbl=Basic apos=0 fm=0 sub=.95 drv=3 sq=.2 wid=0 pnch=.4 dec=900 sus=0 rel=120 alev=.5 f1=Low c1=600
+Chest|Plain sub hit with a knock.|
+Chest Long|For slow notes.|dec=2600 sus=.5 rel=300
+Eight Oh Eight|Pitch drop, long tail.|hpit=14 hdec=60 dec=2400 drv=8 apos=.15
+Distorted Eight|The same, not polite.|hpit=14 hdec=60 dec=2000 drv=22 dt=Clip c1=2400 sq=.6
+Sub Drop|Slides down an octave and a half.|hpit=19 hdec=2200 dec=3200 drv=5
+Sub Stab|A sixteenth of pressure.|dec=190 pnch=.8
+Triangle Sub|Shows up on small speakers.|apos=.33 alev=.9 drv=9 c1=1400 dec=700
+Growl Sub|Clean bottom, dirty shoulder.|atbl=Growl apos=.2 fm=.3 c1=900 drv=14 dt=Tear dec=700 alev=.7 psh=Swell prt=1/4 ppos=.5
+Pulse Sub|Pumps in eighths.|psh=Fall prt=1/8 plp=Loop pamp=.8 sus=1 dec=400
+Double Kick Sub|Two pushes, one note.|psh=Double prt=1/4 pamp=1 dec=900 sus=.6 pnch=.7
+## Impacts and Downers | 0 | nois=.7 ndec=700 atbl=Fold apos=.5 hpit=24 hdec=500 fm=.3 f1=Low c1=5000 dt=Warm drv=12 sq=.7 sub=.8 pnch=.9 wid=.8 spc=.65 dec=1800 sus=0 rel=500
+Ground Zero|Boom, noise and a falling tone.|
+Reverse Gear|Sucks inward, then stops.|psh=Rise prt=1/1 pamp=1 dec=3000 sus=.9 rel=20 hpit=0 ndec=3000 pcut=3 c1=500 spc=.2 pnch=0
+Cinema Seat|Low, slow and mostly room.|c1=400 nois=.3 spc=.9 dec=2600 rel=900
+White Flash|Noise first, tone later.|nois=1 ndec=1300 alev=.3 f1=High c1=400 sub=.4 hpit=0
+Lift Shaft|Falls three octaves.|hpit=36 hdec=2400 dec=3600 nois=.2 atbl=Reed apos=.5
+Debris|A crash that keeps landing.|psh=Random prt=1/1 pamp=.8 atbl=Shard apos=.2 ppos=.8 crsh=.3 dec=2400 sus=.3
+Up And Away|Four-beat riser. Hold it.|psh=Rise prt=1/1 ppit=24 pamp=.8 hpit=0 nois=.6 ndec=3000 dec=4000 sus=1 rel=60 sub=.2 pnch=0 pcut=3 c1=700
+Power Down|Everything unplugged at once.|hpit=30 hdec=1500 crsh=.35 atbl=Machine apos=.5 dec=2200 nois=.2 spc=.4
+## Building Blocks | 0 | drv=0 sq=0 sub=.3 pnch=0 wid=0 spc=0 fm=0
+Init Saw|One saw, everything else off.|atbl=Basic apos=.67
+Init FM|A sine pushed by a sine. Turn up FM Amount.|atbl=Basic apos=0 fm=.4 frat=2
+Init Table|Growl table with nothing on it. Move Position.|atbl=Growl apos=.3
+Init Stab|A short decay with a filter snap.|atbl=Basic apos=.67 f1=Low c1=500 hcut=3 hdec=120 dec=300 sus=0
+Init Pattern|Eight shots with nothing else going on.|atbl=Basic apos=.67 psh=Gun prt=1/2 pamp=1 dec=2000 sus=1

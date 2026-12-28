@@ -31,6 +31,12 @@ const CATALOG = [
     after: 'Rescan plug-ins in your DAW (or restart it), then load Solstice as an instrument and play low notes, C1 to G2.'
   },
   {
+    id: 'gunfinger', name: 'Gunfinger', dir: 'gunfinger',
+    files: { vst3: 'Gunfinger.vst3', au: 'Gunfinger.component' },
+    about: 'Wavetable and FM stabs for the start of a drop: tear-out guns, growls, foghorns and neuro hits. 293 presets, each with eight macros. Works in any DAW, without Crate.',
+    after: 'Rescan plug-ins in your DAW (or restart it), then load Gunfinger as an instrument and play low notes, C1 to G2.'
+  },
+  {
     id: 'bridge', name: 'Crate Bridge', dir: 'bridge',
     files: { vst3: 'Crate Bridge.vst3', au: 'Crate Bridge.component' },
     about: 'Plays Crate’s sounds inside Ableton Live, in time with your session.',

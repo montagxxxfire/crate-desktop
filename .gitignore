@@ -12,6 +12,10 @@ dist-fx/
 dist-solstice/
 solstice/JUCE/
 solstice/build/
+.gunfinger-build/
+dist-gunfinger/
+gunfinger/JUCE/
+gunfinger/build/
 crate-fx/JUCE/
 crate-fx/build/
 crate-fx/web/engine.wasm

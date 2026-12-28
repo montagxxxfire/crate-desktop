@@ -99,14 +99,15 @@ Test on Linux (real mouse, second app, virtual sound card; needs xdotool, openbo
 
 The page's **Preferences → My plug-ins** lists `app/plugins/catalog.json`, copied by
 `npm run import` from the `plugins/` folder beside the page. Plug-ins Crate.app builds itself
-(PocketKit, Crate FX, Solstice) point from there to Preferences → Plugins, so an older
+(PocketKit, Crate FX, Solstice, Gunfinger) point from there to Preferences → Plugins, so an older
 copy in the page never replaces them.
 
-Crate.app carries four plug-ins (VST3 + AU, universal), built in CI:
+Crate.app carries five plug-ins (VST3 + AU, universal), built in CI:
 
 * **PocketKit** (`pocketkit/`): drum machine with a sound map, kick and snare designers, and Jungle.
 * **Crate FX** (`crate-fx/`): every Crate effect, with presets, chains, macros and modulators. It replaces Crate Bass and Crate Dubplate.
 * **Solstice** (`solstice/`): FM growl synth with a built-in vocoder.
+* **Gunfinger** (`gunfinger/`): wavetable and FM stabs for drum and bass and dubstep drops.
 * **Crate Bridge** (`bridge/`): plays Crate's sounds in Ableton Live.
 
 Install, update or remove them in **Preferences → Plugins → Crate's plug-ins**
