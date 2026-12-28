@@ -34,6 +34,7 @@ jobs:
         env:
           CRATE_ANDROID_KEY: ${{ secrets.CRATE_ANDROID_KEY }}
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libfreetype-dev libfontconfig1-dev ninja-build > /dev/null   # for JUCE's build helper
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.2.12479018' 'cmake;3.22.1' > /dev/null
           ./gradlew --console=plain lintDebug assembleDebug assembleRelease
           mkdir -p ../dist
