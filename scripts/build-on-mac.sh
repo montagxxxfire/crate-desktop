@@ -2,7 +2,7 @@
 # Builds Crate's two Mac installers on your own Mac, for when GitHub has no Mac free.
 # Everything stays in ~/Crate build. It installs nothing and changes nothing else.
 set -euo pipefail
-COMMIT=099c3738cf7443c5ae2642f240d9826dc6ed08a0
+COMMIT=bf42974c4eb45ed8d3a3b3b1b818d38a6b171a81
 NODE=22.12.0; CMAKE=3.31.2
 [ "$(uname)" = Darwin ] || { echo "This one is for a Mac."; exit 1; }
 if ! xcode-select -p >/dev/null 2>&1; then
