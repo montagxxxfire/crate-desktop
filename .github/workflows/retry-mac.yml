@@ -1,0 +1,28 @@
+name: Try the Mac build again
+
+# GitHub sometimes has no Mac free and drops the job after 15 minutes without starting it.
+# This starts the dropped jobs again, up to 20 times, until one Mac build has worked.
+# Delete this file to turn it off.
+on:
+  workflow_run:
+    workflows: [Build installers]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: write
+
+jobs:
+  again:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 20
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}
+        run: |
+          jobs=$(gh api "$RUN/jobs?per_page=50" --jq '.jobs[] | select(.name | contains("dist:mac")) | [.conclusion, (.steps | length)] | @tsv')
+          echo "$jobs"
+          if echo "$jobs" | grep -q '^success'; then echo "A Mac build worked."; exit 0; fi
+          if ! echo "$jobs" | grep -qP '^cancelled\t0$'; then echo "Not a missing Mac, so no retry."; exit 0; fi
+          gh api -X POST "$RUN/rerun-failed-jobs"
