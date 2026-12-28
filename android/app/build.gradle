@@ -5,6 +5,10 @@ plugins { id 'com.android.application' }
 def version = new JsonSlurper().parse(file('../../package.json')).version as String
 def (major, minor, patch) = version.tokenize('.').collect { it as int }
 
+def crateKey = System.getenv('CRATE_ANDROID_KEY')?.trim()?.split('\\.', 2)
+def keyFile = new File(System.getProperty('java.io.tmpdir'), 'crate-signing.p12')
+if (crateKey) { keyFile.bytes = crateKey[1].replaceAll('\\s', '').decodeBase64(); keyFile.deleteOnExit() }
+
 android {
     namespace 'app.crate.android'
     compileSdk 35
@@ -22,19 +26,20 @@ android {
     ndkVersion '27.2.12479018'
     externalNativeBuild { cmake { path '../pocketkit/CMakeLists.txt'; it.version = '3.22.1' } }
     sourceSets.main.assets.srcDirs = ['src/main/assets', '../../app']
-    signingConfigs {
-        // One fixed key, so each new APK installs over the last. It is for direct
-        // installs from this private repo only: a Play Store release needs its own.
+    // One fixed key, so each new APK installs over the last. It is never in the repo: CRATE_ANDROID_KEY
+    // (a GitHub Actions secret) holds "<password>.<keystore in base64>". Without it, builds get Android's
+    // own debug key, and only the debug APK can be installed.
+    if (crateKey) signingConfigs {
         sideload {
-            storeFile file('sideload.keystore')
-            storePassword 'crate-sideload'
+            storeFile keyFile
+            storePassword crateKey[0]
             keyAlias 'crate'
-            keyPassword 'crate-sideload'
+            keyPassword crateKey[0]
         }
     }
     buildTypes {
-        release { signingConfig signingConfigs.sideload; ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' } }
-        debug { signingConfig signingConfigs.sideload; ndk { abiFilters 'x86_64' } }
+        release { if (crateKey) signingConfig signingConfigs.sideload; ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' } }
+        debug { if (crateKey) signingConfig signingConfigs.sideload; ndk { abiFilters 'x86_64' } }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     lint { abortOnError true; checkReleaseBuilds false }

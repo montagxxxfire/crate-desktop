@@ -21,3 +21,7 @@ android/.gradle/
 android/build/
 android/app/build/
 android/app/.cxx/
+*.keystore
+*.p12
+*.jks
+crate-android-key.txt

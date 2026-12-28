@@ -137,6 +137,8 @@ jobs:
     with:
       tag: ${{ needs.prepare.outputs.tag }}
       publish: ${{ needs.prepare.outputs.publish }}
+    secrets:
+      CRATE_ANDROID_KEY: ${{ secrets.CRATE_ANDROID_KEY }}
 
   ios:
     needs: prepare

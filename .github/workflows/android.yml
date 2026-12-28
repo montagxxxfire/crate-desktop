@@ -9,6 +9,8 @@ on:
     inputs:
       tag: { type: string, default: '' }
       publish: { type: string, default: 'false' }
+    secrets:
+      CRATE_ANDROID_KEY: { required: false }
 
 permissions:
   contents: write
@@ -18,6 +20,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
+      - name: Check for the signing key
+        env:
+          CRATE_ANDROID_KEY: ${{ secrets.CRATE_ANDROID_KEY }}
+        run: |
+          case "$CRATE_ANDROID_KEY" in *.*) ;; *) echo "::error::Add the CRATE_ANDROID_KEY secret in Settings > Secrets and variables > Actions, then run this again."; exit 1;; esac
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
@@ -29,6 +36,8 @@ jobs:
           cache: gradle
       - name: Build
         working-directory: android
+        env:
+          CRATE_ANDROID_KEY: ${{ secrets.CRATE_ANDROID_KEY }}
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.2.12479018' 'cmake;3.22.1' > /dev/null
           ./gradlew --console=plain lintDebug assembleDebug assembleRelease

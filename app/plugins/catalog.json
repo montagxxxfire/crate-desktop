@@ -19,9 +19,9 @@
    "id": "crate-score",
    "name": "Crate Score",
    "kind": "VST3 and Audio Unit instrument",
-   "version": "1.5.0",
+   "version": "1.6.0",
    "about": "Crate’s Score in your DAW: play the chords and a whole ensemble follows. It has all 38 scores, 2,020 classical passages to mix and match, the whole-piece builder, and 25 recorded and synth instruments with 238 presets. Drag out audio, stems, MIDI, or a Live Set with the right instrument on every track.",
-   "note": "1.5: Street, Chicago and Atlanta drums with an 808 under any score or classic, plus 6 new scores. Installing builds it on your Mac: a few minutes the first time.",
+   "note": "1.6: Street is gone. The 6 Chicago drill and Atlanta trap scores and the 808 kit stay. Installing builds it on your Mac: a few minutes the first time.",
    "manual": "crate-score/guide.txt",
    "build": {
     "dir": "crate-score",
@@ -35,7 +35,7 @@
    "kind": "VST3 and Audio Unit instrument",
    "version": "1.2.0",
    "about": "All 25 Crate instruments and 238 presets on any MIDI track. It also plays what comes out of Crate Score: each track gets the right instrument, level, pan and room.",
-   "note": "1.2: an 808 kit with pads and 8 presets. Update it along with Crate Score, or Street drums dragged to Live will not have their sound. Installing builds it on your Mac: a few minutes the first time.",
+   "note": "1.2: an 808 kit with pads and 8 presets. Update it along with Crate Score, or 808 kit parts dragged to Live will not have their sound. Installing builds it on your Mac: a few minutes the first time.",
    "manual": "crate-instrument/guide.txt",
    "build": {
     "dir": "crate-instrument",

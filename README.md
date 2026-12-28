@@ -51,9 +51,9 @@ POCKETKIT_DATA=/tmp/pk xvfb-run -a "$(find build -name ShellTest -type f)" shots
 
 `node test/android-page.js` checks the page at phone size. CI builds the APK, runs it
 on an emulator (`android/emulator-test.js`) and adds it to the release. The version
-comes from `package.json`. `sideload.keystore` signs direct installs only; it is in
-this private repo so every build can update the last. Make a new, secret key before
-publishing to Google Play or making this repo public.
+comes from `package.json`. The key that signs it is not in the repo: the Actions secret
+`CRATE_ANDROID_KEY` holds it, so every build can update the last. Keep a copy somewhere
+safe, because an APK signed with another key won't install over this one.
 
 ## iPhone and iPad
 
