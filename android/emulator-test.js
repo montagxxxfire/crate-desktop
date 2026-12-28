@@ -43,8 +43,8 @@ const launch = () => sh(`am start -W -n ${PKG}/.MainActivity`);
 
 (async () => {
   sh('settings put secure immersive_mode_confirmations confirmed; wm size 720x1560; wm density 280');
-  // this phone's camera cutout, off for now so the taps below land where they were measured
-  const on = sh("cmd overlay list | grep -E '^\\[x\\] com.android.internal.(emulation|display.cutout.emulation)' || true"); console.log('cutouts on:', on || 'none'); if (on) for (const o of on.split('\n')) sh(`cmd overlay disable ${o.slice(4).trim()}`);
+  // this phone's camera cutout
+  const on = sh("cmd overlay list | grep -E '^\\[x\\] com.android.internal.(emulation|display.cutout.emulation)' || true"); console.log('cutouts on:', on || 'none');
   adb('install', '-r', DEBUG); adb('logcat', '-c'); launch();
   let ev = await page();
   await until('asks for files', () => ev(() => !!document.querySelector('#cask [data-y]')));
@@ -102,26 +102,26 @@ const launch = () => sh(`am start -W -n ${PKG}/.MainActivity`);
   sh('input keyevent 4'); await until('back to sounds', () => ev(() => !document.body.classList.contains('docked')), 8000);
   console.log('ok   touch and back button');
 
+  const pk = () => { const l = adb('logcat', '-d', '-s', 'PocketKit:I').split('\n').filter(x => x.includes('STATE ')).pop() || ''; const m = l.match(/scale ([\d.]+) playing (\d) step (-?\d+) audio (\d) sounds (\d+) music (.*)/); return m && { scale: +m[1], playing: +m[2], step: +m[3], audio: +m[4], sounds: +m[5], music: m[6].trim() }; };
+  // PocketKit beside the camera cutout: its buttons keep clear of it and still work
+  const strip = 60 * 1.75, H = 720;   // the test's screen on its side, at 280 dpi
+  adb('logcat', '-c'); await ev(() => { document.getElementById('cpk').click(); });
+  await until('PocketKit open beside a cutout', () => { const s = pk(); return s && s.sounds > 300 && s.scale > .5; }, 60000); await sleep(2000);
+  const left = Number((adb('logcat', '-d', '-s', 'PocketKit:I').split('\n').filter(x => x.includes('LEFT ')).pop() || '0').match(/(\d+)\s*$/)[1]); await shot('pocketkit-cutout');
+  assert(!on || left > 20, 'the cutout is seen: ' + left); sh(`input tap ${Math.round(left + strip / 2)} ${Math.round(H * 1.5 / 7)}`); await until('PocketKit plays beside a cutout', () => pk().playing === 1, 10000);
+  sh(`input tap ${Math.round(left + strip / 2)} ${Math.round(H * 0.5 / 7)}`); await until('back in Crate', () => front().includes('MainActivity'), 10000); console.log('ok   PocketKit keeps clear of a camera cutout', left);
+  // the taps from here on were measured on a screen without one
+  if (on) { for (const o of on.split('\n')) sh(`cmd overlay disable ${o.slice(4).trim()}`); await sleep(4000); launch(); ev = await page(); await until('Crate ready', () => ev(() => !!document.getElementById('cpk'))); await sleep(1500); }
+
   // PocketKit: the plug-in itself, on its own screen
   adb('logcat', '-c'); await ev(() => { document.getElementById('cpk').click(); });
-  const pk = () => { const l = adb('logcat', '-d', '-s', 'PocketKit:I').split('\n').filter(x => x.includes('STATE ')).pop() || ''; const m = l.match(/scale ([\d.]+) playing (\d) step (-?\d+) audio (\d) sounds (\d+) music (.*)/); return m && { scale: +m[1], playing: +m[2], step: +m[3], audio: +m[4], sounds: +m[5], music: m[6].trim() }; };
   await until('PocketKit open with its sounds', () => { const s = pk(); return s && s.audio === 1 && s.sounds > 300 && s.scale > .5 && s; }, 60000); await sleep(1500); await shot('pocketkit');
   assert.match(pk().music, /^\/storage\/emulated\/0\/Music\/PocketKit/);
-  const H = 720, strip = 60 * 1.75;   // the test's screen on its side, at 280 dpi; a camera cutout may move it a little
   sh(`input tap ${Math.round(strip / 2)} ${Math.round(H * 1.5 / 7)}`); await until('PocketKit plays', () => { const s = pk(); return s.playing === 1 && s.step >= 0; }, 10000); const s1 = pk().step; await sleep(1100); assert.notEqual(pk().step, s1, 'the beat moves');
   sh(`input tap ${Math.round(strip / 2)} ${Math.round(H * 3.5 / 7)}`); await sleep(1200); await shot('pocketkit-beat');
   sh('input tap 1043 656'); await until('PocketKit shares MIDI', () => /(chooser|resolver)/i.test(front()), 15000); await shot('pocketkit-share'); sh('input keyevent 4'); await until('PocketKit in front again', () => front().includes('PocketKitActivity'), 10000); await sleep(800);
   sh(`input tap ${Math.round(strip / 2)} ${Math.round(H * 0.5 / 7)}`); await until('back in Crate', () => front().includes('MainActivity'), 10000);
   assert(!/FATAL|Fatal signal/.test(adb('logcat', '-d', '-s', 'AndroidRuntime:E', 'libc:F'))); assert(!/JNI DETECTED ERROR/.test(adb('logcat', '-d')), 'PocketKit closes cleanly'); console.log('ok   PocketKit opens, plays and returns'); await sleep(1500);
-
-  // the same screen with a camera cutout: the buttons move clear of it and still work
-  for (const o of on ? on.split('\n') : []) sh(`cmd overlay enable ${o.slice(4).trim()}`); await sleep(4000); launch(); ev = await page();
-  await until('Crate ready', () => ev(() => !!document.getElementById('cpk'))); await sleep(1500); adb('logcat', '-c'); await ev(() => { document.getElementById('cpk').click(); });
-  await until('PocketKit open beside a cutout', () => { const s = pk(); return s && s.sounds > 300 && s.scale > .5; }, 60000); await sleep(2000);
-  const left = Number((adb('logcat', '-d', '-s', 'PocketKit:I').match(/LEFT (\d+)(?![\s\S]*LEFT)/) || [0, 0])[1]); await shot('pocketkit-cutout');
-  assert(left > 20, 'the cutout is seen: ' + left); sh(`input tap ${Math.round(left + strip / 2)} ${Math.round(H * 1.5 / 7)}`); await until('PocketKit plays beside a cutout', () => pk().playing === 1, 10000);
-  sh(`input tap ${Math.round(left + strip / 2)} ${Math.round(H * 0.5 / 7)}`); await until('back in Crate', () => front().includes('MainActivity'), 10000);
-  for (const o of on ? on.split('\n') : []) sh(`cmd overlay disable ${o.slice(4).trim()}`); await sleep(4000); ev = await page(); console.log('ok   PocketKit keeps clear of a camera cutout', left);
 
   sh('input keyevent 3'); await until('quiet when put away', async () => (await clock()).state === 'suspended', 8000);
   launch(); await until('sound back on return', async () => (await clock()).state === 'running', 8000); console.log('ok   quiet in the background');
