@@ -1,7 +1,7 @@
 {
   "name": "crate-desktop",
   "productName": "Crate",
-  "version": "0.1.25",
+  "version": "0.1.26",
   "description": "Crate: sample browser and song sketchpad for music producers, as a standalone desktop app.",
   "main": "src/main/main.js",
   "private": true,
@@ -19,7 +19,8 @@
     "build:bridge": "bash scripts/build-bridge.sh",
     "build:pocketkit": "bash scripts/build-pocketkit.sh",
     "build:fx": "bash scripts/build-fx.sh",
-    "build:solstice": "bash scripts/build-solstice.sh"
+    "build:solstice": "bash scripts/build-solstice.sh",
+    "build:gunfinger": "bash scripts/build-gunfinger.sh"
   },
   "build": {
     "appId": "app.crate.desktop",
@@ -68,6 +69,13 @@
         {
           "from": "dist-solstice",
           "to": "solstice",
+          "filter": [
+            "**/*"
+          ]
+        },
+        {
+          "from": "dist-gunfinger",
+          "to": "gunfinger",
           "filter": [
             "**/*"
           ]
