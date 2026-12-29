@@ -33,7 +33,7 @@ static float rms (const std::vector<float>& x, size_t a, size_t b) { double s = 
 int main (int argc, char** argv)
 {
     const std::string dir = argc > 1 ? argv[1] : ".";
-    const std::vector<Ev> riff = { {0,29,1.4f},{1.5f,29,.45f},{2.5f,32,.4f},{3,27,.9f},{4,29,1.4f},{5.5f,36,.45f},{6,34,.95f},{7,24,.9f} };
+    const std::vector<Ev> riff = { {0,29,.45f},{.75f,29,.2f},{1.5f,32,.4f},{2.5f,41,.45f},{3.25f,39,.3f},{4,29,1.9f},{6,41,.9f},{7,24,.9f} };
     for (int p = 0; p < NumPresets; ++p)
     {
         for (float sr : { 48000.0f, 44100.0f, 96000.0f })

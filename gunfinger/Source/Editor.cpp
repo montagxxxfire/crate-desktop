@@ -761,26 +761,30 @@ GunfingerEditor::GunfingerEditor (GunfingerProcessor& p)
         building = 1 + o; const int b = o * OscStride; const auto c = o == 0 ? hot : blue;
         const Rectangle<int> r (486, 116, 478, 320);
         grid (r, 5, c, { P_ATable + b, P_APos + b, P_AWarp + b, P_AAmt + b, P_ALev + b, P_AOct + b, P_ASemi + b, P_AUni + b, P_ADet + b });
-        if (o == 0) { heading ("FM", { 494, 324, 60, 96 }, khaki); grid ({ 582, 324, 382, 100 }, 4, khaki, { P_FmSrc, P_FmRatio, P_Fm }); }
+        if (o == 0) { heading ("FM", { 494, 324, 60, 96 }, khaki); grid ({ 582, 324, 382, 100 }, 4, khaki, { P_FmSrc, P_FmRatio, P_Fm, P_Ring }); }
     }
     building = 3;
     heading ("Hit: every note", { 28, 114, 300, 26 }, yellow); hit.setBounds (28, 142, 440, 84);
     grid ({ 20, 236, 456, 100 }, 5, yellow, { P_HitDec, P_HitPos, P_HitFm, P_HitPit, P_HitCut });
+    heading ("Tear", { 28, 342, 80, 80 }, khaki); grid ({ 111, 333, 184, 90 }, 2, khaki, { P_Tear, P_TearHz });
     heading ("Pattern: in time with the song", { 512, 114, 300, 26 }, green); pattern.setBounds (512, 142, 440, 84);
-    grid ({ 504, 236, 456, 100 }, 5, green, { P_PatPos, P_PatFm, P_PatPit, P_PatCut, P_PatAmp });
+    grid ({ 504, 236, 456, 100 }, 6, green, { P_PatPos, P_PatFm, P_PatPit, P_PatCut, P_PatDrive, P_PatAmp });
     grid ({ 504, 346, 456, 80 }, 3, green, { P_PatShape, P_PatRate, P_PatLoop });
     building = 4;
     filters.setBounds (28, 120, W - 56, 164);
     heading ("Filter 1", { 28, 292, 200, 26 }, khaki); grid ({ 20, 318, 390, 100 }, 3, khaki, { P_F1Type, P_F1Cut, P_F1Res });
     heading ("Filter 2", { 478, 292, 200, 26 }, khaki); grid ({ 470, 318, 490, 100 }, 4, khaki, { P_F2Type, P_F2Cut, P_F2Res, P_F2Follow });
     building = 5;
-    heading ("Filth", { 28, 116, 200, 26 }, khaki); grid ({ 20, 146, 420, 100 }, 4, khaki, { P_DriveType, P_Drive, P_Crush, P_Squash });
-    heading ("Output", { 552, 116, 200, 26 }, khaki); grid ({ 544, 146, 330, 100 }, 3, khaki, { P_Width, P_Space, P_Out });
+    heading ("Filth", { 28, 116, 200, 26 }, khaki); grid ({ 20, 146, 936, 100 }, 9, khaki, { P_DriveType, P_Drive, P_Bands, P_Body, P_Mangle, P_Squash, P_Disp, P_DispHz, P_Crush });
+    heading ("Output", { 634, 274, 200, 26 }, khaki); grid ({ 626, 304, 315, 100 }, 3, khaki, { P_Width, P_Space, P_Out });
     heading ("Weight", { 28, 274, 200, 26 }, khaki); grid ({ 20, 304, 525, 100 }, 5, khaki, { P_Sub, P_SubOct, P_Punch, P_Noise, P_NoiseDec });
     building = 6;
-    heading ("Amp", { 28, 156, 200, 26 }, khaki); grid ({ 20, 190, 440, 100 }, 4, khaki, { P_Attack, P_Decay, P_Sustain, P_Release });
-    heading ("Voice", { 552, 156, 200, 26 }, khaki); grid ({ 544, 190, 360, 100 }, 3, khaki, { P_Mode, P_Chord, P_Glide });
+    heading ("Amp", { 28, 156, 200, 26 }, khaki); grid ({ 20, 190, 470, 100 }, 5, khaki, { P_Attack, P_Hold, P_Decay, P_Sustain, P_Release });
+    heading ("Voice", { 552, 156, 200, 26 }, khaki); grid ({ 544, 190, 400, 100 }, 4, khaki, { P_Mode, P_Chord, P_Glide, P_AnswerSt });
+    building = 0;
+    place (P_Answer, { 16, 108, 150, 56 }, khaki);       // on the Play tab: every second hit can answer the first
     for (auto* v : std::initializer_list<Component*> { &waveA, &waveB, &filters, &hit, &pattern }) page.addChildComponent (v);
+    controls.getLast()->toFront (false);
 
     for (int i = 0; i < NumMacros; ++i)
     {

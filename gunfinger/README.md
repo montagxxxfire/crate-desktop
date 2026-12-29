@@ -1,7 +1,7 @@
 # Gunfinger
 
-A wavetable and FM synth for the first hit of the drop: tear-out guns, growls, foghorn stabs, neuro
-stabs and everything short and rude. VST3 and Audio Unit. Nothing is sampled; every wave is worked out
+A wavetable and FM synth for heavy, quick calls and responses in drum and bass, jump-up and dubstep: guns, growls,
+foghorns, neuro stabs and reeses. VST3 and Audio Unit. Nothing is sampled; every wave is worked out
 from maths when the plugin loads.
 
 Build it with `bash build.sh` (needs CMake, and Xcode's command line tools on a Mac). It gets JUCE 8.0.15
@@ -9,21 +9,20 @@ and installs the plugin. `TESTS=1 bash build.sh` also runs the engine and plugin
 
 ## Play it
 
-- Start with **First Finger**, **Tear Gun** or **Dockside**, notes C1 to G2. 174 BPM for drum and bass, 140 for dubstep.
-- 293 presets in 14 categories, matched in loudness. Click the preset name to browse, search, filter by tag and keep favorites.
-- **Play** is all you need: the preset, the waves and eight macros. Dice throws the macros somewhere new, Reset puts them back.
-- The other tabs open the sound up, one part at a time.
-  - Orange is Osc A, blue is Osc B. Drag a wave up and down to move through its table.
-  - **Hit** (yellow) is a quick decay on every note. **Pattern** (green) is a shape in time with the song: *Gun* is eight
-    shots, *Double* and *Triple* are bursts. Each has a knob for everything it can move.
-  - **Map** on a macro, then drag any control, sets how far the macro moves it. Double-click unmaps.
-- Right-click a macro to learn a MIDI controller, map or rename it.
-- Mod wheel opens the sound up. Pitch bend is 12 semitones. **Amp > Chord** plays a whole chord from one key.
+- Built for quick, heavy calls and responses. Start with First Finger, Tear Gun or Dockside, notes C1 to G2, at 174 BPM.
+- 293 presets in 14 categories, matched in loudness. Calls and Responses are made to trade bars with each other.
+- Answer, on the Play tab, makes a sound reply to itself: every second hit, soft notes, or notes above C3 come back turned around.
+- Rip tears a sound in tune with the note, Mangle distorts it a second time, Zap smears each cycle into a laser. Dice throws all eight macros.
+- The other tabs open the sound up, one part at a time. Hit (yellow) is a decay on every note. Pattern (green) is a shape in time with the song.
+- Hold, on the Amp tab, is how long a hit stays at full level before it stops.
+- Map on a macro, then drag any control, sets how far the macro moves it. Right-click a macro for MIDI learn or to rename it.
+- Mod wheel opens the sound up. Pitch bend is 12 semitones.
 
 ## Signal path
 
-Two wavetable oscillators (14 tables, 7 warps, up to 7 voices of unison) with FM, 2x oversampled -> filter 1 -> drive
-(2x oversampled) -> filter 2 -> three-band squash -> punch -> width -> space. The sub is a separate clean mono sine.
+Two wavetable oscillators (18 tables, 7 warps, up to 7 voices each) with FM and ring modulation -> tear -> filter 1 -> body boost ->
+three-band drive -> disperser -> multiband squash -> mangle (a second distortion) -> filter 2 -> squash -> punch -> width -> space.
+Filter 2 comes after the distortion, so its movement stays clear. The sub is a separate clean mono sine.
 
 ## Files
 

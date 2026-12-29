@@ -4,10 +4,9 @@ import json, sys, os, math
 here = os.path.dirname(os.path.abspath(__file__)); m = json.load(open(sys.argv[1])); path = here + '/levels.json'
 old = json.load(open(path)) if os.path.exists(path) else {}
 e = -1 / math.log2(27 / 48); norm = lambda d: ((max(-36, min(12, d)) + 36) / 48) ** e
-TARGET = -17.0; new = {}
+TARGET = -11.5; new = {}
 for x in m:
     step = TARGET - x['lu']
-    if step > 0 and x['pk'] > .96: step = 0          # already at the ceiling: louder would only clip more
     out = max(-15, min(11, x['out'] + step)); mc = []
     for d, o, w in x['mc']:
         want = 0

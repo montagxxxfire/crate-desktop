@@ -28,6 +28,8 @@ inline float filterGain (int type, float fc, float res, float f)
             const float c = fcos (p), s = fsin (p), dr = 1 - fb * c, di = -fb * s, nr = 1 + (1 - fb) * c, ni = (1 - fb) * s;
             return 0.62f * fsqrt ((nr * nr + ni * ni) / (dr * dr + di * di + 1e-6f));
         }
+        case 9: { static const float at[4] = { 0.5f, 1.0f, 2.1f, 4.3f }; const float q = 0.9f - 0.65f * res; float g = 1; for (float a : at) { const float u = w / a; g *= fabs_ (1 - u * u) / fsqrt ((1 - u * u) * (1 - u * u) + q * q * u * u); } return g; }
+        case 10: { const float q = 1.4f - 1.36f * res; return (1 + 0.55f * res * w) / fsqrt ((1 - w * w) * (1 - w * w) + q * q * w * w + 1e-6f); }
         default: return 1;
     }
 }

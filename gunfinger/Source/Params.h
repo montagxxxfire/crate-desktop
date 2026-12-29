@@ -13,13 +13,13 @@ struct ParamDef
     const char* choices;  // "A|B|C" for a menu, nullptr for a knob
 };
 
-#define GUN_TABLES "Basic|Growl|Tear|Horn|Gun|Metal|Vox|Reed|Razor|Machine|Hollow|Fold|Organ|Shard"
+#define GUN_TABLES "Basic|Growl|Tear|Horn|Gun|Metal|Vox|Reed|Razor|Machine|Hollow|Fold|Organ|Shard|Riot|Jaw|Rip|Brute"
 #define GUN_WARPS  "Off|Sync|Bend|Squeeze|Mirror|Fold|Steps|Ripple"
-#define GUN_FILTERS "Off|Low|Band|High|Notch|Comb +|Comb -|Vowel|Phaser"
+#define GUN_FILTERS "Off|Low|Band|High|Notch|Comb +|Comb -|Vowel|Phaser|Notches|Rage"
 
 // X(enum, id, name, group, min, max, default, mid, unit, choices)
 #define GUN_OSC(X, U, l, G, lev) \
- X(U##Table, l "tbl", "Table",    G, 0,13,0,0, "", GUN_TABLES) \
+ X(U##Table, l "tbl", "Table",    G, 0,17,0,0, "", GUN_TABLES) \
  X(U##Pos,   l "pos", "Position", G, 0,1,.5f,0, "%", nullptr) \
  X(U##Warp,  l "wrp", "Warp type", G, 0,7,0,0, "", GUN_WARPS) \
  X(U##Amt,   l "amt", "Warp", G, 0,1,0,0, "%", nullptr) \
@@ -55,10 +55,10 @@ struct ParamDef
  X(PatPit, "ppit", "To pitch",  "Pattern", -48,48,0,0, "st", nullptr) \
  X(PatCut, "pcut", "To filter", "Pattern", -6,6,0,0, "oct", nullptr) \
  X(PatAmp, "pamp", "To volume", "Pattern", 0,1,0,0, "%", nullptr) \
- X(F1Type, "f1",   "Type",      "Filter 1", 0,8,0,0, "", GUN_FILTERS) \
+ X(F1Type, "f1",   "Type",      "Filter 1", 0,10,0,0, "", GUN_FILTERS) \
  X(F1Cut,  "c1",   "Cutoff",    "Filter 1", 40,18000,4000,900, "Hz", nullptr) \
  X(F1Res,  "q1",   "Resonance", "Filter 1", 0,1,.2f,0, "%", nullptr) \
- X(F2Type, "f2",   "Type",      "Filter 2", 0,8,0,0, "", GUN_FILTERS) \
+ X(F2Type, "f2",   "Type",      "Filter 2", 0,10,0,0, "", GUN_FILTERS) \
  X(F2Cut,  "c2",   "Cutoff",    "Filter 2", 40,18000,4000,900, "Hz", nullptr) \
  X(F2Res,  "q2",   "Resonance", "Filter 2", 0,1,.2f,0, "%", nullptr) \
  X(F2Follow,"fol", "Follow",    "Filter 2", -1,1,0,0, "%", nullptr) \
@@ -73,7 +73,19 @@ struct ParamDef
  X(NoiseDec,"ndec","Noise decay","Weight", 5,3000,80,150, "ms", nullptr) \
  X(Width,  "wid",  "Width",  "Output", 0,1,.3f,0, "%", nullptr) \
  X(Space,  "spc",  "Space",  "Output", 0,1,0,0, "%", nullptr) \
- X(Out,    "out",  "Volume", "Output", -36,12,0,-9, "dB", nullptr)
+ X(Out,    "out",  "Volume", "Output", -36,12,0,-9, "dB", nullptr) \
+ X(Hold,   "hold", "Hold",   "Amp", 0,2000,0,200, "ms", nullptr) \
+ X(Ring,   "ring", "Ring A by B", "FM", 0,1,0,0, "%", nullptr) \
+ X(Tear,   "tear", "Tear",       "Tear", 0,1,0,0, "%", nullptr) \
+ X(TearHz, "trat", "Tear speed", "Tear", 8,240,45,50, "Hz", nullptr) \
+ X(PatDrive,"pdrv","To drive",   "Pattern", -1,1,0,0, "%", nullptr) \
+ X(Body,   "body", "Body",       "Filth", 0,1,0,0, "%", nullptr) \
+ X(Bands,  "bnds", "Split",      "Filth", 0,1,0,0, "", "Whole|3 bands") \
+ X(Disp,   "disp", "Disperse",   "Filth", 0,1,0,0, "%", nullptr) \
+ X(DispHz, "dfrq", "Disperse at","Filth", 40,4000,180,300, "Hz", nullptr) \
+ X(Mangle, "mngl", "Mangle",     "Filth", 0,1,0,0, "%", nullptr) \
+ X(Answer, "ans",  "Answer",     "Voice", 0,3,0,0, "", "Off|Every 2nd hit|Soft notes|Notes above C3") \
+ X(AnswerSt,"anst","Answer pitch","Voice", -12,12,0,0, "st", nullptr)
 
 enum Param {
 #define X(e,...) P_##e,

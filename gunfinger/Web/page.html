@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Gunfinger stab synth</title>
-<meta name="claude:search" content="A playable wavetable and FM synth for drum and bass and dubstep drops: tear-out guns, growls, foghorn stabs, neuro stabs and drop openers. Tap Hit or play the keyboard, start a drum loop at 174 or 140, pick one of 293 presets in 14 categories, turn eight macro knobs. Dark olive plugin panel with orange and blue moving wavetables. Also called a bass stab synthesizer.">
+<meta name="claude:search" content="A playable bass synth for heavy, quick drum and bass and jump-up calls and responses: tear-out guns, growls, foghorn stabs, neuro stabs, reeses. Tap Hit or play a drop with drums at 174 or 140, pick one of 293 presets in 14 categories, turn eight macro knobs. Dark olive plugin panel with orange and blue moving wavetables. Also called a neurofunk or dubstep bass synthesizer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Saira:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -71,7 +71,7 @@ canvas{display:block;width:100%;background:var(--bg);border-radius:6px}
 #tabs{display:flex;gap:6px;overflow-x:auto;padding-block:2px 10px;scrollbar-width:none}
 #tabs button{flex:1 0 auto;padding:0 16px}#tabs button[aria-selected=true]{background:var(--hot);color:var(--bg)}
 .view{height:372px;overflow-y:auto}.view[hidden]{display:none!important}
-#t0{display:flex;gap:10px;overflow:hidden}#t0 canvas{flex:1 1 0;height:100%;cursor:ns-resize;touch-action:pan-x}#t0 canvas[hidden]{display:none}
+#t5>div:first-child{grid-column:1/-1}#t0{display:flex;gap:10px;overflow:hidden}#t0 canvas{flex:1 1 0;height:100%;cursor:ns-resize;touch-action:pan-x}#t0 canvas[hidden]{display:none}#t0{position:relative}#gN{position:absolute;left:0;top:0}#gN .c{text-align:left}#gN select{width:156px;max-width:none;margin-top:2px}
 .card{background:var(--panel);border-radius:8px;padding:14px 18px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px 40px;align-content:start}
 .card canvas{height:92px;margin-top:8px;touch-action:none;cursor:pointer}#cf{height:150px;margin:0 0 12px}
@@ -84,7 +84,7 @@ canvas{display:block;width:100%;background:var(--bg);border-radius:6px}
 </style>
 <nav class="w" id="tabs" role="tablist" aria-label="Sections"></nav>
 <div class="w">
-  <section class="view" id="t0" aria-label="Play"><canvas id="wa" role="img" aria-label="Osc A wavetable. Drag up and down to move through it."></canvas><canvas id="wb" role="img" aria-label="Osc B wavetable. Drag up and down to move through it."></canvas></section>
+  <section class="view" id="t0" aria-label="Play"><canvas id="wa" role="img" aria-label="Osc A wavetable. Drag up and down to move through it."></canvas><canvas id="wb" role="img" aria-label="Osc B wavetable. Drag up and down to move through it."></canvas><div id="gN"></div></section>
   <section class="view card two" id="t1" hidden><div style="--a:var(--hot)"><h2>Osc A</h2><div class="cells" id="gA"></div></div><div><h2>FM</h2><div class="cells" id="gF"></div></div></section>
   <section class="view card" id="t2" style="--a:var(--blue)" hidden><h2>Osc B</h2><div class="cells" id="gB"></div></section>
   <section class="view card two" id="t3" hidden><div style="--a:var(--yel)"><h2>Hit: every note</h2><canvas id="ch" role="img" aria-label="Hit envelope. Drag across for its decay."></canvas><div class="cells" id="gH"></div></div><div style="--a:var(--grn)"><h2>Pattern: in time with the song</h2><canvas id="cp" role="img" aria-label="Pattern shape. Press for the next shape."></canvas><div class="cells" id="gP"></div></div></section>
@@ -123,7 +123,7 @@ const BYTES = Uint8Array.from(atob(WASM), c => c.charCodeAt(0));
 let mv = Array(8).fill(0), vals = T.presets[0].v.slice(), preset = 0, bpm = 174, dub = false, drums = true, base = 24;
 
 // ---- state kept across visits and page updates
-const KEY = 'gunfinger-1';
+const KEY = 'gunfinger-2';
 const pack = () => ({ vals, mv, preset, name: T.presets[preset].name, bpm, dub, drums, base });
 const unpack = s => {
   if (!s || !Array.isArray(s.vals) || s.vals.length !== T.params.length || !s.vals.every(Number.isFinite) ) return;
@@ -193,13 +193,13 @@ const note = async (on, n) => { await start(); send({ ev: [{ t: 0, on, n, v: .9 
 
 // ---- drops: short answers for stabs, room for bursts, long notes for the big ones
 const RIFFS = {
-  stab: [[0,29,.9],[1.5,29,.4],[2.5,32,.4],[3,27,.8],[4,29,.9],[5.5,36,.4],[6,34,.7],[7,24,.4],[7.5,27,.4]],
+stab: [[0,29,.6],[.75,29,.2],[1.5,32,.5],[2.5,41,.5],[3.25,39,.3],[4,29,.6],[4.75,27,.2],[5.5,29,.5],[6.5,44,.5],[7.25,41,.6]],     // a call, then its response higher up
   burst: [[0,29,1.95],[2,29,.95],[3,32,.95],[4,27,1.95],[6,34,1.95]],
   long: [[0,29,3.9],[4,27,3.9]] };
 const BEATS = [8, 4, 2, 4 / 3, 1, 2 / 3, .5, 1 / 3, .25, 1 / 6];
 function riffFor() {
   const v = k => vals[ix[k]], moves = ['ppos', 'pfm', 'ppit', 'pcut', 'pamp'].some(k => v(k)), len = moves && !v('plp') ? BEATS[v('prt')] : 0;
-  return RIFFS[len >= 4 || v('dec') >= 1700 || (v('hpit') && v('hdec') >= 900) ? 'long' : len >= 2 || (v('plp') && v('pamp') > .5) ? 'burst' : 'stab'];
+  return RIFFS[len >= 4 || v('hold') + v('dec') >= 900 || (v('hpit') && v('hdec') >= 900) ? 'long' : len >= 2 || (v('plp') && v('pamp') > .5) ? 'burst' : 'stab'];
 }
 let timer, beat0, upto;
 function hit(t, kind) {
@@ -248,8 +248,8 @@ const toPos = (p, v) => { let t = (v - p.min) / (p.max - p.min); if (p.mid) t = 
 const toVal = (p, t) => { t = Math.min(1, Math.max(0, t)); if (p.mid) t = t ** (Math.log((p.mid - p.min) / (p.max - p.min)) / Math.log(.5)); const v = p.min + t * (p.max - p.min); return p.step ? Math.round(v) : v; };
 const text = (p, v) => p.unit === '%' ? Math.round(v * 100) + '%' : p.unit === 'Hz' ? (v < 1000 ? Math.round(v) + ' Hz' : (v / 1000).toFixed(1) + ' kHz')
   : p.unit === 'ms' ? (v < 1000 ? Math.round(v) + ' ms' : (v / 1000).toFixed(2) + ' s') : p.unit === 'x' ? v.toFixed(2) + 'x' : p.step ? v + (p.unit === 'oct' ? ' oct' : '') : v.toFixed(1) + (p.unit ? ' ' + p.unit : '');
-const LAY = { gA: 'atbl awrp apos aamt aoct asem auni adet alev', gB: 'btbl bwrp bpos bamt boct bsem buni bdet blev', gF: 'fsrc frat fm', gV: 'mode chrd glid', gC: 'f1 c1 q1', gC2: 'f2 c2 q2 fol',
-  gH: 'hdec hpos hfm hpit hcut', gP: 'psh prt plp ppos pfm ppit pcut pamp', gE: 'atk dec sus rel', gD: 'dt drv crsh sq', gW: 'sub soct pnch nois ndec', gO: 'wid spc out' };
+const LAY = { gA: 'atbl awrp apos aamt aoct asem auni adet alev', gB: 'btbl bwrp bpos bamt boct bsem buni bdet blev', gF: 'fsrc frat fm ring', gV: 'mode chrd glid anst', gN: 'ans', gC: 'f1 c1 q1', gC2: 'f2 c2 q2 fol',
+  gH: 'hdec hpos hfm hpit hcut tear trat', gP: 'psh prt plp ppos pfm ppit pcut pdrv pamp', gE: 'atk hold dec sus rel', gD: 'dt drv bnds body mngl sq disp dfrq crsh', gW: 'sub soct pnch nois ndec', gO: 'wid spc out' };
 const NAMES = {};
 const arc = (a, b) => { const q = t => [26 + 23 * Math.sin(t), 26 - 23 * Math.cos(t)], [x, y] = q(a), [u, v] = q(b); return `M${x} ${y}A23 23 0 ${b - a > Math.PI ? 1 : 0} 1 ${u} ${v}`; };
 const A0 = -2.36, A1 = 2.36;

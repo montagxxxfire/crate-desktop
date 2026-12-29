@@ -96,18 +96,18 @@ struct HbState
     }
 };
 
-struct Env   // linear attack, exponential decay and release
+struct Env   // linear attack, a hold at full level, exponential decay and release
 {
     enum { Idle, Att, Dec, Rel } st = Idle;
-    float v = 0;
-    void on()  { st = Att; }
+    float v = 0, held = 0;
+    void on()  { st = Att; held = 0; }
     void off() { if (st != Idle) st = Rel; }
-    float next (float a, float d, float s, float r)
+    float next (float a, float hold, float d, float s, float r)
     {
         switch (st)
         {
             case Att: v += a; if (v >= 1) { v = 1; st = Dec; } break;
-            case Dec: v += (s - v) * d; break;
+            case Dec: if (held < hold) { held += 1; break; } v += (s - v) * d; break;
             case Rel: v -= v * r; if (v < 1.0e-4f) { v = 0; st = Idle; } break;
             case Idle: break;
         }

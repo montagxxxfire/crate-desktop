@@ -1,4 +1,4 @@
-// Fourteen wavetables, sixteen frames each, worked out from maths when the plugin loads.
+// Eighteen wavetables, sixteen frames each, worked out from maths when the plugin loads.
 // Nothing is sampled. Each frame is kept in nine versions, every one with half the
 // harmonics of the one before, so high notes don't alias.
 #pragma once
@@ -8,19 +8,19 @@ namespace gun
 {
 struct Wavetables
 {
-    static constexpr int Num = 14, Frames = 16, N = 2048, Mips = 9;     // mip k holds 512 >> k harmonics
-    float w[Num][Mips][Frames][N + 1];
+    static constexpr int Num = 18, Frames = 16, N = 2048, Mips = 9;     // mip k holds 512 >> k harmonics
+    short w[Num][Mips][Frames][N + 1];                                  // 16 bit, to keep the memory down
 
     static const Wavetables& get() { static const Wavetables t; return t; }
 
     // a 0..1 position in the table, an already wrapped 0..1 phase
-    static float read (const float (*f)[N + 1], float pos, float ph)
+    static float read (const short (*f)[N + 1], float pos, float ph)
     {
         const float x = ph * N; int i = (int) x; if (i >= N) i = N - 1; const float t = x - (float) i;
         const float y = pos * (Frames - 1); int k = (int) y; if (k > Frames - 2) k = Frames - 2; const float m = y - (float) k;
-        const float* a = f[k]; const float* b = f[k + 1];
-        const float p = a[i] + t * (a[i + 1] - a[i]), q = b[i] + t * (b[i + 1] - b[i]);
-        return p + m * (q - p);
+        const short* a = f[k]; const short* b = f[k + 1];
+        const float p = (float) a[i] + t * (float) (a[i + 1] - a[i]), q = (float) b[i] + t * (float) (b[i + 1] - b[i]);
+        return (p + m * (q - p)) * (1.0f / 32000.0f);
     }
     static int mipFor (float freq, float sr)          // highest harmonic stays under about 20 kHz
     {
@@ -75,6 +75,20 @@ private:
             case 11:  // Fold: a sine folded over itself again and again
             {
                 const float g = 0.25f + 1.9f * x; y = s1 (g * (s1 (p) + 0.22f * x * s1 (2 * p) + 0.08f * x)); return true;
+            }
+            case 14:  // Riot: hard-driven FM with a saw inside, from choked to screaming
+                y = clampv (2.2f * (s1 (p + (0.08f + 0.40f * x) * s1 (3 * p) + 0.10f * s1 (5 * p + 0.2f)) + 0.55f * (1 - 2 * p) + 0.5f * x * s1 (2 * p + 0.35f * s1 (7 * p))), -1.0f, 1.0f); return true;
+            case 15:  // Jaw: one vocal burst per cycle, its pitch climbing with the position
+            {
+                const float e = (1 - p) * (1 - p * p), k = 2 + 15 * x * x + 3 * x;
+                y = clampv (2.6f * (e * s1 (p * k) + 0.45f * e * s1 (p * (k * 2.3f + 3)) + 0.42f * s1 (p)), -1.0f, 1.0f); return true;
+            }
+            case 16:  // Rip: two saws fighting, clipped flat
+                y = clampv (2.8f * ((1 - 2 * p) - 0.9f * (1 - 2 * wrap01 (p * (1.5f + 9 * x))) * (0.35f + 0.65f * x)), -1.0f, 1.0f); return true;
+            case 17:  // Brute: a sine beaten into a square, then folded
+            {
+                const float v = s1 (p) + 0.7f * x * s1 (2 * p + 0.1f) + 0.9f * x * s1 (3 * p + 0.25f * s1 (p)) + 0.5f * x * x * s1 (9 * p);
+                const float d = v * (1.4f + 2.2f * x); y = d > 1 ? 1 - 0.45f * (d - 1) : d < -1 ? -1 - 0.45f * (d + 1) : d; return true;
             }
             default: return false;
         }
@@ -147,7 +161,8 @@ private:
                     for (int h = 1; h <= 512; ++h) { sr_[h] = re[h] / N; si_[h] = im[h] / N; }
                 }
                 else
-                    for (int h = 1; h <= 512; ++h) { float a, p; harmonic (t, x, h, a, p); sr_[h] = a * s1 (p) * 0.5f; si_[h] = -a * fcos (2 * kPi * p) * 0.5f; }
+                    for (int h = 1; h <= 512; ++h) { float a, p; harmonic (t, x, h, a, p); if (t == 1 || t == 2 || (t >= 5 && t <= 8) || t == 13) p += 0.5f * (float) (h * h) / 46.0f;   // spread the phases: a full wave, not a spike
+  sr_[h] = a * s1 (p) * 0.5f; si_[h] = -a * fcos (2 * kPi * p) * 0.5f; }
                 float gain = 1;
                 for (int k = 0; k < Mips; ++k)
                 {
@@ -162,10 +177,10 @@ private:
                     if (k == 0)      // every frame equally loud, none past full scale
                     {
                         float pk = 0, e = 0; for (int i = 0; i < N; ++i) { pk = maxf (pk, fabs_ (re[i])); e += re[i] * re[i]; }
-                        gain = minf (0.45f / fsqrt (e / N + 1e-12f), 1.0f / maxf (pk, 1e-6f));
+                        gain = minf (0.62f / fsqrt (e / N + 1e-12f), 1.0f / maxf (pk, 1e-6f));
                     }
-                    float* o = w[t][k][f];
-                    for (int i = 0; i < N; ++i) o[i] = re[i] * gain;
+                    short* o = w[t][k][f];
+                    for (int i = 0; i < N; ++i) { const float v = clampv (re[i] * gain, -1.02f, 1.02f) * 32000.0f; o[i] = (short) (v + (v < 0 ? -0.5f : 0.5f)); }
                     o[N] = o[0];
                 }
             }

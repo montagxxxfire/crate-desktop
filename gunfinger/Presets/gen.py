@@ -15,7 +15,7 @@ for U, l, lev in (('A', 'a', '1'), ('B', 'b', '0')):
         add(U + m[1], l + m[2], m[3], m[4], lev if m[1] == 'Lev' else m[5], m[6], m[7])
 for m in re.finditer(r' X\((\w+)\s*,\s*"(\w+)"\s*,\s*"[^"]*"\s*,\s*"[^"]*"\s*,\s*([^,]+),([^,]+),([^,]+),([^,]+),\s*"[^"]*"\s*,\s*(\w+|"[^"]*")\)', raw[raw.index('#define GUN_PARAMS'):]):
     add(*m.groups())
-assert len(order) == 60, len(order)
+assert len(order) == 72, len(order)
 
 def val(k, v):
     p = P[k]
@@ -37,20 +37,20 @@ for line in open(here + '/bank.txt'):
 assert len({p[0] for p in presets}) == len(presets) == 293
 
 WANT = {
- 'Drop Openers': 'Growl Table Tone Dive Filth Fatter Length Speed Warp Punch',
- 'Growls': 'Growl Talk Table Tone Filth Speed Dive Length Chop Warp',
- 'Tear-Out Guns': 'Speed Chop Filth Growl Table Dive Tone Punch Length Weight',
- 'Foghorn Stabs': 'Tone Length Growl Dive Filth Weight Table Swell Fatter',
- 'Neuro Stabs': 'Growl Comb Talk Table Filth Tone Length Warp Speed Punch',
- 'Reese Hits': 'Fatter Tone Comb Filth Growl Length Weight Speed Punch',
- 'Jump-Up': 'Speed Growl Tone Filth Dive Warp Table Length Bounce Bitrot',
- 'Screeches and Lasers': 'Dive Growl Warp Table Length Speed Filth Tone Fatter Metal',
- 'Machine Fills': 'Speed Chop Table Bitrot Tone Dive Growl Filth Fatter',
- 'Metal Hits': 'Metal Growl Comb Tone Length Punch Filth Dive Weight Fatter',
- 'Chord and Rave Stabs': 'Tone Length Fatter Dive Filth Growl Punch Bitrot Table Swell',
- 'Sub Hits': 'Weight Length Dive Filth Punch Growl Table Tone Bitrot',
- 'Impacts and Downers': 'Air Dive Length Filth Tone Growl Weight Bitrot Punch',
- 'Building Blocks': 'Table Growl Warp Tone Fatter Chop Filth Length Dive Punch',
+ 'Calls': 'Rip Growl Table Mangle Tone Dive Length Zap Fatter Speed',
+ 'Responses': 'Rip Growl Table Mangle Dive Tone Length Zap Speed Talk',
+ 'Tear-Out Guns': 'Rip Speed Mangle Growl Table Dive Zap Tone Punch Length',
+ 'Growls': 'Talk Growl Table Rip Mangle Speed Dive Length Tone',
+ 'Foghorn Stabs': 'Tone Mangle Growl Dive Length Rip Weight Table Swell',
+ 'Neuro Stabs': 'Comb Growl Rip Mangle Zap Table Tone Length Ring Fatter',
+ 'Jump-Up': 'Tone Speed Growl Rip Mangle Dive Table Length Bounce',
+ 'Reese Hits': 'Comb Fatter Tone Mangle Rip Growl Length Weight Speed',
+ 'Future Hits': 'Air Zap Growl Mangle Ring Comb Length Dive Rip Bitrot',
+ 'Screeches and Lasers': 'Dive Growl Warp Rip Table Ring Length Speed Mangle',
+ 'Machine Fills': 'Speed Rip Mangle Table Bitrot Dive Growl Tone Ring',
+ 'Chord and Rave Stabs': 'Tone Length Fatter Dive Mangle Growl Punch Bitrot Rip',
+ 'Sub Hits': 'Weight Length Dive Mangle Punch Growl Table Tone',
+ 'Building Blocks': 'Table Growl Mangle Rip Tone Fatter Zap Ring Length Dive',
 }
 def macro(kind, x):
     g = lambda k: x.get(k, P[k]['d'])
@@ -69,10 +69,14 @@ def macro(kind, x):
     if kind == 'Dive':
         h = g('hpit')
         return ('Dive', dict(hpit=.22, hdec=.12)) if -8 < h < 18 else ('Settle', dict(hpit=-h / 96 * .85))
+    if kind == 'Rip': return ('Rip', dict(tear=.7)) if g('tear') < .55 else ('Rip speed', dict(trat=.28))
+    if kind == 'Mangle': return ('Mangle', dict(mngl=.55, drv=.15, sq=.1)) if g('mngl') < .65 else ('Behave', dict(mngl=-.6, drv=-.2))
+    if kind == 'Zap': return ('Zap', dict(disp=.55)) if g('disp') < .5 else ('Zap up', dict(dfrq=.35))
+    if kind == 'Ring': return ('Ring', dict(ring=.7, bsem=.27 if g('bsem') < 5 else 0)) if g('ring') < .4 else ('Unring', dict(ring=-g('ring')))
     if kind == 'Filth': return ('Filth', dict(drv=.4 if g('drv') < 20 else .2, sq=.25, crsh=.15))
     if kind == 'Fatter': return ('Fatter', dict(auni=.67, adet=.16, wid=.35)) if g('auni') < 4 else ('Slimmer', dict(auni=-.5, wid=-.45))
-    if kind == 'Length' and norm('dec', g('dec')) >= .68 and g('psh') == 1 and g('pamp') > .5: return None
-    if kind == 'Length': return ('Longer', dict(dec=.3, rel=.18)) if norm('dec', g('dec')) < .68 else ('Shorter', dict(dec=-.42, sus=-g('sus'), rel=-.1))
+    if kind == 'Length' and g('psh') == 1 and g('pamp') > .7: return None
+    if kind == 'Length': return ('Longer', dict(hold=.4, dec=.12, rel=.1)) if g('hold') < 300 and g('sus') < .5 else ('Shorter', dict(hold=-.45, dec=-.1, sus=-g('sus')))
     if kind == 'Speed': return (('Faster', dict(prt=.34)) if g('prt') < 5 else ('Slower', dict(prt=-.34))) if pat else None
     if kind == 'Chop':
         if g('psh') in (3, 4, 5, 6, 7, 9): return ('Chop', dict(pamp=1 - g('pamp'))) if g('pamp') < .6 else ('Smooth', dict(pamp=-g('pamp') * .85))
@@ -85,7 +89,7 @@ def macro(kind, x):
     if kind == 'Bitrot': return ('Bit rot', dict(crsh=.6)) if g('crsh') < .3 else ('Clean up', dict(crsh=-g('crsh')))
     if kind == 'Metal': return ('Metal', dict(frat=.22, fm=.15))
     if kind == 'Air': return ('Air', dict(nois=.3 if g('nois') < .7 else -.5, ndec=.15))
-spare = 'Filth Length Punch Bitrot Swell Weight Dive Growl Fatter Table'.split()
+spare = 'Mangle Rip Zap Filth Length Punch Bitrot Swell Weight Dive Growl Fatter Table'.split()
 def macros(x, cat):
     out = []; names = set()
     for k in WANT[cat].split() + spare:
@@ -143,7 +147,7 @@ inline void loadPreset (int i, float* values)
 }
 
 // ---- what the preset browser filters by, worked out from each preset's own settings
-inline const char* const kTagNames[] = { "Short", "Long", "Burst", "Talking", "Falling", "Dirty", "Clean", "Wide" };
+inline const char* const kTagNames[] = { "Short", "Long", "Burst", "Talking", "Falling", "Filthy", "Clean", "Wide" };
 inline constexpr int NumTags = 8;
 inline float absf (float x) { return x < 0 ? -x : x; }
 
@@ -151,9 +155,9 @@ inline unsigned presetTags (const float* v)
 {
     const bool shots = v[P_PatShape] >= 3 && v[P_PatShape] != 8;
     const bool on[NumTags] = {
-        v[P_Sustain] < .1f && v[P_Decay] <= 450, v[P_Decay] >= 1400 || v[P_Sustain] >= .9f || v[P_Release] >= 400,
-        shots && v[P_PatAmp] >= .4f, v[P_F1Type] == 7 || v[P_F2Type] == 7 || v[P_ATable] == 6,
-        v[P_HitPit] >= 5 || (v[P_PatPit] >= 5 && v[P_PatShape] != 1), v[P_Drive] >= 17 || v[P_Crush] >= .3f || v[P_DriveType] == 4,
+        v[P_Sustain] < .1f && v[P_Hold] + v[P_Decay] <= 260, v[P_Sustain] >= .9f || v[P_Hold] + v[P_Decay] >= 560,
+        shots && v[P_PatAmp] >= .4f, v[P_F1Type] == 7 || v[P_F2Type] == 7 || v[P_ATable] == 6 || v[P_ATable] == 15,
+        v[P_HitPit] >= 5 || (v[P_PatPit] >= 5 && v[P_PatShape] != 1), v[P_Mangle] >= .5f || v[P_Drive] >= 24 || v[P_Crush] >= .3f,
         v[P_Drive] <= 9 && v[P_Crush] < .1f, v[P_Width] >= .6f };
     unsigned bits = 0;
     for (int t = 0; t < NumTags; ++t) if (on[t]) bits |= 1u << t;
@@ -164,9 +168,9 @@ inline const char* const kMeterNames[] = { "Bite", "Movement", "Dirt", "Size" };
 inline float presetMeter (const float* v, int k)   // 0..1
 {
     float x = 0;
-    if (k == 0) x = .55f * v[P_Punch] + .7f * v[P_Fm] + .5f * absf (v[P_HitFm]) + .3f * v[P_Noise];
+    if (k == 0) x = .55f * v[P_Punch] + .7f * v[P_Fm] + .5f * absf (v[P_HitFm]) + .3f * v[P_Noise] + .4f * v[P_Tear];
     if (k == 1) x = .5f * absf (v[P_PatPos]) + .4f * absf (v[P_PatFm]) + .12f * absf (v[P_PatCut]) + .4f * v[P_PatAmp] + .02f * absf (v[P_HitPit]) + .02f * absf (v[P_PatPit]);
-    if (k == 2) x = v[P_Drive] / 28 + .6f * v[P_Crush];
+    if (k == 2) x = v[P_Drive] / 50 + .5f * v[P_Mangle] + .4f * v[P_Crush];
     if (k == 3) x = .5f * v[P_Width] + .6f * v[P_Space];
     return x > 1 ? 1 : x;
 }

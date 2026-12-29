@@ -33,7 +33,7 @@ const CATALOG = [
   {
     id: 'gunfinger', name: 'Gunfinger', dir: 'gunfinger',
     files: { vst3: 'Gunfinger.vst3', au: 'Gunfinger.component' },
-    about: 'Wavetable and FM stabs for the start of a drop: tear-out guns, growls, foghorns and neuro hits. 293 presets, each with eight macros. Works in any DAW, without Crate.',
+    about: 'Heavy, quick calls and responses for drum and bass and jump-up: tear-out guns, growls, foghorns and neuro stabs. 293 presets, each with eight macros. Works in any DAW, without Crate.',
     after: 'Rescan plug-ins in your DAW (or restart it), then load Gunfinger as an instrument and play low notes, C1 to G2.'
   },
   {
