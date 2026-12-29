@@ -26,8 +26,14 @@ C="cmake-$CMAKE-macos-universal"; K="https://github.com/Kitware/CMake/releases/d
 export PATH="$B/tools/$N/bin:$B/tools/$C/CMake.app/Contents/bin:$PATH" CSC_IDENTITY_AUTO_DISCOVERY=false npm_config_cache="$B/tools/npm"
 echo "2 of 4  Getting Crate's code"
 [ -d source/.git ] || git init -q source
-cd source; git fetch -q --depth 1 https://github.com/montagxxxfire/crate-desktop.git "$COMMIT"; git checkout -qf FETCH_HEAD
-npm ci --no-audit --no-fund
+cd source; got=
+for try in 1 2 3 4 5 6; do
+  if git -c http.version=HTTP/1.1 -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60 fetch -q --depth 1 https://github.com/montagxxxfire/crate-desktop.git "$COMMIT"; then got=1; break; fi
+  echo "The connection dropped. Trying again ($try of 6)"; sleep 5
+done
+[ -n "$got" ] || { echo "Crate's code wouldn't download. Check the internet, turn off any VPN, then run this again."; exit 1; }
+git checkout -qf FETCH_HEAD
+npm ci --no-audit --no-fund --fetch-retries=5
 echo "3 of 4  Building the plug-ins (the slow part)"
 npm run build:bridge; npm run build:pocketkit; npm run build:fx; TESTS=1 npm run build:solstice; npm run build:gunfinger
 echo "4 of 4  Making the installers"
