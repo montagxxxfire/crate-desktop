@@ -34,8 +34,8 @@ struct Env
 struct DesignParam { const char* id; const char* name; float lo, hi, def; const char* unit; float mid; };   // mid: value at the middle of the knob (0 = straight)
 
 enum KickP { kLen, kH2, kH3, kH4, kHDec, kPhase, kClickType, kClickLev, kClickPitch, kClickDec, kClickHP, kLow, kTone, kDriveType, kDrive, kLevel, kNumKickP };
-enum SnareP { sLen, sBody, sRatio, sTone2, sNoise, sLP, sHP, sRing, sWires, sWidth, sSnapType, sSnapLev, sSnapPitch, sSnapDec, sDriveType, sDrive, sLevel, kNumSnareP };
-constexpr int kMaxDesignP = 17;
+enum SnareP { sLen, sBody, sRatio, sTone2, sNoise, sLP, sHP, sRing, sWires, sWidth, sSnapType, sSnapLev, sSnapPitch, sSnapDec, sDriveType, sDrive, sLevel, sCrack, sCrackHz, sTail, sTailLen, kNumSnareP };
+constexpr int kMaxDesignP = 21;
 
 inline const DesignParam* designParams (bool snare)
 {
@@ -49,7 +49,9 @@ inline const DesignParam* designParams (bool snare)
         { "noise", "Noise", 0, 1, 0.65f, "%", 0 }, { "lp", "Noise high cut", 1500, 20000, 12000, "Hz", 7000 }, { "hp", "Noise low cut", 100, 8000, 1200, "Hz", 1200 }, { "ring", "Noise ring", 0, 1, 0.15f, "%", 0 },
         { "wires", "Wires", 0, 1, 0.2f, "%", 0 }, { "width", "Noise width", 0, 1, 0.3f, "%", 0 },
         { "ctype", "Snap", 0, 4, 1, "click", 0 }, { "clev", "Snap level", 0, 1, 0.35f, "%", 0 }, { "cpitch", "Snap pitch", -24, 24, 0, "st", 0 }, { "cdec", "Snap decay", 1, 120, 8, "ms", 20 },
-        { "dtype", "Drive type", 0, 2, 0, "drive", 0 }, { "drive", "Drive", 0, 1, 0.15f, "%", 0 }, { "level", "Level", -24, 0, 0, "dB", 0 } };
+        { "dtype", "Drive type", 0, 2, 0, "drive", 0 }, { "drive", "Drive", 0, 1, 0.15f, "%", 0 }, { "level", "Level", -24, 0, 0, "dB", 0 },
+        // crack: a short ring of struck metal. tail: a room that is cut off dead, the way drum and bass snares breathe out
+        { "crack", "Crack", 0, 1, 0, "%", 0 }, { "crackhz", "Crack pitch", 400, 4000, 1100, "Hz", 1200 }, { "tail", "Tail", 0, 1, 0, "%", 0 }, { "taillen", "Tail length", 40, 600, 160, "ms", 180 } };
     return snare ? s : k;
 }
 inline int numDesignParams (bool snare) { return snare ? (int) kNumSnareP : (int) kNumKickP; }
@@ -154,6 +156,13 @@ inline const std::vector<Design>& kickPresets()
         makeKick ("Tight DnB", { { 0, 1900, 0.9f }, { 10, 300, 0.7f }, { 50, 82, 0.5f }, { 220, 58.27f, 0 } }, { { 0, 1, 0 }, { 70, 0.9f, 0.1f }, { 220, 0, 0 } }, { { kClickLev, 0.45f }, { kClickType, 1 }, { kDrive, 0.3f } }),
         makeKick ("Dusty boom bap", { { 0, 520, 0.8f }, { 22, 130, 0.6f }, { 90, 68, 0.4f }, { 260, 58, 0 } }, { { 0, 1, 0 }, { 60, 0.7f, 0.4f }, { 260, 0, 0 } }, { { kClickLev, 0.4f }, { kClickType, 1 }, { kDrive, 0.45f }, { kTone, 3800 }, { kDriveType, 1 } }),
         makeKick ("Acoustic", { { 0, 260, 0.7f }, { 25, 92, 0.6f }, { 100, 66, 0.3f }, { 320, 60, 0 } }, { { 0, 0.85f, 0 }, { 8, 1, 0.6f }, { 90, 0.35f, 0.5f }, { 320, 0, 0 } }, { { kClickLev, 0.55f }, { kClickType, 1 }, { kClickDec, 18 }, { kH2, 0.25f }, { kH3, 0.1f }, { kHDec, 0.3f }, { kDrive, 0.1f } }),
+        // ---- neurofunk and modern drum and bass: short, tuned, and all front. They leave the low end to the bass
+        makeKick ("Neuro punch", { { 0, 2400, 0.95f }, { 7, 420, 0.8f }, { 30, 128, 0.6f }, { 90, 72, 0.3f }, { 190, 55, 0 } }, { { 0, 1, 0 }, { 62, 0.96f, -0.2f }, { 110, 0.5f, 0.3f }, { 190, 0, 0 } }, { { kClickLev, 0.5f }, { kClickType, 1 }, { kClickDec, 7 }, { kClickHP, 1800 }, { kDriveType, 1 }, { kDrive, 0.42f }, { kH2, 0.18f }, { kHDec, 0.2f } }),
+        makeKick ("Ram", { { 0, 1500, 0.9f }, { 10, 330, 0.7f }, { 45, 105, 0.5f }, { 240, 51.91f, 0 } }, { { 0, 1, 0 }, { 105, 1, -0.3f }, { 150, 0.55f, 0.2f }, { 240, 0, 0 } }, { { kClickLev, 0.42f }, { kClickType, 2 }, { kClickDec, 9 }, { kClickPitch, 4 }, { kDriveType, 1 }, { kDrive, 0.6f }, { kLow, 2.5f } }),
+        makeKick ("Short fuse", { { 0, 3200, 0.95f }, { 5, 560, 0.85f }, { 22, 150, 0.6f }, { 120, 61.74f, 0 } }, { { 0, 1, 0 }, { 48, 0.9f, 0 }, { 120, 0, 0 } }, { { kClickLev, 0.62f }, { kClickType, 0 }, { kClickDec, 4 }, { kClickHP, 2500 }, { kDrive, 0.5f }, { kH3, 0.12f }, { kHDec, 0.15f } }),
+        makeKick ("Iron lung", { { 0, 900, 0.85f }, { 16, 210, 0.7f }, { 60, 88, 0.4f }, { 300, 48.99f, 0 } }, { { 0, 1, 0 }, { 80, 0.9f, 0 }, { 130, 0.6f, 0 }, { 200, 0.55f, -0.2f }, { 300, 0, 0 } }, { { kClickLev, 0.35f }, { kClickType, 3 }, { kClickDec, 14 }, { kDriveType, 2 }, { kDrive, 0.38f }, { kTone, 9000 }, { kLow, 3 } }),
+        makeKick ("Flat hammer", { { 0, 2000, 0.9f }, { 9, 260, 0.7f }, { 40, 118, 0.2f }, { 170, 65.41f, 0 } }, { { 0, 1, 0 }, { 95, 1, 0 }, { 104, 0.3f, 0.3f }, { 170, 0, 0 } }, { { kClickLev, 0.48f }, { kClickType, 1 }, { kClickDec, 10 }, { kClickHP, 1200 }, { kDriveType, 1 }, { kDrive, 0.75f }, { kH2, 0.25f }, { kHDec, 0.4f } }),
+        makeKick ("Subframe", { { 0, 1200, 0.9f }, { 12, 190, 0.7f }, { 50, 70, 0.4f }, { 420, 43.65f, 0 } }, { { 0, 1, 0 }, { 70, 0.9f, 0.1f }, { 160, 0.7f, 0.1f }, { 420, 0, 0 } }, { { kClickLev, 0.4f }, { kClickType, 1 }, { kClickDec, 8 }, { kDrive, 0.35f }, { kLow, 3.5f } }),
     };
     return v;
 }
@@ -170,6 +179,18 @@ inline const std::vector<Design>& snarePresets()
         makeSnare ("Tight rim", { { 0, 980, 0.8f }, { 8, 540, 0.5f }, { 70, 520, 0 } }, { { 0, 1, 0.7f }, { 70, 0, 0 } }, { { 0, 0.8f, 0.8f }, { 60, 0, 0 } }, { { sBody, 0.9f }, { sRatio, 1.47f }, { sNoise, 0.3f }, { sSnapLev, 0.6f }, { sSnapType, 2 }, { sHP, 2500 }, { sWires, 0 } }),
         makeSnare ("Lo-fi brush", { { 0, 240, 0.6f }, { 40, 180, 0.3f }, { 160, 170, 0 } }, { { 0, 0.6f, 0.4f }, { 160, 0, 0 } }, { { 0, 0.2f, -0.3f }, { 28, 1, 0.4f }, { 130, 0.5f, 0.5f }, { 360, 0, 0 } }, { { sBody, 0.35f }, { sNoise, 0.7f }, { sLP, 5200 }, { sHP, 500 }, { sSnapLev, 0.05f }, { sDrive, 0.3f } }),
         makeSnare ("Big 80s", { { 0, 420, 0.7f }, { 30, 196, 0.4f }, { 300, 175, 0 } }, { { 0, 1, 0.3f }, { 120, 0.5f, 0.4f }, { 300, 0, 0 } }, { { 0, 1, 0.2f }, { 260, 0.7f, 0 }, { 420, 0.55f, 0 }, { 470, 0, 0 } }, { { sBody, 0.75f }, { sNoise, 0.75f }, { sWidth, 0.8f }, { sLP, 10000 }, { sHP, 600 }, { sSnapLev, 0.4f }, { sDrive, 0.2f } }),
+        // ---- neurofunk and modern drum and bass. A tuned body near 200 Hz that holds flat and then stops, a crack of
+        // metal in front of it, and a room that is cut off before the next hat
+        makeSnare ("Steel door", { { 0, 620, 0.9f }, { 9, 236, 0.5f }, { 150, 207.65f, 0 } }, { { 0, 1, 0 }, { 58, 0.92f, -0.2f }, { 95, 0.35f, 0.4f }, { 150, 0, 0 } }, { { 0, 1, 0.7f }, { 16, 0.5f, 0.2f }, { 105, 0.36f, -0.3f }, { 150, 0, 0 } }, { { sBody, 0.7f }, { sRatio, 1.5f }, { sTone2, 0.35f }, { sNoise, 0.98f }, { sLP, 16500 }, { sHP, 1900 }, { sSnapType, 2 }, { sSnapLev, 0.5f }, { sSnapDec, 6 }, { sWires, 0 }, { sDriveType, 1 }, { sDrive, 0.36f }, { sCrack, 0.6f }, { sCrackHz, 980 }, { sTail, 0.42f }, { sTailLen, 170 } }),
+        makeSnare ("Glasshouse", { { 0, 900, 0.95f }, { 7, 262, 0.6f }, { 130, 233.08f, 0 } }, { { 0, 1, 0.1f }, { 45, 0.75f, 0.2f }, { 130, 0, 0 } }, { { 0, 1, 0.6f }, { 12, 0.55f, 0 }, { 130, 0.4f, -0.4f }, { 185, 0, 0 } }, { { sBody, 0.72f }, { sRatio, 2.02f }, { sTone2, 0.3f }, { sNoise, 0.78f }, { sLP, 19000 }, { sHP, 3200 }, { sSnapType, 0 }, { sSnapLev, 0.55f }, { sSnapDec, 4 }, { sSnapPitch, 5 }, { sWires, 0.05f }, { sWidth, 0.7f }, { sDrive, 0.38f }, { sCrack, 0.7f }, { sCrackHz, 1870 }, { sTail, 0.6f }, { sTailLen, 230 } }),
+        makeSnare ("Piston", { { 0, 480, 0.85f }, { 12, 205, 0.5f }, { 120, 185, 0 } }, { { 0, 1, 0 }, { 72, 1, 0 }, { 84, 0.2f, 0.3f }, { 120, 0, 0 } }, { { 0, 1, 0.75f }, { 10, 0.45f, 0 }, { 78, 0.4f, 0 }, { 90, 0, 0 } }, { { sBody, 0.74f }, { sRatio, 1.34f }, { sTone2, 0.45f }, { sNoise, 0.9f }, { sLP, 15500 }, { sHP, 1500 }, { sSnapType, 1 }, { sSnapLev, 0.6f }, { sSnapDec, 9 }, { sWires, 0 }, { sWidth, 0.15f }, { sDriveType, 1 }, { sDrive, 0.44f }, { sCrack, 0.35f }, { sCrackHz, 760 } }),
+        makeSnare ("Alloy snap", { { 0, 1100, 0.9f }, { 6, 300, 0.7f }, { 95, 246.94f, 0 } }, { { 0, 1, 0.2f }, { 95, 0, 0 } }, { { 0, 1, 0.5f }, { 30, 0.6f, 0.4f }, { 120, 0, 0 } }, { { sBody, 0.66f }, { sRatio, 1.72f }, { sTone2, 0.4f }, { sNoise, 0.85f }, { sLP, 18000 }, { sHP, 2600 }, { sSnapType, 2 }, { sSnapLev, 0.75f }, { sSnapDec, 5 }, { sSnapPitch, 7 }, { sWires, 0 }, { sDriveType, 1 }, { sDrive, 0.36f }, { sCrack, 0.9f }, { sCrackHz, 1420 }, { sTail, 0.25f }, { sTailLen, 110 } }),
+        makeSnare ("Wet concrete", { { 0, 420, 0.8f }, { 16, 194, 0.4f }, { 190, 174.61f, 0 } }, { { 0, 1, 0 }, { 80, 0.85f, 0 }, { 190, 0, 0 } }, { { 0, 0.95f, 0.5f }, { 24, 0.55f, 0 }, { 150, 0.45f, -0.3f }, { 210, 0, 0 } }, { { sBody, 0.7f }, { sRatio, 1.59f }, { sTone2, 0.5f }, { sNoise, 0.95f }, { sLP, 13500 }, { sHP, 850 }, { sSnapType, 1 }, { sSnapLev, 0.45f }, { sWires, 0.18f }, { sWidth, 0.5f }, { sDriveType, 0 }, { sDrive, 0.42f }, { sCrack, 0.3f }, { sCrackHz, 690 }, { sTail, 0.75f }, { sTailLen, 260 } }),
+        makeSnare ("Hydraulic", { { 0, 760, 0.9f }, { 8, 250, 0.3f }, { 60, 220, -0.2f }, { 140, 190, 0 } }, { { 0, 1, 0 }, { 66, 0.95f, 0 }, { 140, 0, 0 } }, { { 0, 1, 0.8f }, { 9, 0.3f, 0 }, { 40, 0.5f, 0 }, { 120, 0.3f, 0 }, { 138, 0, 0 } }, { { sBody, 0.68f }, { sRatio, 2.4f }, { sTone2, 0.28f }, { sNoise, 0.95f }, { sRing, 0.5f }, { sLP, 17000 }, { sHP, 2100 }, { sSnapType, 3 }, { sSnapLev, 0.5f }, { sSnapDec, 7 }, { sWires, 0 }, { sDriveType, 2 }, { sDrive, 0.3f }, { sCrack, 0.5f }, { sCrackHz, 1180 }, { sTail, 0.35f }, { sTailLen, 150 } }),
+        makeSnare ("Paper bomb", { { 0, 560, 0.85f }, { 10, 228, 0.5f }, { 110, 207.65f, 0 } }, { { 0, 1, 0.3f }, { 50, 0.5f, 0.3f }, { 110, 0, 0 } }, { { 0, 1, 0.85f }, { 7, 0.3f, 0 }, { 9, 0.9f, 0.7f }, { 30, 0.55f, 0 }, { 120, 0.38f, 0 }, { 150, 0, 0 } }, { { sBody, 0.7f }, { sNoise, 0.85f }, { sRing, 0.25f }, { sLP, 15000 }, { sHP, 1300 }, { sWidth, 0.6f }, { sSnapType, 3 }, { sSnapLev, 0.4f }, { sWires, 0 }, { sDriveType, 1 }, { sDrive, 0.55f }, { sCrack, 0.25f }, { sCrackHz, 1650 }, { sTail, 0.5f }, { sTailLen, 190 } }),
+        makeSnare ("Halftime slab", { { 0, 520, 0.85f }, { 14, 200, 0.4f }, { 260, 164.81f, 0 } }, { { 0, 1, 0 }, { 110, 0.9f, 0 }, { 260, 0, 0 } }, { { 0, 1, 0.6f }, { 25, 0.55f, 0 }, { 230, 0.42f, -0.3f }, { 340, 0, 0 } }, { { sBody, 0.8f }, { sRatio, 1.5f }, { sTone2, 0.5f }, { sNoise, 0.9f }, { sLP, 15500 }, { sHP, 1000 }, { sWidth, 0.7f }, { sSnapType, 2 }, { sSnapLev, 0.45f }, { sWires, 0.1f }, { sDriveType, 1 }, { sDrive, 0.42f }, { sCrack, 0.4f }, { sCrackHz, 880 }, { sTail, 0.85f }, { sTailLen, 420 } }),
+        makeSnare ("Shrapnel", { { 0, 1300, 0.9f }, { 6, 330, 0.6f }, { 120, 220, 0 } }, { { 0, 1, 0.2f }, { 40, 0.7f, 0.2f }, { 120, 0, 0 } }, { { 0, 1, 0.5f }, { 20, 0.7f, 0.1f }, { 60, 0.25f, 0 }, { 64, 0.7f, 0.6f }, { 160, 0, 0 } }, { { sBody, 0.78f }, { sRatio, 2.76f }, { sTone2, 0.4f }, { sNoise, 0.7f }, { sLP, 17500 }, { sHP, 2400 }, { sWidth, 0.55f }, { sSnapType, 0 }, { sSnapLev, 0.6f }, { sSnapDec, 6 }, { sWires, 0 }, { sDriveType, 2 }, { sDrive, 0.6f }, { sCrack, 0.8f }, { sCrackHz, 2240 }, { sTail, 0.3f }, { sTailLen, 140 } }),
+        makeSnare ("Ghost tick", { { 0, 700, 0.8f }, { 6, 260, 0.4f }, { 55, 240, 0 } }, { { 0, 0.8f, 0.5f }, { 55, 0, 0 } }, { { 0, 0.9f, 0.7f }, { 62, 0, 0 } }, { { sBody, 0.55f }, { sNoise, 0.5f }, { sLP, 13000 }, { sHP, 2400 }, { sSnapType, 1 }, { sSnapLev, 0.4f }, { sWires, 0 }, { sDrive, 0.25f }, { sCrack, 0.35f }, { sCrackHz, 1300 }, { sLevel, -4 } }),
     };
     return v;
 }
@@ -271,7 +292,8 @@ inline juce::AudioBuffer<float> renderDesign (const Design& d, const juce::Audio
     constexpr int OS = 4;
     const float sr = (float) kDesignRate * OS;
     const float lenMs = juce::jlimit (30.0f, 2000.0f, d.p[0]);
-    const int outN = (int) (lenMs * 0.001 * kDesignRate) + 96, N = outN * OS;
+    const float tailMs = d.snare && d.p[sTail] > 0.004f ? d.p[sTailLen] : 0.0f;
+    const int outN = (int) (std::max (lenMs, tailMs + 6.0f) * 0.001 * kDesignRate) + 96, N = outN * OS;
     const int chans = d.snare ? 2 : 1;
     std::vector<float> x[2];
     for (int c = 0; c < chans; ++c) x[c].resize ((size_t) N);
@@ -326,8 +348,17 @@ inline juce::AudioBuffer<float> renderDesign (const Design& d, const juce::Audio
         for (int c = 0; c < 2; ++c) { hp[c].set (pk::Biquad::HighPass, p[sHP], 0.7f, sr); lp[c].set (pk::Biquad::LowPass, p[sLP], 0.7f, sr); lpb[c].set (pk::Biquad::LowPass, p[sLP], 0.7f, sr); bp[c].set (pk::Biquad::BandPass, std::sqrt (p[sHP] * p[sLP]), 1.5f + 5.0f * p[sRing], sr); }
         // wires: short tuned echoes of the noise, like snare wires buzzing against the head
         std::vector<float> dl[2]; int dp[2] = { 0, 0 };
+        float last[2] = {};
         const float wireHz[2] = { d.tailHz() * 2.02f, d.tailHz() * 2.31f };
         for (int c = 0; c < 2; ++c) dl[c].assign ((size_t) std::max (8, (int) (sr / std::max (60.0f, wireHz[c]))), 0.0f);
+        // crack: five ringing partials of a struck plate, gone in a few hundredths of a second
+        static const float plate[5] = { 1.0f, 1.483f, 2.137f, 2.871f, 4.02f }, loud[5] = { 1.0f, 0.8f, 0.62f, 0.45f, 0.3f };
+        float mp[5] = {}, me[5], mc[5]; for (int k = 0; k < 5; ++k) { me[k] = loud[k]; mc[k] = pk::decayCoef (0.085f / (1.0f + 0.55f * (float) k), sr); }
+        // tail: eight crossed delays make the room; a gate shuts it
+        constexpr int Lines = 8; static const float ms[Lines] = { 7.3f, 9.1f, 11.9f, 13.7f, 16.3f, 19.1f, 22.7f, 26.9f };
+        std::vector<float> room[Lines]; int rp[Lines] = {}; float rl[Lines] = {}; const float tail = p[sTail]; pk::Biquad tHp[2], tLp[2];
+        if (tailMs > 0) for (int k = 0; k < Lines; ++k) room[k].assign ((size_t) (ms[k] * 0.001f * sr), 0.0f);
+        for (int c = 0; c < 2; ++c) { tHp[c].set (pk::Biquad::HighPass, 320.0f, 0.7f, sr); tLp[c].set (pk::Biquad::LowPass, std::min (p[sLP], 11000.0f), 0.7f, sr); }
         const float w = p[sWidth], mid = std::sqrt (1.0f - 0.5f * w), side = std::sqrt (0.5f * w);
         for (int i = 0; i < N; ++i)
         {
@@ -335,7 +366,18 @@ inline juce::AudioBuffer<float> renderDesign (const Design& d, const juce::Audio
             const float u = (float) (i % Hop) / (float) Hop, hz = std::exp2 (f0 + (f1 - f0) * u), amp = a0 + (a1 - a0) * u, na = n0 + (n1 - n0) * u;
             const float body = p[sBody] * amp * (std::sin (pk::kTwoPi * (float) ph) + p[sTone2] * std::sin (pk::kTwoPi * (float) ph2)) / (1.0f + 0.5f * p[sTone2]);
             ph += hz / sr; ph -= std::floor (ph); ph2 += hz * p[sRatio] / sr; ph2 -= std::floor (ph2);
-            const float m = nz[0].next(), c0 = cLev * 0.9f * click.next();
+            float metal = 0;
+            if (p[sCrack] > 0.004f) for (int k = 0; k < 5; ++k) { mp[k] += p[sCrackHz] * plate[k] * (1.0f + 0.12f * me[k] * me[k]) / sr; mp[k] -= std::floor (mp[k]); metal += me[k] * std::sin (pk::kTwoPi * mp[k]); me[k] *= mc[k]; }
+            const float m = nz[0].next(), c0 = cLev * 0.9f * click.next() + 0.42f * p[sCrack] * metal * std::min (1.0f, (float) i / (0.0004f * sr));
+            float wet[2] = {};
+            if (tailMs > 0)
+            {
+                float o[Lines], sum = 0; for (int k = 0; k < Lines; ++k) { rl[k] += (room[k][(size_t) rp[k]] - rl[k]) * 0.35f; o[k] = rl[k]; sum += o[k]; }
+                const float in = (last[0] + last[1]) * 0.5f, at = (float) i * 1000.0f / sr, hold = tailMs * 0.72f;
+                for (int k = 0; k < Lines; ++k) { room[k][(size_t) rp[k]] = (k & 1 ? -in : in) * 0.5f + (o[k] - sum * (2.0f / Lines)) * 0.86f; if (++rp[k] >= (int) room[k].size()) rp[k] = 0; }
+                const float gate = at < hold ? 1.0f : std::max (0.0f, 1.0f - (at - hold) / (tailMs - hold)); const float g = tail * gate * gate * 1.1f;
+                wet[0] = tLp[0].process (tHp[0].process (o[0] + o[2] + o[4] - o[6])) * g; wet[1] = tLp[1].process (tHp[1].process (o[1] + o[3] - o[5] + o[7])) * g;
+            }
             for (int c = 0; c < 2; ++c)
             {
                 float q = 2.0f * (m * mid + nz[1 + c].next() * side);
@@ -345,9 +387,10 @@ inline juce::AudioBuffer<float> renderDesign (const Design& d, const juce::Audio
                 line[(size_t) dp[c]] = q + echo * 0.72f * p[sWires];
                 if (++dp[c] >= (int) line.size()) dp[c] = 0;
                 q += echo * p[sWires] * 0.9f;
-                float s = body + 1.1f * p[sNoise] * na * q + c0;
-                s = driveShape (s * 0.85f, dType, drive);
-                x[c][(size_t) i] = s * fade (i) * level;
+                float s = (body + 1.1f * p[sNoise] * na * q + c0) * fade (i);
+                last[c] = s;
+                s = driveShape ((s + wet[c]) * 0.85f, dType, drive);
+                x[c][(size_t) i] = s * level;
             }
         }
     }

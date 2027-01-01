@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-28",
+ "updated": "2026-12-31",
  "items": [
   {
    "id": "crate-bridge",
@@ -110,7 +110,7 @@
    "id": "gunfinger",
    "name": "Gunfinger",
    "kind": "VST3 and Audio Unit instrument, and runs inside Crate",
-   "about": "Wavetable and FM synth for the first hit of the drop: 293 guns, growls, foghorns and stabs, each with eight macros. It’s also an instrument in Crate: choose Gunfinger in any Sound menu.",
+   "about": "Heavy, quick calls and responses: 293 tear-out guns, growls, foghorns and neuro stabs, each with eight macros and a Slam stage that makes every hit land. It’s also an instrument in Crate: choose Gunfinger in any Sound menu.",
    "artifact": "https://claude.ai/artifact/NisoVdTWkoSSrky7jEHJx1",
    "manual": "gunfinger/guide.txt",
    "prefs": "plug"

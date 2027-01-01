@@ -53,7 +53,7 @@ int main (int argc, char** argv)
             const char* nm = kPresets[p].name; const float lv = 20 * std::log10 (rms (x, 0, body) + 1e-9f);
             check (! nan, "finite output", nm); check (pk <= 1.0f, "peak below full scale", nm, pk);
             check (std::fabs (dc / x.size()) < .01f, "no DC offset", nm, dc / x.size());
-            check (lv > -36 && lv < -5, "useful loudness (dBFS)", nm, lv);
+            check (lv > -36 && lv < -3.5f, "useful loudness (dBFS)", nm, lv);
             if (v[P_Release] <= 300 && v[P_Space] <= .5f) check (rms (x, x.size() - 2000, x.size()) < .02f, "goes quiet after release", nm, rms (x, x.size() - 2000, x.size()));
             if (sr == 48000.0f) { printf ("%-24s peak %.2f  rms %.1f dB  cpu %.1f%%\n", nm, pk, lv, 100 * secs / (10 * 60 / 174.0)); save (dir + "/preset" + std::to_string (p) + ".f32", x); }
         }

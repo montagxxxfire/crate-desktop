@@ -777,7 +777,7 @@ GunfingerEditor::GunfingerEditor (GunfingerProcessor& p)
     building = 5;
     heading ("Filth", { 28, 116, 200, 26 }, khaki); grid ({ 20, 146, 936, 100 }, 9, khaki, { P_DriveType, P_Drive, P_Bands, P_Body, P_Mangle, P_Squash, P_Disp, P_DispHz, P_Crush });
     heading ("Output", { 634, 274, 200, 26 }, khaki); grid ({ 626, 304, 315, 100 }, 3, khaki, { P_Width, P_Space, P_Out });
-    heading ("Weight", { 28, 274, 200, 26 }, khaki); grid ({ 20, 304, 525, 100 }, 5, khaki, { P_Sub, P_SubOct, P_Punch, P_Noise, P_NoiseDec });
+    heading ("Weight", { 28, 274, 200, 26 }, khaki); grid ({ 20, 304, 525, 100 }, 6, khaki, { P_Slam, P_Sub, P_SubOct, P_Punch, P_Noise, P_NoiseDec });
     building = 6;
     heading ("Amp", { 28, 156, 200, 26 }, khaki); grid ({ 20, 190, 470, 100 }, 5, khaki, { P_Attack, P_Hold, P_Decay, P_Sustain, P_Release });
     heading ("Voice", { 552, 156, 200, 26 }, khaki); grid ({ 544, 190, 400, 100 }, 4, khaki, { P_Mode, P_Chord, P_Glide, P_AnswerSt });

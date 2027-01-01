@@ -1,5 +1,5 @@
 /* Crate on phones (Android and iPhone): loaded after the page's own styles, which stay as they are. */
-html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+html,body{overscroll-behavior:none;touch-action:pan-x pan-y;-webkit-tap-highlight-color:transparent}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 
@@ -9,7 +9,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 #fdq [data-q="Desktop"],#fdq [data-q="Splice"],#fdq [data-q="Music/Ableton"]{display:none!important}
 
 #cpk{border-radius:8px!important;background:#1f3550;border-color:#4b78a8;color:#dcecff}
-#cnav{display:none}
+#cnav,#cbar,#cpl,#cfil,#crt{display:none}
 /* iPhone: no web MIDI, no shared Downloads folder; holding a sound opens its menu rather than dragging it */
 .ios #midibtn,.ios #prefnav [data-ps="midi"],.ios #fdq [data-q="Documents"],.ios #fdq [data-q="Downloads"]{display:none!important}
 .ios [draggable]{-webkit-user-drag:none}
@@ -20,65 +20,159 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 #cask .btn{width:100%;justify-content:center;margin-top:8px;min-height:46px}
 
 @media(max-width:760px){
-  :root{--nav:56px}
+  :root{--nav:56px;--tb:0px}
   #cnav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;height:var(--nav);z-index:40;background:var(--pn);border-top:1px solid var(--ln)}
   #cnav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 11.5px Inter,sans-serif;color:var(--mu);background:none;border:0}
   #cnav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   #cnav button.on{color:var(--ac)}
 
-  /* top: search beside the logo, project controls in one row that scrolls */
-  body:not(.compact) .top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:10px 12px}
-  .top .brand{margin:0}.top .brand h1{display:none}
-  .top .search{min-width:0}
-  .top .proj{grid-column:1/-1;margin:0 -12px;padding:0 12px;overflow-x:auto;scrollbar-width:none}
-  .top .proj>*{flex:none!important}
-  .top .proj #bpm{width:76px;min-width:76px}.top .proj select{width:auto;min-width:62px}
+  /* the screen never scrolls as a whole: a header, one working area that does, and bars a thumb can reach */
+  body:not(.compact){display:flex!important;flex-direction:column;height:100dvh!important;overflow:hidden!important;padding:0 0 calc(var(--nav) + var(--tb))!important;box-sizing:border-box}
+  body:not(.compact) .app{display:flex!important;flex-direction:column;flex:1 1 0!important;min-height:0;height:auto!important;width:100%}
+  ::-webkit-scrollbar{width:0;height:0}
+
+  /* fingers need room */
+  .btn,.seg button,select,.pane input[type=search],.pane input[type=text],.pane input[type=number]{min-height:38px}
+  .btn.sm{min-height:36px}.chip{min-height:34px}
+  input[type=range]{min-height:34px;touch-action:pan-y}
+  .modal .btn,.modal select,.cm button{min-height:42px}
+  .cm{max-width:calc(100vw - 16px);max-height:70dvh;overflow:auto}
+
+  /* header: one row. Search belongs to Sounds; the project's tempo and key stay a swipe away */
+  body:not(.compact) .top{display:flex!important;flex-wrap:wrap;gap:8px;padding:8px 12px!important;position:relative;flex:none}
+  .top .brand,.top .hstat{display:none!important}
+  .top .search{flex:1 1 100%;min-width:0;height:42px!important}.top .search input{font-size:16px!important}
+  body.view-sketch .top .search,body.docked .top .search{display:none!important}
+  .top .proj{display:flex!important;flex-wrap:nowrap!important;flex:1 1 100%;margin:0 -12px!important;padding:0 12px!important;gap:8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  .top .proj>*,.top .proj .pg>*{flex:none!important}.top .proj .pg{flex-wrap:nowrap!important}.top .proj .pgl{display:none!important}
+  .top .proj .btn,.top .proj select,.top .proj #bpm{min-height:38px}
+  .top .proj #bpm{width:70px;min-width:70px;font-size:16px}.top .proj select{width:auto;min-width:58px;font-size:15px}
   .top .proj #viewbtn{display:none}
 
-  /* one screen at a time: sounds, or a tool, with the player below */
-  body.view-browse{height:100dvh!important;overflow:hidden!important;padding-bottom:var(--nav);box-sizing:border-box}
-  body.view-browse .app,body.docked .app{display:flex!important;flex-direction:column;flex:1 1 0;min-height:0}
-  body.view-browse #side{display:flex!important;flex:none;flex-direction:row;overflow-x:auto;overflow-y:hidden;height:auto;max-height:none;width:auto;padding:8px 12px;gap:6px;border:0;scrollbar-width:none}
+  /* sounds */
+  body.view-browse #side{display:flex!important;flex:none;flex-direction:row;overflow-x:auto;overflow-y:hidden;height:auto;max-height:none;width:auto;padding:6px 12px;gap:6px;border:0;scrollbar-width:none}
   body.view-browse #side .si{flex:none;width:auto;height:38px;min-height:0;white-space:nowrap}
-  body.view-browse .browser{flex:1 1 0;min-height:0;width:auto;overflow-y:auto;overflow-x:hidden;padding:4px 12px 16px}
+  body.view-browse .browser{flex:1 1 0;min-height:0;width:auto;overflow-y:auto;overflow-x:hidden;padding:4px 12px 16px;overscroll-behavior:contain}
   body.view-browse #insp{display:none}
-  body.docked #side,body.docked .browser{display:none!important}
-  body.docked #insp{display:flex!important;flex:1 1 0;width:auto!important;min-height:0;overflow-y:auto;border:0;padding:0 12px 16px}
-  body.docked #inspIn,body.docked #dockgrip,body.docked #arrshow{display:none!important}
-  body.docked #dock .toolbar{top:0}
-  body.docked #dock #tabs button{padding:9px 13px;font-size:14px}
-  body.docked #dock .pane>.ah .btn{min-height:38px}
+  .filters{display:flex!important;flex-wrap:wrap;gap:8px!important;align-items:center}
+  .filters .chips{flex-wrap:nowrap!important;overflow-x:auto;max-width:100%;scrollbar-width:none}
+  .filters .chips>*{flex:none}
+  .filters .chips,.filters .seg{width:auto}
+  #cfil{display:inline-flex;align-items:center}
+  /* tempo, key and sorting come out with the other filters; folded, they say when they are on */
+  .filters:not(.cfon)>label.fl,.filters:not(.cfon)>.likedrop,.filters:not(.cfon)>#subtog,.filters:not(.cfon)>.fmb{display:none!important}
+  .filters>label.fl select,.filters>label.fl input{min-height:38px;font-size:15px}
+  .filters .count{margin-left:auto}.filters #lview{order:1}.filters .count{order:2}
+  .browser .cols{display:none!important}
+  .browser .row{grid-template-columns:48px minmax(0,1fr) 44px 46px!important;grid-template-areas:"pl nm fv ad" "pl wf fv ad"!important;gap:3px 6px!important;padding:9px 2px!important}
+  .browser .row .pl{grid-area:pl;width:46px;height:46px}.browser .row .nm{grid-area:nm;min-width:0}
+  .browser .row canvas.wf{grid-area:wf;width:100%;height:18px}
+  .browser .row .fav{grid-area:fv;display:grid!important;place-items:center;width:44px;height:46px}.browser .row .add{grid-area:ad;width:46px;height:46px}
+  .browser .row .c,.browser .row .vbt{display:none!important}.browser .row .mm{display:inline!important}
+  .browser .row .nm small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .browser .row.sel,.browser .row.on{background:var(--pn2)}
 
   /* details of the selected sound: a sheet over the list */
   body.view-browse.c-info:not(.docked) #insp{display:flex;position:fixed;left:0;right:0;bottom:var(--nav);max-height:72dvh;overflow-y:auto;z-index:35;border-top:1px solid var(--ln2);border-radius:18px 18px 0 0;box-shadow:0 -16px 50px #000a}
 
-  /* filters: each kind on its own row that scrolls sideways */
-  .filters .chips{flex-wrap:nowrap!important;overflow-x:auto;max-width:100%;scrollbar-width:none}
-  .filters .chips>*{flex:none}
-  .filters .chips,.filters .seg{width:auto}
-  .side::-webkit-scrollbar,.chips::-webkit-scrollbar,.proj::-webkit-scrollbar,#side::-webkit-scrollbar,.player ::-webkit-scrollbar{display:none}
-  .browser .cols{display:none!important}
-  .browser .row{grid-template-columns:44px minmax(0,1fr) 40px 44px!important;grid-template-areas:"pl nm fv ad" "pl wf fv ad"!important;gap:3px 8px!important;padding:8px 4px!important}
-  .browser .row .pl{grid-area:pl;width:42px;height:42px}.browser .row .nm{grid-area:nm;min-width:0}
-  .browser .row canvas.wf{grid-area:wf;width:100%;height:18px}
-  .browser .row .fav{grid-area:fv;display:grid!important;place-items:center;width:40px;height:44px}.browser .row .add{grid-area:ad;width:44px;height:44px}
-  .browser .row .c,.browser .row .vbt{display:none!important}.browser .row .mm{display:inline!important}
-  .browser .row .nm small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-
-  /* player: name on top, every action in one row that scrolls */
-  body:not(.compact) .player{display:grid!important;grid-template-columns:46px minmax(0,1fr)!important;gap:8px 12px;padding:8px 12px}
-  .player .pm{width:auto;min-width:0}
+  /* player: a slim bar; the arrow opens the rest of its controls */
+  body:not(.compact) .player{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;grid-auto-rows:auto;gap:4px 10px;padding:7px 12px!important;position:relative!important;inset:auto!important;flex:none!important;order:3;height:auto!important;min-height:0!important}
+  body.docked .player,body.view-sketch .player{display:none!important}
+  .player #pp{width:44px;height:44px}.player .pm{width:auto;min-width:0}
+  #cpl{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--mu);font-size:20px;grid-row:1;grid-column:3}
+  body.c-pl #cpl{transform:rotate(180deg)}
+  .player .pc{display:none!important}
+  body.c-pl .player .pc{display:flex!important;grid-column:1/-1;flex-wrap:wrap!important;gap:8px;padding:6px 0 4px;margin:0;overflow:visible}
+  .player .pc .btn{min-height:40px}
   .player #strip,.player .cact{grid-column:1/-1}
-  .player .pc{grid-column:1/-1;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px;min-width:0}
-  .player .pc>*{flex:none}.player .pc .btn{min-height:40px}
   #kbbtn{display:none!important}   /* plays from a computer keyboard */
-  #subtog{min-height:32px}
-  #toast{bottom:calc(var(--nav) + 130px)}
+  #toast{bottom:calc(var(--nav) + var(--tb) + 74px)!important;max-width:calc(100vw - 24px)}
 
-  body.view-sketch{padding-bottom:var(--nav)}
-  body.view-sketch .player{bottom:var(--nav)}
+  /* tools: the tabs, then that tool's buttons in one row that swipes, then the tool */
+  body.docked #side,body.docked .browser{display:none!important}
+  body.docked #insp{display:flex!important;flex:1 1 0;width:auto!important;min-height:0;overflow:hidden!important;border:0;padding:0!important}
+  body.docked #inspIn,body.docked #dockgrip,body.docked #arrshow,body.docked #tabclose{display:none!important}
+  body.docked #dock{flex:1 1 0;min-height:0;width:100%;display:flex;margin:0!important}
+  body.docked #dock .arr{flex:1 1 0;min-width:0;padding:0 12px 24px!important;margin:0!important;border:0!important;border-radius:0!important;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:none!important}
+  body.docked #dock .toolbar{position:sticky;top:0;z-index:12;margin:0 -12px!important;padding:6px 12px!important;background:var(--bg,var(--pn))!important;border-bottom:1px solid var(--ln)}
+  #dock #tabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;width:100%}
+  #dock #tabs button{flex:none;padding:10px 14px;font-size:14.5px;min-height:40px}
+  body.docked #dock .pane>.ah{position:sticky;top:53px;z-index:11;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin:0 -12px 8px!important;padding:8px 12px!important;background:var(--bg,var(--pn));border-bottom:1px solid var(--ln)}
+  body.docked #dock .pane>.ah>*{flex:none!important}
+  body.docked #dock .pane>.ah h2,body.docked #dock .pane>.ah .inf{display:none!important}
+  body.docked #dock .pane>.ah .btn.pri{order:-1}
+  #dock .pane{width:auto!important;min-width:0}
 
+  /* sketchpad */
+  body.view-sketch .app{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+  body.view-sketch .arr,body.view-sketch #pane-arr{padding-left:12px!important;padding-right:12px!important}
+  body.view-sketch #toolbar,body.view-sketch .browser,body.view-sketch #side,body.view-sketch .player{display:none!important}
+  #pane-arr>.ah{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin:0 -12px!important;padding:8px 12px 4px!important;gap:8px!important}
+  #pane-arr>.ah>*{flex:none!important}#pane-arr>.ah h2,#pane-arr>.ah .tp,#pane-arr>.ah .zm,#pane-arr>.ah #arrinfo{display:none!important}
+  #pane-arr .bkrow{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin:0 -12px!important;padding:4px 12px 8px!important;gap:8px!important}
+  #pane-arr .bkrow>*,#pane-arr .bkrow>*>*{flex:none!important;flex-wrap:nowrap!important}
+  #pane-arr #arrhint{display:none}
+  #pane-arr #grid{row-gap:5px;padding-bottom:10px;grid-template-columns:88px calc((100% - 88px)*var(--z,1))!important;touch-action:pan-x pan-y}
+  #pane-arr #ruler{height:30px!important}
+  #pane-arr .track:not(.autor),#pane-arr .lh{height:60px!important}
+  #pane-arr .lh{gap:4px!important;padding-right:6px}
+  #pane-arr .lh .lcy{display:none!important}
+  #pane-arr .lh .ln{height:54px!important;min-width:26px;padding:0 2px!important}
+  #pane-arr .lh .mu,#pane-arr .lh .kb{width:25px!important;min-width:25px;height:46px!important}
+  #pane-arr .track .blk{touch-action:pan-x pan-y!important}
+  #pane-arr .track .blk.sel{touch-action:none!important;outline:2px solid var(--ink);outline-offset:-1px;z-index:3}
+  #pane-arr .blk .bx{display:none!important}
+  /* grips you can see and hold on the selected clip */
+  #pane-arr .blk.sel .lzh,#pane-arr .blk.sel .rzh{width:14px!important;opacity:1!important;background:color-mix(in srgb,var(--ink) 55%,transparent)!important;border-radius:3px}
+  #addlane{min-height:46px;width:100%;justify-content:center;margin:8px 0 20px}
+  #cbar{display:none}
+  body.view-sketch{--tb:54px}
+  body.view-sketch #cbar{display:flex;position:fixed;left:0;right:0;bottom:var(--nav);height:54px;z-index:39;gap:6px;align-items:center;padding:0 10px;background:var(--pn);border-top:1px solid var(--ln);box-sizing:border-box}
+  #cbar button{flex:1 1 0;min-width:0;height:42px;display:grid;place-items:center;border:1px solid var(--ln);border-radius:9px;background:var(--pn2);color:var(--ink);font:600 14px Inter,sans-serif}
+  #cbar button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #cbar .p{flex:1.5 1 0;background:var(--ac);color:var(--onac,#1a0c10);border-color:var(--ac)}
+  #cbar [aria-pressed=true]{background:var(--vi);color:#fff;border-color:var(--vi)}
+  #cbar button:disabled{opacity:.35}
+  /* timeline: names and mute on the left, the song gets the rest */
+  #pane-arr .tlv{grid-template-columns:96px minmax(0,1fr)!important;margin:6px -12px 0!important;border-radius:0!important;border-width:1px 0!important}
+  #pane-arr #tlh{min-width:0;overflow:hidden}
+  #pane-arr .tlbar{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin:0 -12px!important;padding:4px 12px 6px!important}
+  #pane-arr .tlbar>*{flex:none!important}#pane-arr .tlbar button{min-height:36px;white-space:nowrap}
+  #pane-arr .tlclip{display:none!important}
+  #pane-arr .tlr{padding:5px 6px 5px 0;column-gap:6px;cursor:default}
+  #pane-arr .tlr .tln small,#pane-arr .tlb>:not(.mb,.sb){display:none!important}#pane-arr .tlb{gap:6px}
+  #pane-arr .tlb .mb,#pane-arr .tlb .sb{width:34px!important;height:32px!important;min-height:0!important;font-size:12px}
+  #pane-arr .tlhd{padding:0 6px 7px;font-size:10px;overflow:hidden;white-space:nowrap}
+  #pane-arr .tladd{margin:6px;min-height:40px;font-size:11px;padding:0 2px}
+  #tlh{font-size:12px}#tlh select{max-width:86px}
+  /* what you can do with the clip you tapped, in place of the transport */
+  body #clipbar{left:0!important;right:0!important;bottom:calc(var(--nav) + 54px)!important;transform:none!important;max-width:none!important;width:auto!important;border-radius:0!important;border-width:1px 0 0!important;padding:6px 10px!important;gap:6px;overflow-x:auto;scrollbar-width:none;z-index:38!important;flex-wrap:nowrap!important;justify-content:flex-start!important;box-shadow:0 -10px 24px #0007}
+  #clipbar>*{flex:none}#clipbar button{min-height:42px!important;min-width:42px;padding:0 12px!important;font-size:14px!important}
+  #clipbar [data-cb=del]{order:-2;color:var(--ac)}#clipbar [data-cb=dup],#clipbar [data-cb=split]{order:-1}#clipbar>b{order:-3;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* the piano roll, step and kit editors take the whole screen */
+  body.view-sketch #seqed:not([hidden]),body.view-sketch #kited:not([hidden]){position:fixed!important;inset:0 0 calc(var(--nav) + 54px)!important;z-index:37;margin:0!important;padding:0 12px 10px!important;border:0!important;border-radius:0!important;background:var(--bg,var(--pn))!important;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;width:auto!important;max-width:none!important}
+  #seqed .kh,#kited .kh{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:8px!important;margin:0 -12px!important;padding:8px 12px!important;position:sticky;top:0;z-index:6;background:var(--pn);border-bottom:1px solid var(--ln);align-items:center}
+  #seqed .kh>*,#kited .kh>*{flex:none!important}#seqed .kh .inf,#kited .kh .inf,#seqed>.hint,#seqed .rolldrop{display:none!important}
+  #seqed .kh h3,#kited .kh h3{font-size:15px;margin:0;white-space:nowrap}
+  #seqed [data-sq=close],#kited [data-kq=close],#kited .kh [data-k=close]{order:-5;background:var(--ac)!important;color:var(--onac,#1a0c10)!important}
+  #seqed.cr{display:flex!important;flex-direction:column;overflow:hidden!important}
+  #seqed.cr #rollwrap{flex:1 1 0;min-height:160px;height:auto!important;max-height:none!important;margin:0 -12px;border-radius:0;overflow:hidden!important;touch-action:none}
+  #seqed.cr #rollcv,#seqed.cr #rollvel{touch-action:none}
+  #seqed.cr #rvelw{flex:none;margin:0 -12px;border-radius:0}
+  #seqed.cr>:not(.kh,#rollwrap,#rvelw,#crt){flex:none;max-height:0;overflow:hidden;margin:0!important;padding:0!important;border:0!important}
+  #seqed.cr.more>:not(.kh,#rollwrap,#rvelw,#crt){max-height:38dvh;overflow:auto;padding:8px 0!important}
+  #crt{display:flex;flex:none;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:7px 10px;background:var(--pn);border-top:1px solid var(--ln)}
+  #crt button{flex:none;min-width:44px;height:42px;padding:0 11px;border:1px solid var(--ln);border-radius:9px;background:var(--pn2);color:var(--ink);font:600 13.5px Inter,sans-serif}
+  #crt button:disabled{opacity:.35}#crt [aria-pressed=true]{background:var(--vi);color:#fff;border-color:var(--vi)}
+  .sqscroll{overflow-x:auto}.sqgrid .ks{min-width:30px;min-height:42px}
+
+  body:has(#seqed:not([hidden])) #clipbar,body:has(#kited:not([hidden])) #clipbar{display:none!important}
+
+  #xyp{left:12px!important;right:12px!important;bottom:calc(var(--nav) + 12px)!important;width:auto!important;max-width:none!important}#xyp .x{min-width:42px;min-height:42px;font-size:20px}
   .modal{padding:10px}.mbox{max-height:calc(100dvh - 20px);overflow:auto}
   .pgrid{grid-template-columns:minmax(0,1fr)!important;min-height:0}
   #prefnav{flex-direction:row!important;overflow-x:auto;scrollbar-width:none}#prefnav button{flex:none}
 }
+/* turned sideways there is little height: the bars slim down */
+@media(max-width:960px) and (max-height:480px){#cnav button{font-size:0;gap:0}:root{--nav:44px!important}}

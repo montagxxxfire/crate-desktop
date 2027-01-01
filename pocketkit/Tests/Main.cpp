@@ -102,6 +102,20 @@ int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI gui;
     const juce::File out = juce::File::getCurrentWorkingDirectory().getChildFile (argc > 1 ? argv[1] : "test-out"); out.createDirectory();
+    if (argc > 2 && juce::String (argv[2]) == "speed")
+    {
+        // how long a DAW waits: making the plug-in, opening its window the first time and again, and changing its size
+        auto ms = [] (auto&& f) { const auto t = juce::Time::getMillisecondCounterHiRes(); f(); return juce::String (juce::Time::getMillisecondCounterHiRes() - t, 1) + " ms"; };
+        for (int i = 0; i < 3; ++i)
+        {
+            std::unique_ptr<Processor> p; std::unique_ptr<juce::AudioProcessorEditor> e; juce::MemoryBlock m;
+            std::cout << "make " << ms ([&] { p = std::make_unique<Processor>(); }); p->prepareToPlay (48000, 256);
+            std::cout << " | save " << ms ([&] { p->getStateInformation (m); }) << " | load " << ms ([&] { p->setStateInformation (m.getData(), (int) m.getSize()); });
+            std::cout << " | window " << ms ([&] { e.reset (p->createEditor()); }) << " | draw " << ms ([&] { e->createComponentSnapshot (e->getLocalBounds(), true, 2.0f); });
+            std::cout << " | resize " << ms ([&] { for (int k = 0; k < 10; ++k) e->setSize (1200 + k * 30, 800 + k * 20); }) << " x10 | close " << ms ([&] { e.reset(); }) << " | delete " << ms ([&] { p.reset(); }) << std::endl;
+        }
+        return 0;
+    }
     if (argc > 2 && juce::String (argv[2]) == "faces") { faces (out); std::cout << (failed ? "FAILED" : "All passed") << std::endl; return failed; }
 
     std::cout << "Library and map\n";
@@ -109,7 +123,7 @@ int main (int argc, char** argv)
     auto& lib = *p.library;
     waitFor (lib, 300);
     auto set = lib.sounds();
-    check (set->s.size() == (size_t) (pk::kNumGenres * 2 * 8 + kNumClassicKits * 8 + 20), "PocketKit's own sounds are on the map: " + juce::String (set->s.size()));
+    check (set->s.size() == (size_t) (pk::kNumGenres * 2 * 8 + kNumClassicKits * 8 + 36), "PocketKit's own sounds are on the map: " + juce::String (set->s.size()));
     {
         int same = 0, all = 0; for (int i = 0; i < (int) set->s.size(); ++i) for (int j : Library::similar (*set, i, 5, false)) { ++all; same += set->s[(size_t) i].type == set->s[(size_t) j].type; }
         check (same > all * 0.8, "nearest sounds are the same kind of drum: " + juce::String (100 * same / all) + "%");

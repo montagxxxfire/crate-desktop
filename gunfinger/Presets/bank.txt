@@ -294,7 +294,7 @@ Bent Chord|Dips into tune.|hpit=-2 hdec=240 chrd=Minor9 hold=330 c1=4000
 Eight Bit Stab|Crushed and square.|atbl=Basic apos=1 crsh=.45 auni=1 wid=.2 chrd=Major
 ## Sub Hits | 0 | atbl=Basic apos=0 sub=1 drv=5 sq=.3 wid=0 pnch=.6 alev=.6 hold=260 dec=180 sus=0 rel=70 f1=Low c1=600
 Chest|Plain sub hit with a knock.|
-Chest Long|For slow notes.|sus=1 rel=200
+Chest Long|For slow notes.|sus=1 rel=200 slam=.25
 Eight Oh Eight|Pitch drop, long tail.|hpit=14 hdec=60 hold=500 dec=1200 drv=12
 Distorted Eight|The same, not polite.|hpit=14 hdec=60 hold=500 dec=900 drv=30 dt=Clip body=.5 mngl=.4 c1=4000
 Sub Stab|A sixteenth of pressure.|hold=80 dec=60 pnch=1

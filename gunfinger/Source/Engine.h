@@ -39,17 +39,17 @@ inline float patternShape (int shape, float p)
 class Engine
 {
 public:
-    static constexpr int Chunk = 16, MaxVoices = 6, MaxUni = 7, MaxNotes = 4, LatencySamples = 58, ScopeSize = 1024;
+    static constexpr int Chunk = 16, MaxVoices = 6, MaxUni = 7, MaxNotes = 4, LatencySamples = 81, ScopeSize = 1024;
 
     void prepare (float sampleRate)
     {
-        sr = sampleRate; sr2 = sr * 2;
+        sr = sampleRate; sr2 = sr * 2; knockK = fexp (-1 / (0.011f * sr));
         reset();
         for (int p = 0; p < NumParams; ++p) target[p] = cur[p] = kParams[p].def;
         xLo.lowpass (150, 0.7071f, sr); xLoH.highpass (150, 0.7071f, sr);
         xHi.highpass (2400, 0.7071f, sr); xHiL.lowpass (2400, 0.7071f, sr);
         dbLo.lowpass (160, 0.7071f, sr); dbLoH.highpass (160, 0.7071f, sr); dbHi.highpass (3500, 0.7071f, sr); dbHiL.lowpass (3500, 0.7071f, sr);
-        sideHp.highpass (220, 0.7071f, sr); noiseHp.highpass (700, 0.7071f, sr);
+        sideHp.highpass (220, 0.7071f, sr); slLo.lowpass (105, 0.7071f, sr); slLoH.highpass (105, 0.7071f, sr); slAir.highpass (5200, 0.7071f, sr); chHp.highpass (85, 0.7071f, sr); chLp.lowpass (420, 0.7071f, sr); noiseHp.highpass (700, 0.7071f, sr);
     }
 
     void reset()
@@ -75,6 +75,12 @@ public:
         for (auto& x : rvLp) x = 0;
         rvTail = 0; subPhase = 0; subAmp = 0; sideS = BqState(); level = 0;
         for (auto& x : scope) x = 0;
+        for (auto& c : slS) for (auto& q : c) q = BqState();
+        for (auto& q : chS) q = BqState();
+        for (auto& h : hbUp4) h = HbState();
+        for (auto& h : hbDown4) h = HbState();
+        for (auto& c : slDly) for (float& x : c) x = 0;
+        slAt = 0; slX[0] = slX[1] = slY[0] = slY[1] = 0; knockEnv = 0; knockPh = 0; slEnv = 0;
     }
 
     void setParam (int p, float v) { if (p >= 0 && p < NumParams) target[p] = clampv (v, kParams[p].min, kParams[p].max); }
@@ -108,7 +114,7 @@ public:
         }
         if (! legato)
         {
-            v->env.on(); hitEnv = 1; patPhase = 0; punchEnv = 1; noiseEnv = 1; tearPh = 0;
+            v->env.on(); hitEnv = 1; patPhase = 0; punchEnv = 1; noiseEnv = 1; tearPh = 0; knockEnv = 1; knockPh = 0;
             // Answer: the same sound turned around, so one track can hold a call and its response
             const int am = (int) target[P_Answer]; if (sinceHit > 8 * 60 / tempo) hits = 0;
             answering = am == 1 ? (hits & 1) == 1 : am == 2 ? vel < 0.55f : am == 3 && note >= 48; ++hits; sinceHit = 0;
@@ -603,7 +609,7 @@ private:
 
     void outputStage (const float* l, const float* r, float* outL, float* outR, int n, float f0)
     {
-        const float sub = cur[P_Sub], width = cur[P_Width], space = cur[P_Space], g = dbToGain (cur[P_Out]);
+        const float sub = cur[P_Sub], slam = cur[P_Slam], width = cur[P_Width], space = cur[P_Space], g = dbToGain (cur[P_Out]);
         Biquad hp; hp.highpass (30 + 75 * minf (1.0f, sub * 4), 0.7071f, sr);    // make room for the sub
         f0 *= exp2f_ (cur[P_SubOct]);
         const float sinc = minf (f0 * (1 + 2.2f * cur[P_Punch] * punchEnv) / sr, 0.4f);   // Punch also kicks the sub's pitch
@@ -643,11 +649,44 @@ private:
             subPhase += sinc; if (subPhase >= 1) subPhase -= 1;
             subAmp += sSt;
             const float s = tanhA (1.4f * Wavetables::read (sine(), 0, subPhase) * subAmp) * sub * 0.62f;
-            a = softClip ((a * 0.8f + s) * g); b = softClip ((b * 0.8f + s) * g);
+            a = a * 0.8f; b = b * 0.8f; float low = s;
+            if (slam > 0.001f) slamStage (a, b, low, slam, f0);
+            else { float* q[3] = { &a, &b, &low }; for (int c = 0; c < 3; ++c) { slDly[c][slAt] = *q[c]; *q[c] = slDly[c][(slAt + 32 - 23) & 31]; } slAt = (slAt + 1) & 31; }      // the same delay, so switching it never shifts the timing
+            a = softClip ((a + low) * g); b = softClip ((b + low) * g);
             outL[i] = a; outR[i] = b;
             scope[scopeAt] = 0.5f * (a + b); scopeAt = (scopeAt + 1) & (ScopeSize - 1);
             level += (maxf (fabs_ (a), fabs_ (b)) - level) * (fabs_ (a) > level ? 0.05f : 0.0003f);
         }
+    }
+
+    // Slam: what makes a bass hit you instead of just being loud. A knock on the front of every note, the sub's own
+    // overtones pushed up into the chest (so it's felt on small speakers too), and everything above the sub
+    // squeezed and clipped as one. The sub itself stays clean underneath.
+    void slamStage (float& a, float& b, float& low, float m, float f0)
+    {
+        const float chest = chS[1].run (chLp, chS[0].run (chHp, clampv (low * 5.5f + 0.35f * fabs_ (low) * 5.5f, -1.0f, 1.0f)));
+        // the knock falls from four octaves up onto the note, in about 30 ms
+        const float kf = minf ((f0 < 60 ? 60.0f : f0) * (1 + 7 * knockEnv * knockEnv), 900.0f);
+        knockPh += kf / sr; if (knockPh >= 1) knockPh -= 1;
+        const float ke = knockEnv * minf (1.0f, (1 - knockEnv) * 60); knockEnv *= knockK;
+        const float knock = ke * Wavetables::read (sine(), 0, knockPh) * minf (1.0f, lead->env.v * 2);
+        float* x[2] = { &a, &b };
+        const float pk = maxf (fabs_ (a), fabs_ (b)); slEnv += (pk - slEnv) * (pk > slEnv ? 0.02f : 0.0004f);
+        const float lift = 1 / (0.18f + maxf (slEnv, 0.02f) * 0.9f), drive = 1 + m * (1.1f * lift), post = 1 / (1 + 0.45f * m * (1.1f * lift));
+        for (int c = 0; c < 2; ++c)
+        {
+            const float in = *x[c], lo = slS[c][1].run (slLo, slS[c][0].run (slLo, in));
+            float up = slS[c][3].run (slLoH, slS[c][2].run (slLoH, in));
+            up += 0.5f * m * slS[c][4].run (slAir, up) + 0.9f * m * chest;
+            float s[2];
+            hbUp4[c].push (up * 2); s[0] = hbUp4[c].read (hb);
+            hbUp4[c].push (0);      s[1] = hbUp4[c].read (hb);
+            for (float& v : s) { v *= drive; v = clampv (tanhA (v * 0.9f) * 1.25f, -0.92f, 0.92f); hbDown4[c].push (v); }
+            slDly[c][slAt] = lo; const float back = slDly[c][(slAt + 32 - 23) & 31];
+            const float y = hbDown4[c].read (hb) * (post * (1 + 0.55f * m)) + back * (1 - 0.35f * m) + 0.55f * m * knock;
+            const float o = y - slX[c] + 0.9975f * slY[c]; slX[c] = y; slY[c] = o; *x[c] = o;      // lopsided clipping leaves an offset: take it out
+        }
+        slDly[2][slAt] = low; low = slDly[2][(slAt + 32 - 23) & 31] * (1 + 0.65f * m); slAt = (slAt + 1) & 31;
     }
 
     static float softClip (float x)   // straight below 0.7, never beyond 0.99
@@ -668,6 +707,7 @@ private:
     HbState hbDown[2], hbUp[2], hbDown2[2];
     float dc[2] = {}, dcx[2] = {}, crushPh = 0, crushHold[2] = {};
     Biquad xLo, xLoH, xHi, xHiL, sideHp, noiseHp; BqState xs[2][2][8], hpS[2], nzS[2], sideS;
+    Biquad slLo, slLoH, slAir, chHp, chLp; BqState slS[2][5], chS[2]; HbState hbUp4[2], hbDown4[2]; float slDly[3][32] = {}, knockEnv = 0, knockPh = 0, knockK = 0.9985f, slEnv = 0, slX[2] = {}, slY[2] = {}; int slAt = 0;
     float sqEnv[2][3] = {}, sqGain[2][3] = { { 1, 1, 1 }, { 1, 1, 1 } };
     static constexpr int DispN = 24;
     int hits = 0; bool answering = false; float sinceHit = 99;

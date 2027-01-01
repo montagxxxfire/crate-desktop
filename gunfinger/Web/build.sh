@@ -3,7 +3,7 @@
 set -e
 mkdir -p "$1"; set -- "$(cd "$1" && pwd)"
 cd "$(dirname "$0")"
-clang++ --target=wasm32 -std=c++17 -O3 -ffreestanding -nostdlib -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-builtin-memset -fno-builtin-memcpy \
+clang++ --target=wasm32 -std=c++17 -O3 -msimd128 -ffreestanding -nostdlib -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-builtin-memset -fno-builtin-memcpy \
   -Wl,--no-entry -Wl,--allow-undefined -Wl,-z,stack-size=65536 wasm.cpp -o "$1/engine.wasm"
 c++ -std=c++17 table.cpp -o "$1/table" && "$1/table" > "$1/table.json"
 python3 - "$1" <<'P'

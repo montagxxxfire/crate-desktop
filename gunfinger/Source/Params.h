@@ -85,7 +85,8 @@ struct ParamDef
  X(DispHz, "dfrq", "Disperse at","Filth", 40,4000,180,300, "Hz", nullptr) \
  X(Mangle, "mngl", "Mangle",     "Filth", 0,1,0,0, "%", nullptr) \
  X(Answer, "ans",  "Answer",     "Voice", 0,3,0,0, "", "Off|Every 2nd hit|Soft notes|Notes above C3") \
- X(AnswerSt,"anst","Answer pitch","Voice", -12,12,0,0, "st", nullptr)
+ X(AnswerSt,"anst","Answer pitch","Voice", -12,12,0,0, "st", nullptr) \
+ X(Slam,   "slam", "Slam",       "Weight", 0,1,0,0, "%", nullptr)
 
 enum Param {
 #define X(e,...) P_##e,

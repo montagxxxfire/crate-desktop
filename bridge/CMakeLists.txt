@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(CrateBridge VERSION 2.0.0)
+project(CrateBridge VERSION 2.0.1)
 set(CMAKE_CXX_STANDARD 17)
 add_subdirectory(JUCE)
 juce_add_plugin(CrateBridge

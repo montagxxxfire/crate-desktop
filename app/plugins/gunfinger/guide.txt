@@ -1,4 +1,4 @@
-GUNFINGER 1.1
+GUNFINGER 1.2
 
 - Built for quick, heavy calls and responses. Start with First Finger, Tear Gun or Dockside, notes C1 to G2, at 174 BPM.
 - 293 presets in 14 categories, matched in loudness. Calls and Responses are made to trade bars with each other.

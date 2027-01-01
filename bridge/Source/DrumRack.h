@@ -25,6 +25,14 @@ namespace adg
         if (e->hasTagName ("DrumBranchPreset")) { out.push_back (e); return; }
         for (auto* c : e->getChildIterator()) collectTop (c, out);
     }
+    // empty every element with this name. One inside another goes with it, so it must never be visited again:
+    // doing that to a list collected beforehand is what crashed Live (racks nested in a kit's send effects)
+    inline void emptyAll (juce::XmlElement* e, const char* tag)
+    {
+        if (e == nullptr) return;
+        if (e->hasTagName (tag)) { e->deleteAllChildElements(); return; }
+        for (auto* c : e->getChildIterator()) emptyAll (c, tag);
+    }
     inline void setV (juce::XmlElement* parent, const char* child, const juce::String& v)
     {
         if (parent == nullptr) return;
@@ -110,6 +118,9 @@ namespace adg
         if (! tpl.existsAsFile()) return false;
         auto root = load (tpl);
         if (root == nullptr) return false;
+        // the factory kit's own send effects (EQ, bit reduction, compressor, Drum Buss...) are not part of this kit.
+        // They go first, before anything below holds on to a piece of the tree
+        emptyAll (root.get(), "ReturnBranchPresets"); emptyAll (root.get(), "SendInfos");
         std::vector<juce::XmlElement*> br, ok;
         collectTop (root.get(), br);
         for (auto* b : br) if (usable (b)) ok.push_back (b);
@@ -122,8 +133,6 @@ namespace adg
             for (auto* after = last; ok.size() < pads.size();) { auto* c = new juce::XmlElement (*last); c->setAttribute ("Id", ++id); int at = 0; for (auto* q : home->getChildIterator()) { ++at; if (q == after) break; } home->insertChildElement (c, at); after = c; ok.push_back (c); }
         }
         std::vector<juce::XmlElement*> keep (ok.begin(), ok.begin() + (long) pads.size());
-        // the factory kit's own send effects (EQ, bit reduction, compressor, Drum Buss...) are not part of this kit
-        { std::vector<juce::XmlElement*> rt, sends; collect (root.get(), "ReturnBranchPresets", rt); for (auto* r : rt) r->deleteAllChildElements(); collect (root.get(), "SendInfos", sends); for (auto* s : sends) s->deleteAllChildElements(); }
         for (auto* b : br)
             if (std::find (keep.begin(), keep.end(), b) == keep.end())
                 if (auto* p = root->findParentElementOf (b)) p->removeChildElement (b, true);
@@ -135,6 +144,7 @@ namespace adg
             setV (b, "Name", pd.name);
             setV (b->getChildByName ("ZoneSettings"), "ReceivingNote", juce::String (128 - pd.note));   // Live stores pad notes as 128 - note
             setV (b->getChildByName ("ZoneSettings"), "ChokeGroup", juce::String (pd.choke));
+            emptyAll (b, "SourceContext");      // drop the references back to Live's own sample, before listing what's left
             std::vector<juce::XmlElement*> refs, parts;
             collect (b, "SampleRef", refs);
             collect (b, "MultiSamplePart", parts);
@@ -150,7 +160,6 @@ namespace adg
                 setV (fr, "OriginalFileSize", juce::String (pd.file.getSize()));
                 setV (fr, "OriginalCrc", "0");
                 setV (r, "LastModDate", juce::String (pd.file.getLastModificationTime().toMilliseconds() / 1000));
-                if (auto* sc = r->getChildByName ("SourceContext")) sc->deleteAllChildElements();   // drop the reference back to Live's own sample
                 setV (r, "DefaultDuration", juce::String (pd.frames));
                 setV (r, "DefaultSampleRate", juce::String ((int) pd.rate));
             }

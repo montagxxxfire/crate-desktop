@@ -72,7 +72,7 @@ const server = http.createServer((q, r) => {
     assert.equal(await p.evaluate(() => crateBack()), true); assert(!await p.locator('#insp').isVisible(), 'back closes details');
 
     await p.tap('#cpk'); await p.waitForTimeout(200); assert.deepEqual(opened, [[HOME + '/Music/Pack']], 'PocketKit opens with the folders Crate has');
-    await p.tap('#pexp');
+    await p.tap('#cpl'); await p.tap('#pexp');
     await p.waitForFunction(() => document.body.innerText.includes('Saved to Music/Crate Exports'), null, { timeout: 20000 });
     const out = fs.readdirSync(HOME + '/Music/Crate Exports'); assert.equal(out.length, 1);
     assert(fs.statSync(HOME + '/Music/Crate Exports/' + out[0]).size > 4e4, 'export written'); await p.waitForTimeout(200); assert.equal(shared.length, 1);
@@ -83,12 +83,23 @@ const server = http.createServer((q, r) => {
       await d.fs.writeFile(h + '/big', u); const r = await d.fs.readFile(h + '/big');
       if (r.length !== u.length || r.some((x, i) => x !== u[i])) throw new Error('big file differs');
     }, HOME);
-    for (const t of ['pat', 'fx', 'hc', 'flip', 'stack']) { await p.evaluate(t => setTab(t), t); await p.waitForTimeout(400); await shot('tool-' + t); assert(await fit(), t + ' fits'); }
+    for (const t of ['dp', 'pat', 'fx', 'hc', 'flip', 'stack', 'sc']) { await p.evaluate(t => setTab(t), t); await p.waitForTimeout(400); await shot('tool-' + t); assert(await fit(), t + ' fits'); }
     await p.tap('#cnav [data-n="sketch"]'); await p.waitForTimeout(700); await shot('sketch'); assert(await p.locator('#pane-arr').isVisible()); assert(await fit(), 'sketch fits');
+    // touch: a swipe over a clip only scrolls, a tap picks it, then it drags; undo puts it back; two fingers zoom
+    const cdp = await cx.newCDPSession(p), T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
+    const drag = async (a, b, n = 10) => { await T('touchStart', a); for (let i = 1; i <= n; i++) { await T('touchMove', a.map(([x, y], k) => [x + (b[k][0] - x) * i / n, y + (b[k][1] - y) * i / n])); await p.waitForTimeout(16); } await T('touchEnd', []); await p.waitForTimeout(350); };
+    const clips = () => p.evaluate(() => crateTouch.S.banks[crateTouch.S.bank].arr.map(c => c.u + '/' + c.lane + '/' + c.bar).join(' ')), first = clips0 => clips0.split(' ')[0];
+    const box = async () => { const b = await p.locator('.track .blk').first().boundingBox(); return [b.x + b.width / 2, b.y + 22, b.width]; };
+    const before = await clips(); let [bx, by] = await box(); await drag([[bx, by]], [[bx + 70, by + 3]]); assert.equal(await clips(), before, 'a swipe moves no clip');
+    await p.touchscreen.tap(bx, by); await p.waitForTimeout(300); assert(await p.locator('#clipbar').isVisible(), 'a tap picks the clip'); await shot('clip');
+    [bx, by] = await box(); await drag([[bx, by]], [[bx, by + 65]]); assert.notEqual(first(await clips()), first(before), 'a picked clip drags to another lane');
+    await p.tap('#cbar [data-b="undo"]'); await p.waitForTimeout(300); assert.equal(await clips(), before, 'undo puts it back');
+    await drag([[200, by], [240, by]], [[130, by], [320, by]], 14); assert(await p.evaluate(() => crateTouch.ZOOM()) > 2, 'two fingers zoom'); await p.evaluate(() => { crateTouch.S.zoom = 1; crateTouch.renderArr(); });
     await p.tap('#cnav [data-n="sounds"]');
-    await p.tap('#xybtn'); await p.waitForTimeout(600); await shot('xy'); assert(await fit(), 'XY fits'); await p.tap('#xybtn');
+    await p.tap('#xybtn'); await p.waitForTimeout(600); await shot('xy'); assert(await fit(), 'XY fits'); await p.tap('[data-xyx]');
     await p.tap('#pgrow'); await p.waitForSelector('#growp'); await p.waitForTimeout(1200); await shot('grow'); assert(await fit(), 'Grow fits');
     assert.equal(await p.evaluate(() => crateBack()), true); assert(!await p.locator('#growp').count(), 'back closes Grow');
+    assert.equal(await p.evaluate(() => crateBack()), true); assert(!await p.locator('#pexp').isVisible(), 'back folds the player');
     await p.tap('#cnav [data-n="sketch"]');
     await p.evaluate(() => openPrefs()); await p.waitForTimeout(300); await shot('prefs');
     assert.equal(await p.evaluate(() => crateBack()), true); assert.equal(await p.evaluate(() => crateBack()), true);

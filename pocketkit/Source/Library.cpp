@@ -3,9 +3,19 @@
 #include "Kits.h"
 #include "MapLayout.h"
 #include "Render.h"
+#if JUCE_MAC
+ #include <pthread.h>
+#endif
 
 namespace pkit
 {
+// listening to your folders is never urgent: it gives way to the DAW's sound and windows
+static void stayInBackground()
+{
+   #if JUCE_MAC
+    pthread_set_qos_class_self_np (QOS_CLASS_UTILITY, 0);
+   #endif
+}
 static constexpr int kCacheVersion = 6;
 
 juce::File Library::dataDir()
@@ -165,6 +175,10 @@ void Library::publish (std::vector<Sound> v)
 
 bool Library::analyse (Sound& s, Ear& ear, juce::AudioFormatManager& fm)
 {
+    try { return hear (s, ear, fm); } catch (...) { return false; }      // one damaged file must not take the DAW with it
+}
+bool Library::hear (Sound& s, Ear& ear, juce::AudioFormatManager& fm)
+{
     const juce::File file (s.path);
     std::unique_ptr<juce::AudioFormatReader> r (fm.createReaderFor (file));
     if (r == nullptr || r->sampleRate < 4000 || r->lengthInSamples < 32) return false;
@@ -195,9 +209,9 @@ bool Library::analyse (Sound& s, Ear& ear, juce::AudioFormatManager& fm)
 void Library::makeFactory (const juce::File& dir)
 {
     // .v1 is what 1.x left behind: it only needs the kits of the genres that came with 2.0
-    const auto mark = dir.getChildFile (".v3");
+    const auto mark = dir.getChildFile (".v4");
     if (mark.existsAsFile()) return;
-    const int from = dir.getChildFile (".v2").existsAsFile() ? 19 : dir.getChildFile (".v1").existsAsFile() ? 17 : 0; const bool upgrade = from > 0;       // .v2: before Dubstep
+    const int from = dir.getChildFile (".v3").existsAsFile() ? pk::kNumGenres : dir.getChildFile (".v2").existsAsFile() ? 19 : dir.getChildFile (".v1").existsAsFile() ? 17 : 0; const bool upgrade = from > 0;       // .v2: before Dubstep
     setState ("Making PocketKit's own sounds");
     auto write = [&] (const juce::String& folder, const juce::String& name, const juce::AudioBuffer<float>& b, double rate) {
         writeWav (dir.getChildFile (folder).getChildFile (juce::File::createLegalFileName (name) + ".wav"), b, rate, 16);
@@ -211,16 +225,18 @@ void Library::makeFactory (const juce::File& dir)
             pk::generateKit (pk::genreProfile (g), rng, p);
             for (int v = 0; v < pk::kNumVoices; ++v) hit (juce::String (pk::genreProfile (g).name) + (k ? " B" : " A"), v, p[v]);
         }
-    if (upgrade) { if (! threadShouldExit()) mark.replaceWithText ("3"); return; }
+    constexpr size_t oldDesigns = 10;      // .v3: before the neuro kicks and snares
+    for (size_t i = upgrade ? oldDesigns : 0; i < kickPresets().size() && ! threadShouldExit(); ++i) write ("Designed", kickPresets()[i].name + " kick", renderDesign (kickPresets()[i]), kDesignRate);
+    for (size_t i = upgrade ? oldDesigns : 0; i < snarePresets().size() && ! threadShouldExit(); ++i) write ("Designed", snarePresets()[i].name + " snare", renderDesign (snarePresets()[i]), kDesignRate);
+    if (upgrade) { if (! threadShouldExit()) mark.replaceWithText ("4"); return; }
     for (int c = 0; c < kNumClassicKits && ! threadShouldExit(); ++c)
         for (int v = 0; v < pk::kNumVoices; ++v) hit (classicKit (c).name, v, classicVoice (c, v));
-    for (auto& d : kickPresets())  if (! threadShouldExit()) write ("Designed", d.name + " kick", renderDesign (d), kDesignRate);
-    for (auto& d : snarePresets()) if (! threadShouldExit()) write ("Designed", d.name + " snare", renderDesign (d), kDesignRate);
-    if (! threadShouldExit()) mark.replaceWithText ("3");
+    if (! threadShouldExit()) mark.replaceWithText ("4");
 }
 
 void Library::run()
 {
+    stayInBackground();
     while (! threadShouldExit())
     {
         again = false;
@@ -261,7 +277,7 @@ void Library::run()
         if (! have.empty()) publish (have);
 
         total = (int) fresh.size(); done = 0;
-        const int cores = juce::jlimit (1, 6, juce::SystemStats::getNumCpus() - 1);
+        const int cores = juce::jlimit (1, 4, juce::SystemStats::getNumCpus() / 2);
         size_t from = 0;
         bool mapDirty = changed;
         while ((from < fresh.size() || mapDirty) && ! stop())
@@ -272,7 +288,7 @@ void Library::run()
             std::vector<char> good (to - from, 0);
             std::atomic<size_t> next { from };
             auto work = [&] {
-                Ear ear; juce::AudioFormatManager fm; fm.registerBasicFormats();
+                stayInBackground(); Ear ear; juce::AudioFormatManager fm; fm.registerBasicFormats();
                 for (;;) { const size_t i = next.fetch_add (1); if (i >= to || stop()) return; good[i - from] = analyse (fresh[i], ear, fm) ? 1 : 0; if (++done % 50 == 0) sendChangeMessage(); }
             };
             std::vector<std::thread> ts;

@@ -8,7 +8,7 @@ namespace look
     // Inter, the same letters as Crate
     inline juce::Typeface::Ptr inter (bool bold)
     {
-        static juce::Typeface::Ptr faces[2];
+        static auto* faces = new juce::Typeface::Ptr[2];      // never freed: freeing fonts while the DAW quits, after JUCE has gone, crashed Live
         auto& f = faces[bold ? 1 : 0];
         if (f == nullptr)
         {

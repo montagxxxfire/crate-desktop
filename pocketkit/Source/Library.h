@@ -64,7 +64,7 @@ private:
     void publish (std::vector<Sound>);
     void setState (const juce::String& s) { { const juce::ScopedLock l (lock); state = s; } sendChangeMessage(); }
     void makeFactory (const juce::File& dir);
-    static bool analyse (Sound&, Ear&, juce::AudioFormatManager&);
+    static bool analyse (Sound&, Ear&, juce::AudioFormatManager&), hear (Sound&, Ear&, juce::AudioFormatManager&);
 
     juce::CriticalSection lock;
     std::shared_ptr<const SoundSet> set = std::make_shared<SoundSet>();

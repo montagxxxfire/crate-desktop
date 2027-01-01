@@ -15,7 +15,7 @@ for U, l, lev in (('A', 'a', '1'), ('B', 'b', '0')):
         add(U + m[1], l + m[2], m[3], m[4], lev if m[1] == 'Lev' else m[5], m[6], m[7])
 for m in re.finditer(r' X\((\w+)\s*,\s*"(\w+)"\s*,\s*"[^"]*"\s*,\s*"[^"]*"\s*,\s*([^,]+),([^,]+),([^,]+),([^,]+),\s*"[^"]*"\s*,\s*(\w+|"[^"]*")\)', raw[raw.index('#define GUN_PARAMS'):]):
     add(*m.groups())
-assert len(order) == 72, len(order)
+assert len(order) == 73, len(order)
 
 def val(k, v):
     p = P[k]
@@ -52,9 +52,12 @@ WANT = {
  'Sub Hits': 'Weight Length Dive Mangle Punch Growl Table Tone',
  'Building Blocks': 'Table Growl Mangle Rip Tone Fatter Zap Ring Length Dive',
 }
+# how hard each category slams, unless a preset says otherwise
+SLAM = {'Calls': .7, 'Responses': .7, 'Tear-Out Guns': .75, 'Foghorn Stabs': .7, 'Jump-Up': .7, 'Sub Hits': .45, 'Chord and Rave Stabs': .35, 'Building Blocks': 0, 'Screeches and Lasers': .5}
 def macro(kind, x):
     g = lambda k: x.get(k, P[k]['d'])
     pat = any(g(k) for k in ('ppos', 'pfm', 'ppit', 'pcut', 'pamp')); f1, f2 = int(g('f1')), int(g('f2'))
+    if kind == 'Slam': return ('Slam', dict(slam=1 - g('slam'), pnch=.3))
     if kind == 'Growl':  return ('Growl', dict(fm=.32 if g('fm') < .6 else .2, hfm=.1)) if g('fm') < .74 else ('Calm', dict(fm=-.45, hfm=-.15))
     if kind == 'Table':
         d = .55 if g('apos') <= .5 else -.55
@@ -92,7 +95,7 @@ def macro(kind, x):
 spare = 'Mangle Rip Zap Filth Length Punch Bitrot Swell Weight Dive Growl Fatter Table'.split()
 def macros(x, cat):
     out = []; names = set()
-    for k in WANT[cat].split() + spare:
+    for k in ['Slam'] + WANT[cat].split() + spare:
         m = macro(k, x)
         if m is None or m[0] in names or len(out) == 7: continue
         t = {}                                # drop targets that can't move, so no macro is a dud
@@ -128,7 +131,7 @@ o += ['};', 'inline constexpr int NumPresetGroups = sizeof (kPresetGroups) / siz
 last = -1
 for n, h, g, v in presets:
     if g != last: o.append('\n // ---- ' + cats[g][0]); last = g
-    v = dict(v); L = lv.get(n, {}); v['out'] = L.get('out', 0)
+    v = dict(v); v.setdefault('slam', SLAM.get(cats[g][0], .6)); L = lv.get(n, {}); v['out'] = L.get('out', 0)
     pv = ','.join('{%s,%s}' % (P[k]['e'], f(v[k])) for k in order if k in v and v[k] != P[k]['d'])
     ms = []
     for i, (mn, t) in enumerate(macros(v, cats[g][0])):
