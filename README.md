@@ -117,7 +117,10 @@ Install, update or remove them in **Preferences → Plugins → Crate's plug-ins
 `bridge/` is an exact copy of the source inside the page. `pocketkit/Shared/` has the drum
 engine that came from the Bridge.
 
-Crate Score, Crate Instrument, Combwreck and Cinderblock are built on the user's Mac by the
+Crate Kick and Crate Snare (`drums/`) are PocketKit's kick and snare designers on their own, with samples stacked on top. They
+include `pocketkit/Source/Design.h`, so a change to the designers changes them too.
+
+Crate Kick, Crate Snare, Crate Score, Crate Instrument, Combwreck and Cinderblock are built on the user's Mac by the
 page (Preferences → My plug-ins), from the sources in `app/plugins`. `app/plugins/sounds` has
 the recorded instruments that the page and those plug-ins play.
 

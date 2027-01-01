@@ -1,0 +1,36 @@
+CRATE KICK 1.0
+
+Design a kick or a tom, stack samples on it, and drag the finished hit into your song. Works in any DAW, with or without Crate.
+
+THE DESIGNER
+
+The kick designer from PocketKit. Draw the pitch and the volume on top of the sound they make: drag a dot to move it, drag the line to
+bend it, double-click to add or remove a dot. Hold Shift while you drag a pitch dot to land on notes. Match sample copies the pitch and
+volume of a recording into the curves. Click the picture, or press space, to hear it.
+
+THE STACK
+
+Four layers sit beside the designer. Drop a sample on one, or click it to choose a file or a built-in layer. Drag up and down on a layer
+to set its level. The arrows step through the other sounds in the same folder. M mutes it and S plays it alone.
+- Whole, Click, Body and Tail keep one part of a sample, so you can take the attack from one kick and the weight from another.
+- Line up moves a layer so its low end adds to the rest instead of thinning it out. New samples are lined up as they arrive.
+- Tune pitches a layer to the designer's note. Flip turns its wave over. Copy shape draws its pitch and volume into the designer.
+Your samples are saved inside the song and inside presets.
+
+FINISH AND FEEL
+
+Finish shapes everything together: low, mid and high, punch, glue, clip and mono lows. The six Feel knobs are the quick way: weight, punch,
+click, grit, length and bright.
+
+TOMS
+
+Choose one of the 11 toms, or turn on Follow keys with any kick. Each key plays the drum at its own pitch. Right-click a key to choose the
+one that plays it as designed. Nothing in the designer changes.
+
+NEW AND VARY
+
+New makes a fresh drum and keeps your own samples. Vary makes a close relative of this one, with the same tuning.
+
+GETTING IT OUT
+
+Drag kick out goes straight onto a track, a sampler or a folder. Save WAV keeps it in Music, Crate Kick, Hits. Both are 24-bit, 48 kHz.

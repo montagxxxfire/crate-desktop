@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-31",
+ "updated": "2027-01-01",
  "items": [
   {
    "id": "crate-bridge",
@@ -50,6 +50,34 @@
    "about": "Drum machine with everything in one window: a sound map, kick and snare design, a played acoustic kit, a break editor and a loop maker, plus Rings, Genre map, Bounce, Words, Jungle and Tap for writing beats another way. Grow is on every drum, and Find library samples fills the kit from your own sounds. Kits go out as an Ableton Drum Rack or to Logic’s Drum Machine Designer.",
    "manual": "pocketkit/guide.txt",
    "prefs": "plug"
+  },
+  {
+   "id": "crate-kick",
+   "name": "Crate Kick",
+   "kind": "VST3 and Audio Unit instrument",
+   "version": "1.0.0",
+   "about": "Kick and tom designer: draw the pitch and volume, stack up to four samples or built-in layers on top, line them up, then drag the finished hit out. 35 sounds to start from, 11 of them toms that follow the keys.",
+   "note": "Installing builds it on your Mac: a few minutes the first time, and it downloads what it needs.",
+   "manual": "crate-kick/guide.txt",
+   "build": {
+    "dir": "crate-kick",
+    "source": "crate-kick/source.json",
+    "installed": "Library/Audio/Plug-Ins/VST3/Crate Kick.vst3"
+   }
+  },
+  {
+   "id": "crate-snare",
+   "name": "Crate Snare",
+   "kind": "VST3 and Audio Unit instrument",
+   "version": "1.0.0",
+   "about": "Snare designer: draw the body and the noise, stack up to four samples or built-in layers on top, line them up, then drag the finished hit out. 29 sounds to start from.",
+   "note": "Installing builds it on your Mac: a few minutes the first time, and it downloads what it needs.",
+   "manual": "crate-snare/guide.txt",
+   "build": {
+    "dir": "crate-snare",
+    "source": "crate-snare/source.json",
+    "installed": "Library/Audio/Plug-Ins/VST3/Crate Snare.vst3"
+   }
   },
   {
    "id": "combwreck",
