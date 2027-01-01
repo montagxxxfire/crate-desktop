@@ -5,6 +5,8 @@
 #include <memory>
 #include "Engine.h"
 #include "Macros.h"
+#include "Starter.h"
+#include <vector>
 
 class SolsticeProcessor : public juce::AudioProcessor, private juce::Timer
 {
@@ -53,6 +55,28 @@ public:
     float macroAmount (int m, int param) const;
     bool  setMacroAmount (int m, int param, float amount);   // 0 unmaps; false when all six places are taken
     void  clearMacro (int m);
+
+    // ---- the matrix. Rows are the four movers, then the eight macros.
+    static constexpr int MatrixRows = sol::Engine::NumMovers + sol::NumMacros;
+    static constexpr int MoverSlots = sol::Engine::MaxMods / sol::Engine::NumMovers;
+    std::array<std::array<MacroSlot, MoverSlots>, sol::Engine::NumMovers> movers;
+    float matrixAmount (int row, int param) const;             // -1..1
+    bool  setMatrixAmount (int row, int param, float amount);  // false when the row is full
+    static int dedicatedControl (int mover, int param);        // wobble and bite have knobs of their own for some targets, or -1
+
+    // ---- sounds: the factory presets, then the ones you saved
+    struct Sound { juce::String name, hint, category; int group = -1; unsigned tags = 0; juce::File file; };
+    std::vector<Sound> sounds;
+    int  currentSound() const { return current; }              // -1 after New sound
+    juce::String soundName() const;
+    juce::String soundCategory() const;
+    void loadSound (int index);
+    bool saveSound (const juce::String& name);
+    void deleteSound (int index);
+    void newSound (int kind, int dirty, int moves, int talks);
+    void rescanSounds();
+    static juce::File soundFolder();
+
     int   macroTargets (int m) const;
     void  setMacroValue (int m, float v);
     void  rollMacros();
@@ -66,6 +90,7 @@ public:
     // engine readings for the display, written by the audio thread
     std::atomic<float> showVowel { 0.0f }, showLevel { 0.0f };
     std::atomic<int>   showBands { 24 };
+    std::atomic<float> showPhase { 0.0f }, showWobble { 0.0f }, showBite { 0.0f };
     std::array<std::atomic<float>, sol::Engine::MaxBands> showGain {};
 
 private:
@@ -80,7 +105,13 @@ private:
     std::array<std::atomic<float>*, sol::NumMacros> rawMacro {};
     std::atomic<bool> learned { false };
     juce::AudioBuffer<float> voiceIn;
-    int program = 0;
+    void setValues (const float* values, int macrosFrom);
+    void resetMovers();
+    juce::ValueTree makeState();
+    void readState (juce::ValueTree, bool keepControllers);
+
+    int program = 0, current = 0;
+    juce::String newName;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SolsticeProcessor)
 };

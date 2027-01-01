@@ -13,23 +13,21 @@ JUCE 8.0.15 and installs the plugin. `TESTS=1 bash build.sh` also runs the engin
 
 ## Play it
 
-- Start with **First Drop** or **Yoi Yoi**, notes C1 to G2, 140 BPM.
-- There are 293 presets in 14 categories: Growls, Talking, Foghorns, Metal, Screeches, Fills and Stutters,
-  Reese and Neuro, Subs and 808s, Leads, Robots and Choirs, Stabs and Plucks, Effects, Your Voice (needs a vocal
-  on the sidechain) and Building Blocks. They are matched in loudness.
-- Every preset has eight **macros**. At zero they change nothing. They are the plugin's first eight automatable
-  controls, so controllers that map a plugin's first eight pick them up.
-  - Press **Map** on a macro, then drag any control to set how far the macro moves it. Double-click unmaps it.
-    A macro can move six controls. Double-click a macro's name to rename it.
-  - Right-click a macro knob to learn a MIDI controller. Learned controllers carry over to new instances.
-  - **Dice** throws the macros somewhere new, **Reset** puts them back to zero.
-- Click the preset name to open the browser: categories, search, tags and favorites. Sounds load as you click or arrow through them.
-- **Wobble > Rate** is the main performance control. Automate it: 1/8, then 1/16T, then 1/4.
-- Drag the mouth: across changes the vowel, up and down changes growl.
-- Mod wheel pushes the vowel towards "ee". Pitch bend is 12 semitones.
-- Answer the growls with **Screech Answer** two octaves up.
-- **Vocoder > Voice**: *Throat* is a built-in synthetic voice, *FM growl* is a second FM voice,
-  *Audio in* is the plugin's sidechain input. Route a vocal there and hold a note.
+The window has four pages, and **Colors** switches between five palettes.
+
+- **Play**: the mouth, the vowel slider, the controls you reach for most, and the eight macros.
+- **Sound**: build a sound from left to right: Voice, Mouth, Filter, Dirt, Output. Each step draws what it does.
+- **Move**: the wobble, the bite at the start of each note, and the note's volume.
+- **Matrix**: what moves what. Drag a square up or down. Wobble, bite, mod wheel, velocity and the macros can move
+  any control, up to six each.
+
+Start from **New sound** (a starting point and three questions) or click the name to browse 293 presets in 14
+categories. **Save** keeps a sound in *My sounds*, in every project.
+
+- Press **Map** on a macro, then drag any control on any page. Double-click unmaps it. Right-click a macro to learn a
+  MIDI controller. The macros are the plugin's first eight automatable controls.
+- Click a value to type it. Double-click a knob to reset it.
+- **Mouth > Audio in** is the plugin's sidechain input. Route a vocal there and hold a note.
 
 ## Signal path
 
@@ -41,6 +39,7 @@ three-band squash -> width -> space -> output. The sub is a separate clean mono 
 - `Source/Params.h` every control, in one table
 - `Source/Presets.h` every preset and its macros, by category
 - `Source/Macros.h` how macro amounts are applied
+- `Source/Starter.h` the New sound starting points
 - `Source/Engine.h` the sound engine, with no framework in it
 - `Source/Plugin.*`, `Source/Editor.*` the JUCE plugin and its window
 - `Tests/` engine checks and a plugin load test
