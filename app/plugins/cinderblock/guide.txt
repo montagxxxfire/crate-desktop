@@ -1,4 +1,4 @@
-CINDERBLOCK 1.0
+CINDERBLOCK 1.1
 Dual-engine multiband distortion. The same sound, presets and controls as the Cinderblock inside Crate, on any track in your DAW.
 
 START
@@ -11,6 +11,7 @@ Every preset comes with four.
 - The wrecking ball moves macros 1 and 2. Drag it, or change what it does: Hold stays put, Spring flies back when you throw it, and Orbit, Bounce and Wander move by themselves in time with the song.
 - The third knob is macro 3.
 - The slab is macro 4. Hold it down to push it all the way up.
+- Hold, above the slab, keeps it down for you. Press it once, and it stays down until you press it again. Shift-click or right-click the slab does the same. It is saved with your song.
 - Map: press it, then drag any dashed knob to set how far the macro moves it. Double-click removes it.
 - Click a macro's name to rename it. For the slab, press Rename.
 Macros 1 to 4 are at the top of the plug-in's automation list in your DAW.

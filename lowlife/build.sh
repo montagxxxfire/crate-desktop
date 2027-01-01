@@ -1,0 +1,31 @@
+#!/bin/bash
+# Builds Lowlife on this Mac and installs it for this user, keeping a copy of any version that was there.
+set -e
+E="$HOME/Music/Crate/.engine"; B="$E/lowlife"; T="$E/bridge"; J="$E/juce-8.0.15"; mkdir -p "$T"; cd "$B"
+V="$HOME/Library/Audio/Plug-Ins/VST3/Lowlife.vst3"; A="$HOME/Library/Audio/Plug-Ins/Components/Lowlife.component"
+echo "STEP Checking Apple's developer tools"
+if ! xcode-select -p >/dev/null 2>&1 || ! xcrun --find clang >/dev/null 2>&1; then xcode-select --install >/dev/null 2>&1 || true; echo "NEEDXCODE"; exit 3; fi
+echo "STEP Checking CMake"
+CM="$(command -v cmake || true)"
+if [ -z "$CM" ] && [ -x "$T/cmake/CMake.app/Contents/bin/cmake" ]; then CM="$T/cmake/CMake.app/Contents/bin/cmake"; fi
+if [ -z "$CM" ]; then echo "STEP Downloading CMake"; curl -fL --retry 2 -o "$T/cmake.tgz" https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-macos-universal.tar.gz; mkdir -p "$T/cmake"; tar -xzf "$T/cmake.tgz" -C "$T/cmake" --strip-components 1; CM="$T/cmake/CMake.app/Contents/bin/cmake"; fi
+echo "STEP Getting JUCE"
+if [ ! -f "$J/CMakeLists.txt" ]; then git clone --depth 1 --branch 8.0.15 https://github.com/juce-framework/JUCE.git "$J"; fi
+for f in Assets/*.b64; do base64 -D -i "$f" -o "${f%.b64}"; done
+echo "STEP Configuring"
+"$CM" -S . -B build -DCMAKE_BUILD_TYPE=Release -DJUCE_PATH="$J" -DLOWLIFE_INSTALL=OFF -DCMAKE_OSX_ARCHITECTURES="$(uname -m)" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+echo "STEP Building: a few minutes the first time"
+"$CM" --build build --config Release -j "$(sysctl -n hw.ncpu)" --target Lowlife_VST3 Lowlife_AU
+NV="$(find build -type d -name Lowlife.vst3 | head -1)"; NA="$(find build -type d -name Lowlife.component | head -1)"
+if [ -z "$NV" ] || [ -z "$NA" ]; then echo "fatal: the built plug-ins were not found"; exit 4; fi
+if [ -d "$V" ] || [ -d "$A" ]; then
+  echo "STEP Keeping a copy of the version you have"
+  K="$HOME/Music/Crate/Plug-in backups/$(date +%Y-%m-%d_%H%M%S)"; mkdir -p "$K"
+  for p in "$V" "$A"; do if [ -d "$p" ]; then ditto "$p" "$K/$(basename "$p")"; fi; done
+fi
+echo "STEP Installing"
+mkdir -p "$(dirname "$V")" "$(dirname "$A")"
+ditto "$NV" "$V"; ditto "$NA" "$A"
+codesign --force --deep -s - "$V"; codesign --force --deep -s - "$A"
+killall -9 AudioComponentRegistrar 2>/dev/null || true
+echo "DONE"

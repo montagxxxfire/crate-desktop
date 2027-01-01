@@ -1,7 +1,7 @@
 'use strict';
 // Installs the Crate Bridge plugin that ships inside Crate.app (built in CI
 // by scripts/build-bridge.sh) into the user's plug-in folders, where the page
-// already looks for it (~/Library/Audio/Plug-Ins/{VST3,Components}). macOS only.
+// already looks for it (see vst3-dir.js, and Components). macOS only.
 //
 // On launch Crate offers to install it when it isn't there, and to update it
 // when the copy there is one Crate installed earlier and the bundled one is
@@ -14,10 +14,11 @@ const os = require('node:os');
 const crypto = require('node:crypto');
 const { execFile } = require('node:child_process');
 const { app, dialog } = require('electron');
+const { vst3Dir, explain } = require('./vst3-dir');
 
 const NAMES = { vst3: 'Crate Bridge.vst3', au: 'Crate Bridge.component' };
 const DEST = {
-  vst3: path.join(os.homedir(), 'Library/Audio/Plug-Ins/VST3'),
+  get vst3() { return vst3Dir(); },
   au: path.join(os.homedir(), 'Library/Audio/Plug-Ins/Components')
 };
 
@@ -88,7 +89,7 @@ async function installWithFeedback(win) {
       detail: 'Restart Ableton Live (or rescan plug-ins in its preferences), then load “Crate Bridge” on a track and turn on Bridge in Crate.'
     });
   } catch (e) {
-    dialog.showErrorBox('Couldn’t install Crate Bridge', e.message);
+    dialog.showErrorBox('Couldn’t install Crate Bridge', explain(e));
   }
 }
 
@@ -127,7 +128,7 @@ async function installFromMenu(win) {
   }
   const yes = await ask(win, {
     title: 'Install Crate Bridge?',
-    detail: 'This replaces any Crate Bridge already in ~/Library/Audio/Plug-Ins with the one that comes with this version of Crate. Close Ableton Live first if it’s open.',
+    detail: 'This replaces any Crate Bridge in your plug-in folders with the one that comes with this version of Crate. Close Ableton Live first if it’s open.',
     ok: 'Install'
   });
   if (yes) await installWithFeedback(win);

@@ -1,0 +1,37 @@
+LOWLIFE 1.1
+
+- A synth for Reese basses. Start with Long Fall, Warehouse 94 or Glass Jaw, notes C1 to G2, at 174 BPM.
+- 431 sounds: 138 Reeses, and all 293 that were in Gunfinger. Click the name to browse, and type to search. Save keeps your own.
+- To build from nothing, open Start from Scratch and pick Blank Reese.
+
+THE STAB LAYER
+
+Gunfinger lives in here now: its whole sound engine, every control, and every preset. Reese, Stab and Both, at the top left, choose which
+layer plays. In Both, Reese to Stab blends the two, and Show Reese or Show Stab chooses whose controls you see.
+- Answer, under Voice, makes a sound reply to itself: every second hit, soft notes, or notes above C3 come back turned around.
+- Hit is a decay on every note. Pattern is a shape in time with the song. Slam makes a hit land. Tear rips it in tune with the note.
+- The Performer, LFOs and envelopes can move the Stab layer too: drag their dots onto its knobs.
+Songs that use the old Gunfinger plug-in still need it, so keep it installed until you've swapped them over.
+
+THE TOP PICTURE is the sound itself: the green and orange sides are Saw A and Saw B, the blue line is the sub. Drag across it
+for Slip, and up to open the filter.
+
+SLIP is the heart of a Reese. It sets how many times a second the two saws drift past each other, and it stays the same on
+every note. Detune spreads the voices inside each saw, and gets faster as you play higher.
+
+THE PERFORMER has four lanes of movement, 1, 2, 4, 8 or 16 bars long. Draw on it with the mouse, hold Shift for steps, or click
+a bar and then a shape. Lanes start out on Cutoff, Notch, Pitch and Grit. Song keeps it locked to the bar lines; Note
+starts it again with every new note.
+
+ANYTHING CAN MOVE ANYTHING. Drag a coloured dot (a Performer lane, LFO, envelope or macro) onto a knob or an effect. Set how far
+in Matrix, or in Macros.
+
+- Double-click a knob to put it back. Hold Shift to turn it slowly.
+- The macros are the plug-in's first eight automatable controls. Dice throws them somewhere new.
+- Split is where the sub hands over to the saws. Everything wide stays above it, so the low end stays mono.
+- Mod wheel opens the filter. Pitch bend is 12 semitones, and Voice changes that.
+
+IN CRATE
+
+Choose Lowlife in any Sound menu: a track, a MIDI clip, Chords, Stack or Pattern. Its whole window opens in Crate, and sounds and
+drawings stay with the track. Rewiring the macros needs the plug-in or Lowlife's own page.

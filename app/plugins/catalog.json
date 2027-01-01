@@ -116,8 +116,8 @@
    "kind": "VST3 and Audio Unit effect, and runs inside Crate",
    "about": "Dual-engine multiband distortion: 160 presets, 32 distortion types, a crusher, filter, feedback, six modulators, and four macros per preset with a wrecking ball to throw around.",
    "artifact": "https://claude.ai/artifact/VHaCYxMbKkQhtmy9vceJ2F",
-   "version": "1.0.0",
-   "note": "New as a plug-in for your DAW, with presets of your own. Installing builds it on your Mac: a few minutes the first time.",
+   "version": "1.1.0",
+   "note": "1.1: Hold keeps the big macro button down until you press it again, and closing its window no longer risks a crash. Installing builds it on your Mac: a few minutes the first time.",
    "manual": "cinderblock/guide.txt",
    "build": {
     "dir": "cinderblock",
@@ -135,13 +135,19 @@
    "prefs": "plug"
   },
   {
-   "id": "gunfinger",
-   "name": "Gunfinger",
+   "id": "lowlife",
+   "name": "Lowlife",
    "kind": "VST3 and Audio Unit instrument, and runs inside Crate",
-   "about": "Heavy, quick calls and responses: 293 tear-out guns, growls, foghorns and neuro stabs, each with eight macros and a Slam stage that makes every hit land. It’s also an instrument in Crate: choose Gunfinger in any Sound menu.",
-   "artifact": "https://claude.ai/artifact/NisoVdTWkoSSrky7jEHJx1",
-   "manual": "gunfinger/guide.txt",
-   "prefs": "plug"
+   "about": "Bass synth with two layers. Reese: two detunable stacks, a clean mono sub, moving notches, eight effects, and a Performer you draw on, 1 to 16 bars long. Stab: everything Gunfinger had, for quick heavy calls and responses. Play either one or both. 431 sounds, each with eight macros. It’s also an instrument in Crate.",
+   "artifact": "https://claude.ai/artifact/RHtBjQ6PqALitpa9R3pcBT",
+   "version": "1.1.0",
+   "note": "1.1: fixes the crash on the first note, draws far less while you work, and takes in Gunfinger with all 293 of its sounds. Installing builds it on your Mac: a few minutes the first time.",
+   "manual": "lowlife/guide.txt",
+   "build": {
+    "dir": "lowlife",
+    "source": "lowlife/source.json",
+    "installed": "Library/Audio/Plug-Ins/VST3/Lowlife.vst3"
+   }
   },
   {
    "id": "crate-manual",

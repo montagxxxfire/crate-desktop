@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const crypto = require('node:crypto');
 const { execFile } = require('node:child_process');
+const { vst3Dir, explain } = require('./vst3-dir');
 const { app, dialog, ipcMain, shell, BrowserWindow } = require('electron');
 
 const CATALOG = [
@@ -44,8 +45,10 @@ const CATALOG = [
   }
 ];
 
+// VST3s go in the folder chosen in Preferences → My plug-ins (see vst3-dir.js).
+// Audio Units can't: macOS only looks in Components.
 const DEST = {
-  vst3: path.join(os.homedir(), 'Library/Audio/Plug-Ins/VST3'),
+  get vst3() { return vst3Dir(); },
   au: path.join(os.homedir(), 'Library/Audio/Plug-Ins/Components')
 };
 // Tests on Linux use fake bundles; a packaged app only installs on the Mac.
@@ -144,7 +147,7 @@ function init() {
     try {
       await install(id);
       return { ok: true, after: p.after };
-    } catch (err) { return { ok: false, error: err.message }; }
+    } catch (err) { return { ok: false, error: explain(err) }; }
   });
   ipcMain.handle('plugins:remove', async (e, id) => {
     if (!fromPage(e)) return { ok: false, error: 'Not allowed' };
@@ -153,7 +156,7 @@ function init() {
     const r = await dialog.showMessageBox(win, {
       type: 'warning', buttons: ['Remove', 'Cancel'], defaultId: 1, cancelId: 1,
       message: `Remove ${p.name}?`,
-      detail: `This deletes ${p.name} (VST3 and AU) from ~/Library/Audio/Plug-Ins. Projects that use it will show it as missing. You can install it again here.`
+      detail: `This deletes ${p.name} (VST3 and AU) from your plug-in folders. Projects that use it will show it as missing. You can install it again here.`
     });
     if (r.response !== 0) return { ok: false, cancelled: true };
     try { remove(id); return { ok: true }; } catch (err) { return { ok: false, error: err.message }; }
