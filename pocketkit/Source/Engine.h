@@ -5,6 +5,7 @@
 #include "DrumEngine.h"
 #include "Genres.h"
 #include "Slices.h"
+#include "Fills.h"
 
 namespace pkit
 {
@@ -30,7 +31,9 @@ struct SampleData : public juce::ReferenceCountedObject
 struct Pattern
 {
     std::atomic<float> steps[kMaxBars][kPads][kSteps];
-    std::atomic<int> rolls[kMaxBars][kPads][kSteps];       // 0 or 1: one hit; 2 and up: that many, evenly spaced
+    std::atomic<int> rolls[kMaxBars][kPads][kSteps];       // 0 or 1: one hit; 2 and up: that many, evenly spaced; kFlam: a grace note first
+    std::atomic<float> tune[kMaxBars][kPads][kSteps];      // semitones, for this hit only: how one tom plays a whole fill
+    std::atomic<float> ghost[kMaxBars][kSteps]; std::atomic<int> ghostPad[kMaxBars][kSteps];      // the ghost row: quiet hits, each on a drum of its own
     std::atomic<float> nudge[kPads];                        // ms behind (+) or ahead (-) of the beat
     std::atomic<int> bars { 1 };
     // the break: which slice each step plays, and how
@@ -40,10 +43,12 @@ struct Pattern
     Slice brk[kMaxBars][kSteps];
     std::atomic<int> brkBars { 1 };
     Pattern() { clear(); for (auto& n : nudge) n = 0.0f; }
-    void clear() { for (auto& b : steps) for (auto& v : b) for (auto& s : v) s = 0.0f; for (auto& b : rolls) for (auto& v : b) for (auto& s : v) s = 0; }
+    void clear() { for (auto& b : steps) for (auto& v : b) for (auto& s : v) s = 0.0f; for (auto& b : rolls) for (auto& v : b) for (auto& s : v) s = 0; for (auto& b : tune) for (auto& v : b) for (auto& s : v) s = 0.0f; clearGhosts(); }
+    void clearGhosts() { for (auto& b : ghost) for (auto& s : b) s = 0.0f; for (auto& b : ghostPad) for (auto& s : b) s = pk::Snare; }
     void copyFrom (const Pattern& o)
     {
-        for (int b = 0; b < kMaxBars; ++b) for (int v = 0; v < kPads; ++v) for (int s = 0; s < kSteps; ++s) { steps[b][v][s] = o.steps[b][v][s].load(); rolls[b][v][s] = o.rolls[b][v][s].load(); }
+        for (int b = 0; b < kMaxBars; ++b) for (int v = 0; v < kPads; ++v) for (int s = 0; s < kSteps; ++s) { steps[b][v][s] = o.steps[b][v][s].load(); rolls[b][v][s] = o.rolls[b][v][s].load(); tune[b][v][s] = o.tune[b][v][s].load(); }
+        for (int b = 0; b < kMaxBars; ++b) for (int s = 0; s < kSteps; ++s) { ghost[b][s] = o.ghost[b][s].load(); ghostPad[b][s] = o.ghostPad[b][s].load(); }
         for (int b = 0; b < kMaxBars; ++b) for (int s = 0; s < kSteps; ++s) brk[b][s].set (o.brk[b][s]);
         for (int v = 0; v < kPads; ++v) nudge[v] = o.nudge[v].load();
         bars = o.bars.load(); brkBars = o.brkBars.load();
@@ -55,7 +60,7 @@ struct Controls
     pk::VoiceParams pad[kPads];
     bool audible[kPads] { true, true, true, true, true, true, true, true };
     float swing = 0, drive = 0, outDb = 0, room = 0, breakLevel = 0.75f, loopLevel = 0.7f;
-    bool breakOn = false, loopOn = false, separate = false;      // separate: each pad on its own output instead of the main one
+    float ghostLevel = 0.6f; bool ghostOn = true, breakOn = false, loopOn = false, separate = false;      // separate: each pad on its own output instead of the main one
     float brTune = 0, brLen = 1, brLow = 20, brHigh = 20000, brDrive = 0, brCrush = 0, brPunch = 0.5f, brGroove = 1;
 };
 struct Transport { bool playing = false; double ppq = 0, bpm = 120; };
@@ -169,14 +174,16 @@ class Engine
 public:
     Pattern pattern;
     std::atomic<int> playStep { -1 };              // for the window: 0..63, -1 when stopped
+    std::atomic<float> ghostGlow { 0 };
     std::atomic<float> hitGlow[kPads] {};          // last velocity, faded by the window
     // the pads that fired in the block just done, for sending on as MIDI (audio thread only)
-    template <typename F> void eachHit (F&& f) const { for (int i = 0; i < numEvents; ++i) if (events[i].v < kPads) f (events[i].at, events[i].v, events[i].vel); }
+    template <typename F> void eachHit (F&& f) const { for (int i = 0; i < numEvents; ++i) if (events[i].v < kPads && events[i].vel > 0) f (events[i].at, events[i].v, events[i].vel); }
 
     void prepare (double sampleRate)
     {
         sr = (float) sampleRate;
-        for (int v = 0; v < kPads; ++v) synth[v].prepare (v, sr);
+        for (int v = 0; v < kPads; ++v) { synth[v].prepare (v, sr); gsyn[v].prepare (v, sr); }
+        for (auto& s : gsmp) s.release();
         for (auto& s : slices) s.release();
         for (auto& f : brF) f.reset();
         for (auto& s : since) s = 1 << 28;
@@ -222,11 +229,11 @@ public:
             // steps can land early or late (feel, swing, a break's own groove) or split into rolls, so look a little either side
             const long long k0 = (long long) std::floor (ppq * 4.0) - 2, k1 = (long long) std::floor (end * 4.0) + 2;
             const double from = jumped ? ppq - 0.12 : ppq, msBeat = tr.bpm / 60000.0;
-            auto place = [&] (double at, int v, float vel, int step) {
+            auto place = [&] (double at, int v, float vel, int step, float tune = 0, bool ghost = false) {
                 if (at < from || at >= end || at < 0 - 0.12) return;
-                if (at < ppq && since[v < kPads ? v : kPads] < (int) (0.05f * sr)) return;      // the host looped just as this hit was played early
+                const int who = ghost ? kPads + 1 : v < kPads ? v : kPads; if (at < ppq && since[who] < (int) (0.05f * sr)) return;      // the host looped just as this hit was played early
                 const int off = juce::jlimit (0, n - 1, (int) ((at - ppq) / perSample));
-                add (off, v, vel, step); since[v < kPads ? v : kPads] = -off;
+                add (off, v, vel, step, tune, ghost); since[who] = -off;
             };
             const int bb = juce::jlimit (1, kMaxBars, pattern.brkBars.load()), len = bars * kSteps, blen = bb * kSteps;
             for (long long k = k0; k <= k1; ++k)
@@ -236,9 +243,11 @@ public:
                 {
                     const float vel = pattern.steps[i / kSteps][v][s].load (std::memory_order_relaxed); if (vel <= 0) continue;
                     const double at = ((double) k + sw) * 0.25, nd = pattern.nudge[v].load (std::memory_order_relaxed) * msBeat;
-                    const int reps = juce::jlimit (1, 8, pattern.rolls[i / kSteps][v][s].load (std::memory_order_relaxed));
-                    for (int q = 0; q < reps; ++q) if (const double grid = at + 0.25 * q / reps; grid >= ppq - 1.0e-9 || grid + nd >= ppq) place (grid + nd, v, reps == 1 ? vel : vel * (0.7f + 0.3f * (float) (q + 1) / (float) reps), 0);
+                    const int rl = pattern.rolls[i / kSteps][v][s].load (std::memory_order_relaxed), reps = rl == kFlam ? 1 : juce::jlimit (1, 8, rl); const float tn = pattern.tune[i / kSteps][v][s].load (std::memory_order_relaxed);
+                    if (rl == kFlam && (at >= ppq - 1.0e-9 || at + nd >= ppq)) place (at + nd - 27.0 * msBeat, v, vel * 0.4f, 0, tn);
+                    for (int q = 0; q < reps; ++q) if (const double grid = at + 0.25 * q / reps; grid >= ppq - 1.0e-9 || grid + nd >= ppq) place (grid + nd, v, reps == 1 ? vel : vel * (0.7f + 0.3f * (float) (q + 1) / (float) reps), 0, tn);
                 }
+                if (c.ghostOn) if (const float vel = pattern.ghost[i / kSteps][s].load (std::memory_order_relaxed); vel > 0) { const int v = pattern.ghostPad[i / kSteps][s].load (std::memory_order_relaxed) & 7; const double at = ((double) k + sw) * 0.25, nd = (double) pattern.nudge[v].load (std::memory_order_relaxed) * msBeat; if (at >= ppq - 1.0e-9 || at + nd >= ppq) place (at + nd, v, vel, 0, 0, true); }
                 if (! c.breakOn || breakData == nullptr) continue;
                 const int bi = (int) (((k % blen) + blen) % blen); const auto& b = pattern.brk[bi / kSteps][bi % kSteps]; const int sl = b.slice;
                 if (sl == kRest) { place ((double) k * 0.25, 200, 1, 0); continue; }
@@ -287,6 +296,8 @@ public:
                 float l = 0, r = 0;
                 if (synth[v].isActive()) l = r = synth[v].render();
                 for (auto& s : smp[v]) if (s.active()) s.render (l, r);
+                if (gsyn[v].isActive()) { const float q = gsyn[v].render() * gvel[v]; l += q; r += q; }
+                for (int q = 0; q < 4; ++q) if (gsmpPad[q] == v && gsmp[q].active()) gsmp[q].render (l, r);
                 l *= gainL[v]; r *= gainR[v];
                 if (c.separate && padOut != nullptr && padOut[v][0] != nullptr) { padOut[v][0][i] = l; padOut[v][1][i] = r; }
                 else { L += l; R += r; }
@@ -315,24 +326,33 @@ public:
     }
 
 private:
-    struct Ev { int at, v; float vel; int step; };
-    void add (int at, int v, float vel, int step = 0) { if (numEvents < (int) std::size (events)) events[numEvents++] = { at, v, vel, step }; }
+    struct Ev { int at, v; float vel; int step; float tune; bool ghost; };
+    void add (int at, int v, float vel, int step = 0, float tune = 0, bool ghost = false) { if (numEvents < (int) std::size (events)) events[numEvents++] = { at, v, vel, step, tune, ghost }; }
     static float ceiling (float x) { const float a = std::abs (x); if (a <= 0.9f) return x; const float y = 0.9f + 0.1f * std::tanh ((a - 0.9f) * 10.0f); return x < 0 ? -y : y; }
 
     void fire (const Ev& ev, const Controls& c)
     {
         if (ev.v == 200) { for (auto& s : slices) s.fade (sr); return; }
         if (ev.v == 100) { fireSlice (ev); return; }
-        const int v = ev.v;
+        const int v = ev.v; auto P = c.pad[v]; P.tune += ev.tune;
+        if (ev.ghost) { fireGhost (v, juce::jlimit (0.0f, 1.0f, ev.vel * c.ghostLevel / 0.6f), P); return; }
         hitGlow[v] = ev.vel;
         if (v == pk::ClosedHat) { synth[pk::OpenHat].choke(); for (auto& s : smp[pk::OpenHat]) s.fade (0.03f, sr); }
-        if (pad[v] == nullptr) { for (auto& s : smp[v]) s.fade (0.01f, sr); synth[v].trigger (ev.vel, c.pad[v]); return; }
+        if (pad[v] == nullptr) { for (auto& s : smp[v]) s.fade (0.01f, sr); synth[v].trigger (ev.vel, P); return; }
         synth[v].choke();
         for (auto& s : smp[v]) s.fade (0.01f, sr);     // the last hit gives way to this one without a click
         turn[v] ^= 1;
         int alt = -1;
         if (const int have = (int) pad[v]->alts.size(); have > 0) { const int t = std::max (1, pad[v]->takes), levels = std::max (1, have / t); alt = juce::jlimit (0, levels - 1, (int) (ev.vel * (float) levels)) * t + (take[v]++ % t); }
-        smp[v][turn[v]].start (pad[v], ev.vel, c.pad[v], sr, alt);
+        smp[v][turn[v]].start (pad[v], ev.vel, P, sr, alt);
+    }
+    // the same drum barely touched: on voices of its own, so it never cuts the main hit short; darker, shorter and softer at the front
+    void fireGhost (int v, float vel, pk::VoiceParams P)
+    {
+        ghostGlow = vel; vel *= 0.8f; P.punch *= 0.6f; P.tone = juce::jlimit (0.0f, 1.0f, P.tone - 0.05f); P.tune += ((ghostTake * 7) % 5 - 2) * 0.08f; ++ghostTake;
+        if (pad[v] == nullptr) { P.decay = std::max (0.1f, P.decay * 0.7f); gvel[v] = 1; gsyn[v].trigger (vel, P); return; }
+        P.decay = std::min (P.decay, 0.86f); int alt = -1; if (const int have = (int) pad[v]->alts.size(); have > 0) { const int t = std::max (1, pad[v]->takes), levels = std::max (1, have / t); alt = juce::jlimit (0, levels - 1, (int) (vel * (float) levels)) * t + (take[v]++ % t); }
+        for (int q = 0; q < 4; ++q) if (gsmpPad[q] == v) gsmp[q].fade (0.012f, sr); turnG = (turnG + 1) & 3; gsmpPad[turnG] = v; gsmp[turnG].start (pad[v], vel, P, sr, alt);
     }
     void fireSlice (const Ev& ev)
     {
@@ -376,8 +396,9 @@ private:
     float sr = 44100.0f;
     pk::DrumVoice synth[kPads];
     SampleVoice smp[kPads][2], preview;
+    pk::DrumVoice gsyn[kPads]; SampleVoice gsmp[4]; int gsmpPad[4] { -1, -1, -1, -1 }, turnG = 0, ghostTake = 0; float gvel[kPads] {};
     int turn[kPads] {}, take[kPads] {};
-    SliceVoice slices[2]; int turnB = 0, since[kPads + 1] {}, heldN = 0;
+    SliceVoice slices[2]; int turnB = 0, since[kPads + 2] {}, heldN = 0;
     pk::Biquad brF[4]; float lowNow = -1, highNow = -1, brTuneNow = 0, brLenNow = 1, brPunchNow = 0, heldB[2] {}; double stepSamples = 5000;
     juce::Reverb verb;
     float gainL[kPads] {}, gainR[kPads] {}, loopGain = 0, roomNow = 0, outGain = 1.0f;

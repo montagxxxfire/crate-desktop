@@ -19,7 +19,7 @@ public:
     juce::AudioProcessorEditor* createEditor() override; bool hasEditor() const override { return true; }
     const juce::String getName() const override { return JucePlugin_Name; }
     bool acceptsMidi() const override { return false; } bool producesMidi() const override { return false; }
-    double getTailLengthSeconds() const override { return 2; }
+    double getTailLengthSeconds() const override { return tail; }
     int getNumPrograms() override { return 1; } int getCurrentProgram() override { return 0; } void setCurrentProgram(int) override {}
     const juce::String getProgramName(int) override { return {}; } void changeProgramName(int, const juce::String&) override {}
     void getStateInformation(juce::MemoryBlock&) override; void setStateInformation(const void*, int) override;
@@ -39,6 +39,8 @@ public:
     juce::File writeTempWav() const; bool writeWav(const juce::File&) const;
     static void set(juce::RangedAudioParameter* p, float v) { p->setValueNotifyingHost(v); }
 
+    // a sound of your own for the convolution: kept in Crate FX's folder, so a project finds it again
+    juce::String irFile; juce::AudioBuffer<float> irBuf; double irSr = 48000; bool loadIr(const juce::File&, bool keepCopy);
     std::vector<Clip::Ptr> gens; int gen = -1; juce::String status; std::atomic<int> revision{ 0 };
     std::atomic<bool> preview{ false }; std::atomic<float> playhead{ -1 }, peak{ 0 };
     std::atomic<int> capture{ 0 };                    // 0 idle, 1 waiting for the bar, 2 recording, 3 stopping on the bar
@@ -60,6 +62,7 @@ private:
     rp::State live; Clip::Ptr playing; std::unique_ptr<rp::Engine> engine; bool wasPreview = false, wasSynced = false; // audio thread
     juce::AudioBuffer<float> capBuf; std::atomic<int> capLen{ 0 }; std::atomic<bool> capReady{ false }; std::atomic<double> capBpm{ 0 }; double sr = 48000;
     std::vector<Clip::Ptr> keep; juce::AudioFormatManager formats;
+    std::unique_ptr<rir::Conv> conv, convOld; std::atomic<bool> convBusy{ false }; void convTick(); std::atomic<float> tail{ 2 };
     std::atomic<bool> busy{ false }; std::atomic<int> done{ 0 }; juce::ThreadPool pool{ juce::ThreadPoolOptions{}.withNumberOfThreads(1) };
     JUCE_DECLARE_WEAK_REFERENCEABLE(CrateBassProcessor) JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(CrateBassProcessor)
     std::unique_ptr<cor::Engine> xy; juce::String xyName; cor::Patch xyLive; double xyFree = 0;

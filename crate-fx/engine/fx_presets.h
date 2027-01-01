@@ -1,6 +1,6 @@
 // Made by scripts/import-fx-presets.js. Don't edit by hand.
 struct FxPreset { uint8_t mod; const char* name; const char* text; };   // text: setting=value, the rest stay at their defaults
-constexpr int NFXP = 273;
+constexpr int NFXP = 303;
 inline const FxPreset& fxPreset(int i) { static const FxPreset t[NFXP] = {
     { 0, "12-bit", "0=.784 1=.667 2=.600 3=1.000" },
     { 0, "8-bit", "0=.588 1=.333 2=.600 3=1.000" },
@@ -275,5 +275,35 @@ inline const FxPreset& fxPreset(int i) { static const FxPreset t[NFXP] = {
     { 31, "Narrow", "0=.500 1=.500 2=.250" },
     { 31, "Extra wide", "0=.500 1=.500 2=1.000" },
     { 31, "Mono left", "0=.500 1=.100 2=.000" },
+    { 32, "Small bright room", "0=0.0039 2=0 1=.4 3=.3 6=.25" },
+    { 32, "Drum room", "0=0.0078 3=.25 6=.3" },
+    { 32, "Big drums", "0=0.0118 1=.55 3=.3 6=.35" },
+    { 32, "Vocal plate", "0=0.0588 2=.3 3=.45 6=.25" },
+    { 32, "Dark hall behind", "0=0.0392 2=.45 3=.35 4=.72 6=.35" },
+    { 32, "Cathedral pad", "0=0.0471 1=.6 3=.35 6=.55" },
+    { 32, "Surf spring", "0=0.0745 3=.4 6=.4" },
+    { 32, "Guitar cab: crunch", "0=0.0902 3=0 6=1" },
+    { 32, "Guitar cab: modern", "0=0.1020 3=0 6=1" },
+    { 32, "Guitar cab: clean", "0=0.1059 3=0 6=1" },
+    { 32, "Guitar cab: warm", "0=0.1098 3=0 6=1" },
+    { 32, "Tiny amp", "0=0.1216 3=0 6=1" },
+    { 32, "Bass cab: rock", "0=0.1294 3=0 6=1" },
+    { 32, "Bass cab: reggae", "0=0.1412 3=0 6=1" },
+    { 32, "Bass cab: grind", "0=0.1451 3=0 6=1" },
+    { 32, "Ring through a ride", "0=0.2000 3=.45 6=.4" },
+    { 32, "Hat dust", "0=0.1922 3=.5 6=.5" },
+    { 32, "Snare bloom", "0=0.1725 3=.35 6=.45" },
+    { 32, "Kick thump", "0=0.1529 3=.1 4=.5 6=.5" },
+    { 32, "Gong wash", "0=0.2118 1=.5 3=.3 6=.5" },
+    { 32, "Backwards hall", "0=0.0353 1=.35 3=.4 5=1 6=.5" },
+    { 32, "Backwards crash", "0=0.2078 1=.3 3=.5 5=1 6=.5" },
+    { 32, "In a drainpipe", "0=0.2196 3=.2 6=.6" },
+    { 32, "Submarine", "0=0.2314 3=.15 6=.55" },
+    { 32, "Canyon shout", "0=0.2510 3=.4 6=.35" },
+    { 32, "Shimmer", "0=0.2824 1=.5 3=.45 6=.5" },
+    { 32, "Plays a chord", "0=0.2863 3=.4 6=.6" },
+    { 32, "Ghosts", "0=0.2941 3=.35 6=.7" },
+    { 32, "Laser rain", "0=0.2980 3=.5 6=.35" },
+    { 32, "Chopper", "0=0.3059 3=.4 6=.5" },
 }; return t[i]; }
-constexpr int fxFirst(int m) { constexpr int f[] = { 0, 11, 25, 31, 37, 51, 57, 65, 73, 84, 90, 105, 115, 126, 137, 148, 158, 167, 177, 187, 193, 198, 206, 212, 219, 226, 234, 241, 246, 251, 257, 264, 273 }; return f[m]; }
+constexpr int fxFirst(int m) { constexpr int f[] = { 0, 11, 25, 31, 37, 51, 57, 65, 73, 84, 90, 105, 115, 126, 137, 148, 158, 167, 177, 187, 193, 198, 206, 212, 219, 226, 234, 241, 246, 251, 257, 264, 273, 303 }; return f[m]; }

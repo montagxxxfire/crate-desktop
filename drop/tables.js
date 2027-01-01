@@ -1,0 +1,11 @@
+// Takes the Drop Builder's own tables (styles, rhythms, beats, shapes) out of Crate's page, so the plug-in and the page never drift apart.
+// Run after changing the Drop Builder: node drop/tables.js
+const fs=require('fs'),path=require('path'),s=fs.readFileSync(path.join(__dirname,'../app/crate.html'),'utf8');
+const a=s.indexOf('const DP=(()=>{'),z=s.indexOf('DROP BUILDER: end',a),t=s.slice(a,z);
+function grab(name){const m=new RegExp('(?:const |,|, *)'+name+'=').exec(t);if(!m)throw Error('no '+name);let i=m.index+m[0].length,d=0,q='',b=i;for(;;i++){const c=t[i];if(q){if(c==='\\')i++;else if(c===q)q='';continue}if(c==="'"||c==='"'||c==='`'){q=c;continue}if('[{('.includes(c))d++;if(']})'.includes(c)){d--;if(!d)break}}return t.slice(b,i+1)}
+const X='................',o={};
+for(const k of ['R','FILL','P','D2','G','FORM','BEATS','MIX','COL','WHY','SDST'])o[k]=new Function('X','return '+grab(k))(X);
+// Solstice sounds that suit each style, by its own groups: for the calls, then the answers
+o.SOL={neuro:[['Reese and Neuro'],['Growls','Talking','Fills and Stutters']],jump:[['Growls','Foghorns'],['Talking','Screeches','Metal']],roll:[['Reese and Neuro','Subs and 808s'],['Reese and Neuro']],fog:[['Foghorns'],['Growls','Foghorns']],dance:[['Stabs and Plucks','Reese and Neuro'],['Growls','Talking']],liquid:[['Subs and 808s','Reese and Neuro'],['Stabs and Plucks','Leads']],jungle:[['Subs and 808s'],['Reese and Neuro','Foghorns']],tech:[['Reese and Neuro'],['Foghorns','Metal']],half:[['Growls'],['Talking','Metal','Fills and Stutters']],dub:[['Growls','Talking'],['Screeches','Metal','Fills and Stutters']],techno:[['Subs and 808s','Reese and Neuro'],['Metal','Foghorns']],ukg:[['Reese and Neuro','Subs and 808s'],['Stabs and Plucks','Talking']],house:[['Subs and 808s','Reese and Neuro'],['Stabs and Plucks','Leads']]};
+const out=JSON.stringify(o),f=path.join(__dirname,'Assets/tables.json');
+if(process.argv[2]==='--check'){if(!fs.existsSync(f)||fs.readFileSync(f,'utf8')!==out){console.error('drop/Assets/tables.json is out of date: run node drop/tables.js');process.exit(1)}console.log('Tables match the page')}else{fs.writeFileSync(f,out);console.log(Object.keys(o).join(' '),out.length)}

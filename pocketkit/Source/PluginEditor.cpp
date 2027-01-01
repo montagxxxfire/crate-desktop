@@ -61,9 +61,10 @@ Editor::Editor (Processor& p)
     barsBox.addItem ("1 bar", 1); barsBox.addItem ("2 bars", 2); barsBox.addItem ("3 bars", 3); barsBox.addItem ("4 bars", 4);
     barsBox.onChange = [this] { if (barsBox.getSelectedId() != proc.engine.pattern.bars) { rows.bar = std::min (rows.bar, barsBox.getSelectedId() - 1); proc.setBars (barsBox.getSelectedId()); } };
     for (int i = 0; i < kMaxBars; ++i) { auto* c = barChips.add (new Chip (juce::String (i + 1))); c->setTooltip ("Edit bar " + juce::String (i + 1)); c->onClick = [this, i] { rows.bar = i; syncAll(); }; addAndMakeVisible (c); }
-    int k = 0; for (auto* n : { "Snare roll", "Tom run", "Build", "Drop", "Stutter", "Shuffle" }) fillBox.addItem (n, ++k);
-    fillLenBox.addItem ("Last beat", 4); fillLenBox.addItem ("2 beats", 8); fillLenBox.addItem ("3 beats", 12);
-    fillBox.onChange = [this] { if (proc.fillType == fillBox.getSelectedId() - 1) return; proc.mark(); proc.fillType = fillBox.getSelectedId() - 1; if (proc.hasFill) proc.makeFill (false); };
+    for (auto* group : { "Toms", "Snare", "Whole kit", "Electronic" }) { fillBox.addSectionHeading (group); for (int k = 0; k < kNumFills; ++k) if (juce::String (pkit::fillStyles()[(size_t) k].group) == group) fillBox.addItem (pkit::fillStyles()[(size_t) k].name, k + 1); }
+    fillBox.addSeparator(); fillBox.addItem ("Surprise me", 90);
+    fillLenBox.addItem ("Last beat", 4); fillLenBox.addItem ("2 beats", 8); fillLenBox.addItem ("3 beats", 12); fillLenBox.addItem ("Whole bar", 16);
+    fillBox.onChange = [this] { const int was = fillBox.getSelectedId() == 90 ? 1 + juce::Random::getSystemRandom().nextInt (kNumFills) : 0; if (was > 0) fillBox.setSelectedId (was, juce::dontSendNotification); if (fillBox.getSelectedId() < 1) return; say (pkit::fillStyles()[(size_t) fillBox.getSelectedId() - 1].about); if (proc.fillType == fillBox.getSelectedId() - 1) return; proc.mark(); proc.fillType = fillBox.getSelectedId() - 1; if (proc.hasFill) proc.makeFill (false); };
     fillLenBox.onChange = [this] { if (proc.fillLen == fillLenBox.getSelectedId()) return; proc.mark(); proc.fillLen = fillLenBox.getSelectedId(); if (proc.hasFill) proc.makeFill (false); };
     fillB.setTooltip ("A fill at the end of the last bar (again for another)"); fillB.onClick = [this] { proc.mark(); rows.bar = proc.engine.pattern.bars - 1; proc.makeFill (true); };
     noFill.onClick = [this] { proc.mark(); proc.removeFill(); };
@@ -305,7 +306,7 @@ void Editor::paint (juce::Graphics& g)
         if (lib.busy()) { t = lib.status(); if (lib.numToDo() > 0) t << "  " << juce::roundToInt (lib.progress() * 100) << "% of " << lib.numToDo(); }
         else if (page == 0) t = juce::String (map.numShown()) + " sounds. Click to hear, double-click to put on the pad, sweep to audition, scroll to zoom, right-drag to move.";
         else if (page == 3) t = "Drag the lines to move cuts, double-click to add or remove one. Draw in the steps below; right-click a step for silence or hold.";
-        else if (page == 5) t = "Draw strokes; Shift for ghost notes, Alt-click for flams, drags, doubles, buzzes and rimshots, right-drag for how hard.";
+        else if (page == 5) t = "Click a drum to hear and change it. New take plays it again differently. Notes shows every stroke.";
         else if (page == 6 + pk::JungleFace) t = "The same break as on the Break page. Drop a loop of yours here to cut it up.";
         else if (page >= 6) t = faceTip (page - 6) + ". It writes the steps below" + (proc.engine.pattern.bars > 1 && ! proc.allBars ? ", on bar " + juce::String (rows.bar + 1) : juce::String()) + ".";
         else if (page == 4) t = "Click a name to change the instrument, draw the hits, right-drag for velocity. Drop a sample of yours on any layer.";
@@ -349,7 +350,7 @@ void Editor::resized()
         auto b1 = a.removeFromTop (25); a.removeFromTop (4); auto b2 = a.removeFromTop (25);
         put (b1, barsBox, 82); for (auto* c : barChips) put (b1, *c, 32, 3);
         putR (b1, exportB, 64); putR (b1, dragL, 104); putR (b1, dragR, 80); putR (b1, dragA, 86); putR (b1, dragM, 80);
-        put (b2, fillB, 46); put (b2, fillBox, 106); put (b2, fillLenBox, 92); put (b2, noFill, 62); put (b2, clear, 54);
+        put (b2, fillB, 46); put (b2, fillBox, 128); put (b2, fillLenBox, 92); put (b2, noFill, 62); put (b2, clear, 54);
         sync.setBounds (b2.removeFromRight (150));
     }
 

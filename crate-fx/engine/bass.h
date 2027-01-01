@@ -43,10 +43,10 @@ inline float hash01(int n) { uint32_t h = (uint32_t)n * 2654435761u; h ^= h >> 1
 // ---------- parameters ----------
 enum { SAMPLER, DRIVE, NOTCH, COMB, FILTER, SHIFT, SQUASH, PUNCH, SPACE, WIDTH, PHASE, GATE, GLITCH, ECHO, FILTER2, PITCH,
     // Crate's other effects. These came later, so their settings are numbered after everything older.
-    EQ, PEQ, COMP, LIMIT, NGATE, CHORUS, FLANGER, PHASER, TREM, VINYL, STUTTER, REVERSE, SWEEP, AUTOF, TALK, UTIL, NMOD };
+    EQ, PEQ, COMP, LIMIT, NGATE, CHORUS, FLANGER, PHASER, TREM, VINYL, STUTTER, REVERSE, SWEEP, AUTOF, TALK, UTIL, CONV, NMOD };
 constexpr int NOLD = 16;
 enum { G_RATE = NOLD * 4, G_SHAPE, G_SUB, G_BLEND, G_PITCH, G_OUT, G_START, G_LEN, G_LOCUT, G_HICUT, G_SUBLEV, G_SUBSAT, G_SUBOCT, P_NEW };
-constexpr int NEWN[NMOD - NOLD] = { 4, 13, 6, 4, 5, 4, 6, 7, 5, 4, 4, 2, 8, 9, 7, 3 };   // how many settings each newer effect has
+constexpr int NEWN[NMOD - NOLD] = { 4, 13, 6, 4, 5, 4, 6, 7, 5, 4, 4, 2, 8, 9, 7, 3, 7 };   // how many settings each newer effect has
 constexpr int modCount(int m) { return m < NOLD ? 4 : NEWN[m - NOLD]; }
 constexpr int modBase(int m) { if (m < NOLD) return m * 4; int b = P_NEW; for (int i = NOLD; i < m; i++) b += NEWN[i - NOLD]; return b; }
 constexpr int NPARAM = modBase(NMOD - 1) + modCount(NMOD - 1);
@@ -54,14 +54,14 @@ constexpr int NPARAM = modBase(NMOD - 1) + modCount(NMOD - 1);
 inline int modOf(int p) { if (p < NOLD * 4) return p / 4; if (p < G_SUBLEV) return NMOD; if (p < P_NEW) return NMOD + 1; int m = NOLD; while (p >= modBase(m) + modCount(m)) m++; return m; }
 constexpr int NMACRO = 8, NSTEP = 16, MAXMAP = 128;
 constexpr const char* MODKEY = "SDNCFBOPRWATLEVI"; // patch-text letter per module; G = global, U = sub
-constexpr const char* NEWKEY = "EQCLGHFPTVSRNWYU"; // the newer ones are a $ and a letter
+constexpr const char* NEWKEY = "EQCLGHFPTVSRNWYUB"; // the newer ones are a $ and a letter
 inline const char* moduleName(int m) {
     static const char* n[] = { "Sampler", "Drive", "Notch", "Comb", "Filter", "Shift", "Squash", "Punch", "Space", "Width", "Phase", "Gate", "Glitch", "Echo", "Filter 2", "Pitch",
-        "EQ", "Pro EQ", "Compressor", "Limiter", "Noise gate", "Chorus", "Flanger", "Phaser", "Tremolo", "Vinyl", "Stutter", "Reverse", "Notch sweep", "Auto filter", "Talker", "Utility", "Global" };
+        "EQ", "Pro EQ", "Compressor", "Limiter", "Noise gate", "Chorus", "Flanger", "Phaser", "Tremolo", "Vinyl", "Stutter", "Reverse", "Notch sweep", "Auto filter", "Talker", "Utility", "Convolution", "Global" };
     return n[m];
 }
 // Crate's effect groups: Tone, Space, Movement, Dirt, Glitch, Pitch, Dynamics
-inline int moduleGroup(int m) { static const uint8_t g[] = { 3, 3, 2, 2, 0, 5, 0, 0, 1, 2, 3, 4, 4, 1, 0, 5, 0, 0, 6, 6, 6, 2, 2, 2, 2, 3, 4, 4, 2, 2, 2, 0 }; return g[m]; }
+inline int moduleGroup(int m) { static const uint8_t g[] = { 3, 3, 2, 2, 0, 5, 0, 0, 1, 2, 3, 4, 4, 1, 0, 5, 0, 0, 6, 6, 6, 2, 2, 2, 2, 3, 4, 4, 2, 2, 2, 0, 1 }; return g[m]; }
 struct PInfo { const char* name; float def; };
 inline const PInfo& pinfo(int p) {
     static const PInfo t[NPARAM] = {
@@ -99,7 +99,8 @@ inline const PInfo& pinfo(int p) {
         {"Rate", .16f}, {"Depth", .6f}, {"Centre", .5f}, {"Reso", .4f}, {"Notches", .6f}, {"Shape", 0}, {"Stereo", .2f}, {"Mix", 1},
         {"Rate", .33f}, {"Depth", .7f}, {"Cutoff", .4f}, {"Reso", .4f}, {"Type", 0}, {"Shape", 0}, {"Drive", .2f}, {"Follow", .5f}, {"Mix", 1},
         {"Rate", .26f}, {"From", .1f}, {"To", .5f}, {"Sharp", .5f}, {"Shape", 0}, {"Lift", .5f}, {"Mix", .8f},
-        {"Gain", .5f}, {"Pan", .5f}, {"Width", .5f} };
+        {"Gain", .5f}, {"Pan", .5f}, {"Width", .5f},
+        {"Sound of", 9 / 255.f}, {"Length", .5f}, {"Pre-delay", 0}, {"Low cut", .18f}, {"High cut", 1}, {"Backwards", 0}, {"Mix", .35f} };
     return t[p];
 }
 
@@ -154,6 +155,7 @@ struct Txt {
 inline void fHz(Txt& t, float h) { if (h >= 1000) t.f(h / 1000, 1).s(" kHz"); else t.f(h, 0).s(" Hz"); }
 inline void fPct(Txt& t, float v) { t.f(v * 100, 0).ch('%'); }
 inline void fSgn(Txt& t, float v, int dp, const char* u) { if (v > 0.0001f) t.ch('+'); t.f(v, dp).s(u); }
+inline const char* irName(int i); inline int irIndex(float v); inline float irSeconds(int i); inline int irKind(int i);     // the convolution's sounds live in ir.h
 inline void formatParam(int p, float v, char* out, int cap) {
     Txt t(out, cap);
     static const char* div[NDIV] = { "2 bars", "1 bar", "3/4", "1/2", "1/4", "1/8 dot", "1/8", "1/8 trip", "1/16", "1/16 trip", "1/32" };
@@ -210,6 +212,7 @@ inline void formatParam(int p, float v, char* out, int cap) {
         case AUTOF: if (q == 0) rate(); else if (q == 2) fHz(t, cutHz(v)); else if (q == 4) { static const char* a[] = { "Low pass", "Band pass", "High pass" }; t.s(a[pickN(v, 3)]); } else if (q == 5) t.s(shp[pickN(v, 5)]); else if (q == 7) fSgn(t, bip(v) * 100, 0, "%"); else fPct(t, v); return;
         case TALK: if (q == 0) rate(); else if (q == 1 || q == 2) t.s(vw[pickN(v, 6)]); else if (q == 4) t.s(shp[pickN(v, 5)]); else if (q == 5) fSgn(t, bip(v) * 12, 0, " st"); else fPct(t, v); return;
         case UTIL: if (q == 0) fSgn(t, bip(v) * 24, 1, " dB"); else if (q == 1) { int k = (int)floorF(fabsF(bip(v)) * 100 + .5f); if (!k) t.s("Centre"); else t.s(bip(v) < 0 ? "L " : "R ").i(k); } else t.f(v * 200, 0).ch('%'); return;
+        case CONV: if (q == 0) t.s(irName(irIndex(v))); else if (q == 1) t.f(exp2F((v * 2 - 1) * 1.6f) * 100, 0).ch('%'); else if (q == 2) t.f(v * v * 250, 0).s(" ms"); else if (q == 3) { if (v < .01f) t.s("Off"); else fHz(t, eqHz(v)); } else if (q == 4) { if (v > .995f) t.s("Off"); else fHz(t, eqHz(v)); } else if (q == 5) t.s(v > .5f ? "On" : "Off"); else fPct(t, v); return;
         default: fPct(t, v); } }
     }
 }
@@ -218,7 +221,7 @@ inline void formatParam(int p, float v, char* out, int cap) {
 struct Map { int macro, param; float depth; };
 struct Step { int8_t src, rev, mute, reps; };
 #include "mods.h"
-inline bool canMove(int p) { return p != G_OUT && p != G_PITCH && p != G_START && p != G_LEN && p != G_RATE && p != G_SHAPE; } // those belong to the player, not the rack
+inline bool canMove(int p) { return p != G_OUT && p != G_PITCH && p != G_START && p != G_LEN && p != G_RATE && p != G_SHAPE && p != modBase(CONV) && p != modBase(CONV) + 1 && p != modBase(CONV) + 5; } // those belong to the player, not the rack
 struct State {
     char name[32];
     float base[NPARAM];
@@ -404,7 +407,9 @@ struct Hilbert {
 // ---------- the rack ----------
 // an effect's own LFO shapes
 inline float lfoShape(int s, double q, int salt) { float p = (float)(q - floorD(q)); switch (s) { case 0: return sinTurn(p); case 1: return 1 - 2 * p; case 2: return 2 * p - 1; case 3: return p < .5f ? 1.f : -1.f; default: return hash01((int)floorD(q) + 77 + salt) * 2 - 1; } }
+inline void convRun(void* c, float* L, float* R, int n, float sr, const float* p);
 struct Rack {
+    void* conv = nullptr; // rir::Conv, given by whoever owns the rack. Without one the convolution lets sound through untouched
     float sr = 48000; float e[NPARAM]; float en[NMOD]; uint8_t ord[NMOD]; bool fresh = true; float dip = 1; float lfo = 0, lfoR = 0;
     // module state
     float shPh = 0, shL = 0, shR = 0; Svf sF[2], sF2[2];
@@ -592,6 +597,7 @@ struct Rack {
             for (int j = 0; j < 3; j++) { float f = A[j] * exp2F(log2F(B[j] / A[j]) * t + up), g = gOf(clampF(f, 60, sr * .4f), sr); for (int c = 0; c < 2; c++) for (int i = 0; i < n; i++) { if (j == 0) tmpB[c][i] = 0; fm[c][j].run(ch[c][i], g, k); tmpB[c][i] += fm[c][j].bp * k * G[j] * 2.2f; } }
             for (int c = 0; c < 2; c++) for (int i = 0; i < n; i++) ch[c][i] = lerp(ch[c][i], tmpB[c][i], mx); break; }
         case UTIL: { float g = db2g(bip(p[0]) * 24), pn = bip(p[1]), w = p[2] * 2, l = g * (pn > 0 ? 1 - pn : 1), q = g * (pn < 0 ? 1 + pn : 1); for (int i = 0; i < n; i++) { float mi = (L[i] + R[i]) * .5f, si = (L[i] - R[i]) * .5f * w; uG[0][0] += (l - uG[0][0]) * .003f; uG[1][1] += (q - uG[1][1]) * .003f; L[i] = (mi + si) * uG[0][0]; R[i] = (mi - si) * uG[1][1]; } break; }
+        case CONV: { float q[7]; for (int i = 0; i < 7; i++) q[i] = p[i]; if (tgt) { q[0] = tgt[modBase(CONV)]; q[1] = tgt[modBase(CONV) + 1]; q[5] = tgt[modBase(CONV) + 5]; } convRun(conv, L, R, n, sr, q); break; } // its sound, length and direction jump: no gliding through the ones in between
         case WIDTH: {
             float d = p[0], w = p[1] * 2, g = gOf(20 + p[2] * 380, sr), tr = db2g(bip(p[3]) * 12), md = lfoSlow * d * .0011f * sr, base = .009f * sr;
             for (int i = 0; i < n; i++) { float lo[2], hi[2]; for (int c = 0; c < 2; c++) wm[c].run(ch[c][i], g, lo[c], hi[c]);
@@ -824,3 +830,4 @@ inline int whichFxPreset(const State& s, int m) { State q; for (int i = fxFirst(
 inline void rollFx(State& s, int m, uint32_t seed) { Rng r; r.s = seed | 1; for (int i = 0; i < 8; i++) r.next(); int a = fxFirst(m), n = fxFirst(m + 1) - a; useFxPreset(s, a + (int)(r.next() * n)); for (int k = modBase(m); k < modBase(m) + modCount(m); k++) if (r.next() < .6f && !(pinfo(k).name[0] == 'M' && pinfo(k).name[1] == 'i' && pinfo(k).name[2] == 'x')) s.base[k] = clampF(s.base[k] + (r.next() - .5f) * .3f, 0, 1); }
 } // namespace rp
 #include "pictures.h"
+#include "ir.h"

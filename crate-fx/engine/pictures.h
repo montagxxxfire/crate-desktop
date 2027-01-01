@@ -4,7 +4,7 @@
 namespace rp {
 inline float logX(float h, float W) { return log2F(h / 20) / 9.9658f * W; }
 inline float xHz(float u) { return 20 * exp2F(u * 9.9658f); }
-inline bool picMoves(int m) { return m != EQ && m != PEQ && m != UTIL && m != PUNCH && m != SPACE && m != LIMIT; }
+inline bool picMoves(int m) { return m != EQ && m != PEQ && m != UTIL && m != PUNCH && m != SPACE && m != LIMIT && m != CONV; }
 inline float bqMag(const Bq& q, float f, float sr) { float c = sinTurn(f / sr + .25f), s = sinTurn(f / sr), c2 = 2 * c * c - 1, s2 = 2 * s * c, a = q.b0 + q.b1 * c + q.b2 * c2, b = q.b1 * s + q.b2 * s2, d = 1 + q.a1 * c + q.a2 * c2, e = q.a1 * s + q.a2 * s2; return 10 * .30103f * log2F((a * a + b * b + 1e-12f) / (d * d + e * e + 1e-12f)); } // dB
 // v: the effect's settings right now. t: seconds. beat, bpm: the song. env: how loud the input is, 0..1
 template <class G> void drawFx(G& g, int m, const float* v, float W, float H, double t, double beat, float bpm, float env) {
@@ -58,6 +58,7 @@ template <class G> void drawFx(G& g, int m, const float* v, float W, float H, do
     case SWEEP: { int N = NOTCHES[pickN(v[4], 5)]; float f0 = v[2] + own(4, v[0], v[5]) * v[1] * .4f; area([&](float u) { float y = 1; for (int j = 0; j < N; j++) { float o = log2F(xHz(u) / cutHz(clampF(f0 + (j - (N - 1) * .5f) * .1f, 0, 1))) * (2 + 6 * v[3]); y *= 1 - exp2F(-o * o * 1.44f) * v[7]; } return H - 4 - (.12f + y * .72f) * (H - 10); }, 200); break; }
     case AUTOF: filt(clampF(v[2] + own(5, v[0], v[5]) * v[1] * .4f + bip(v[7]) * clampF(env * 1.6f, 0, 1) * .6f, 0, 1), v[3], pickN(v[4], 3) * .5f); break;
     case TALK: { static const float V[6][3] = { { 730, 1090, 2440 }, { 530, 1840, 2480 }, { 270, 2290, 3010 }, { 570, 840, 2410 }, { 300, 870, 2240 }, { 490, 1350, 1690 } }; int a = pickN(v[1], 6), b = pickN(v[2], 6); float k = .5f + .5f * own(6, v[0], v[4]), up = bip(v[5]); static const float A[3] = { .8f, .62f, .42f }; area([&](float u) { float y = 0, h = 80 * exp2F(u * 6.4f); for (int j = 0; j < 3; j++) { float o = log2F(h / (V[a][j] * exp2F(log2F(V[b][j] / V[a][j]) * k + up))); y += exp2F(-o * o * (9 + v[3] * 43)) * A[j]; } return H - 4 - (.06f + (y > .85f ? .85f : y) * lerp(.5f, 1, v[6])) * (H - 10); }, 200); label(VN[k < .5f ? a : b], 7, 14); break; }
+    case CONV: { const int w = irIndex(v[0]); const float sec = irSeconds(w) * exp2F((v[1] * 2 - 1) * 1.6f), len = clampF(sec / 5, .03f, 1); const int kd = irKind(w); const int n = 52; for (int i = 0; i < n; i++) { float u = (i + .5f) / n, q = u / len; if (v[5] > .5f) q = len - u < 0 ? 9 : 1 - q; float ev = q > 1 ? 0 : exp2F(-q * 4.5f); if (kd == 6) ev *= (int)(q * 11 + .5f) % 2 ? .25f : 1; if (kd == 7) ev = q > 1 ? 0 : sinTurn(q * .5f); float h = ev * (.3f + .7f * v[6]) * (.5f + .5f * hash01(i * 3 + w * 7)) * (H - 14); g.tint(.3f + .7f * ev); g.rect(i * W / n + 1, H - 4 - h, W / n - 2, h + 1); } label(irName(w), 7, 13); break; }
     case UTIL: { float r = (M - 6) * (.45f + v[0] * .55f), cx = W / 2 + bip(v[1]) * (W / 2 - 24), rw = r * v[2] * 3.2f; if (rw < 3) rw = 3; g.tint(.25f); g.begin(); for (int i = 0; i < 40; i++) g.pt(cx + sinTurn(i / 40.f) * rw, M + sinTurn(i / 40.f + .25f) * r); g.fill(); g.tint(1); g.ring(cx, M, rw, r); label("L", 6, M + 4); label("R", W - 14, M + 4); break; }
     default: break; }
 }

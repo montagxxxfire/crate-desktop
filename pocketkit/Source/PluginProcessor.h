@@ -11,6 +11,7 @@
 
 namespace pkit
 {
+constexpr int kGhostMix = 8;      // the ghost row writes for several drums at once
 enum Source { srcSynth, srcSample, srcDesign, srcAcoustic, kNumSources };
 
 struct PadState
@@ -67,6 +68,8 @@ public:
     double genreBpm = 90;
     std::atomic<bool> logicNotes { false };      // number MIDI by pad, 36 up, the way Logic's Drum Machine Designer lays out dropped sounds
     bool hasFill = false;
+    int ghostDrum = kGhostMix; float ghostAmount = 0.5f;      // the ghost row: which drum it writes for, and how much
+    void makeGhosts(); void useGhost (int drum); int liftGhosts();
     int fillType = 0, fillLen = 8;
     juce::Point<int> windowSize { 1260, 860 };
 
@@ -200,7 +203,7 @@ private:
     void writeMidi (const juce::File&, bool withLoops, int breakNote, int loopNote) const;
     juce::File tempDir() const;
 
-    std::atomic<float>*raw[kPads][9] {}, *rSwing, *rDrive, *rOut, *rRoom, *rBreak, *rBreakLev, *rLoop, *rLoopLev, *rSync, *rTempo, *rBr[8], *rSeparate, *rMidi;
+    std::atomic<float>*raw[kPads][9] {}, *rSwing, *rDrive, *rOut, *rRoom, *rBreak, *rGhost, *rGhostLev, *rBreakLev, *rLoop, *rLoopLev, *rSync, *rTempo, *rBr[8], *rSeparate, *rMidi;
     SampleData::Ptr heldBreak, loopRaw; std::vector<float> loopCuts; std::vector<juce::uint8> peaksOfLoop; double loopBpm = 0;
     std::vector<int> kinds; const void* kindsOf = nullptr; std::array<pk::Row, kPads> pulled {};
     std::atomic<float> tapped[kPads] {}; struct Rec { double at; int v; float vel; } rec[64]; int numRec = 0;      // rec: audio thread only
@@ -209,7 +212,7 @@ private:
     double freePpq = 0;
     bool wasFree = false;
     float fillBackup[kPads][kSteps] {};
-    int fillRolls[kPads][kSteps] {};
+    int fillRolls[kPads][kSteps] {}, fillGhostPad[kSteps] {}; float fillTune[kPads][kSteps] {}, fillGhosts[kSteps] {};
     juce::uint32 fillSeed = 1;
     juce::Random random;
     SampleData::Ptr held[kPads], heldLoop;

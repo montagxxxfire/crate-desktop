@@ -1,0 +1,13 @@
+#include <cstdio>
+#include <vector>
+#include <cmath>
+#include <ctime>
+#include <memory>
+#include "../engine/ir.h"
+int main() { const float sr = 48000; auto cv = std::make_unique<rir::Conv>(); int bad = 0, n = rir::count(); std::vector<float> L(CRATE_IR_MAX), R(CRATE_IR_MAX); printf("%d responses, %.1f MB\n", n, sizeof(rir::Conv) / 1e6);
+    // exactly what slow convolution gives, with no delay
+    for (int w : { 2, 23, 48, 9 }) { cv->clear(); cv->now = true; cv->have = -1; const int N = 20000; std::vector<float> x(N), y(N), a(N), b(N); unsigned z = 7; for (int i = 0; i < N; i++) { z = z * 1664525 + 1013904223; x[i] = i < 6000 ? ((z >> 8 & 0xffff) / 32768.f - 1) * .3f : 0; y[i] = i % 977 == 0 ? .5f : 0; } auto l = x, r = y; for (int o = 0; o < N;) { int m = std::min(N - o, 1 + (int)(z = z * 1664525 + 1013904223) % 90 & 127); if (m < 1) m = 1; cv->run(&l[o], &r[o], m, sr, rir::Conv::key(w, .5f, false), 0, 20, 20000, 1); o += m; } const int k = cv->len[cv->cur]; double e = 0, s = 0; for (int i = 3000; i < N; i += 7) { double p = 0, q = 0; for (int j = 0; j < k && j <= i; j++) { p += cv->L[j] * x[i - j]; q += cv->R[j] * y[i - j]; } e += (p - l[i]) * (p - l[i]) + (q - r[i]) * (q - r[i]); s += p * p + q * q; } printf("%-20s error %.1f dB\n", rir::ir(w).name, 10 * log10(e / s + 1e-20)); if (e / s > 1e-7) bad++; }
+    // all of them, on a beat: finite, and as loud as each other
+    std::vector<float> in(sr * 4); double p2 = 0; for (size_t i = 0; i < in.size(); i++) { double t = i / sr, k = fmod(t, .5); in[i] = .5 * sin(2 * M_PI * 55 * t) * exp(-k * 6) + .25 * (2 * fmod(t * 220, 1) - 1) * exp(-k * 9) + (k < .02 ? .3 * sin(t * 30000 * sin(t * 90)) : 0); p2 += in[i] * in[i]; } p2 = 10 * log10(p2 / in.size());
+    for (int w = 0; w < n; w++) { clock_t c0 = clock(); cv->have = -1; cv->clear(); cv->want = rir::Conv::key(w, .5f, false); cv->next = -1; cv->build(sr); double mk = (double)(clock() - c0) / CLOCKS_PER_SEC * 1000; auto l = in, r = in; c0 = clock(); for (size_t o = 0; o < in.size(); o += 256) cv->run(&l[o], &r[o], (int)std::min<size_t>(256, in.size() - o), sr, cv->want, 0, 20, 20000, 1); double cpu = (double)(clock() - c0) / CLOCKS_PER_SEC / 4 * 100, e = 0, pk = 0; for (size_t i = 0; i < l.size(); i++) { e += (l[i] * l[i] + r[i] * r[i]) / 2; pk = std::max(pk, (double)fabs(l[i])); } e = 10 * log10(e / l.size() + 1e-20) - p2; bool b = !(e > -14 && e < 9) || !std::isfinite(pk); bad += b; printf("%-26s %-19s %5.2f s  %6.1f dB  peak %.2f  cpu %.1f%%  made in %.0f ms%s\n", rir::ir(w).name, rir::ir(w).group, cv->len[cv->cur] / sr, e, pk, cpu, mk, b ? "  !!" : ""); }
+    printf("bad %d\n", bad); return bad; }

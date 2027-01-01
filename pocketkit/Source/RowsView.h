@@ -17,7 +17,7 @@ public:
 
     void tick()       // called by the window's timer
     {
-        bool dirty = false;
+        bool dirty = false; if (const float h = proc.engine.ghostGlow.exchange (0.0f); h > 0) { ghostGlow = 1; dirty = true; } else if (ghostGlow > 0) { ghostGlow = std::max (0.0f, ghostGlow - 0.14f); dirty = true; }
         const int st = proc.engine.playStep;
         if (st != step) { step = st; dirty = true; }
         for (int v = 0; v < kPads; ++v)
@@ -31,24 +31,25 @@ public:
     void paint (juce::Graphics& g) override
     {
         const auto& P = proc.engine.pattern;
-        for (int v = 0; v < 10; ++v)
+        for (int v = 0; v < kRows; ++v)
         {
-            const bool sel = v == proc.selected, off = v == 8 ? proc.get ("break_on") < 0.5f : v == 9 ? proc.get ("loop_on") < 0.5f || proc.loopPeaks().empty() : false;
-            const auto col = v < 8 ? padColour (v) : v == 8 ? juce::Colour (0xffa9b2c9) : juce::Colour (0xffff9f43);
+            const bool sel = v == proc.selected, off = v == kGhost ? proc.get ("ghost_on") < 0.5f : v == 8 ? proc.get ("break_on") < 0.5f : v == 9 ? proc.get ("loop_on") < 0.5f || proc.loopPeaks().empty() : false;
+            const auto col = v < 8 ? padColour (v) : v == kGhost ? ghostColour (proc.ghostDrum) : v == 8 ? juce::Colour (0xffa9b2c9) : juce::Colour (0xffff9f43);
             auto r = rowRect (v).reduced (0, 1.5f);
             auto name = r.removeFromLeft (kName - 8);
             g.setColour (v == drop ? col.withAlpha (0.45f) : sel ? look::panel2.brighter (0.1f) : look::panel); g.fillRoundedRectangle (name, 7);
             if (sel) { g.setColour (col.withAlpha (0.8f)); g.drawRoundedRectangle (name.reduced (0.5f), 7, 1.3f); }
             if (v < 8 && glow[v] > 0) { g.setColour (col.withAlpha (glow[v] * 0.35f)); g.fillRoundedRectangle (name, 7); }
+            if (v == kGhost && ghostGlow > 0) { g.setColour (col.withAlpha (ghostGlow * 0.3f)); g.fillRoundedRectangle (name, 7); }
             auto tag = name.removeFromLeft (30);
             g.setColour (off ? col.withAlpha (0.3f) : col); g.fillRoundedRectangle (tag.withSizeKeepingCentre (18, 18), 5);
-            g.setColour (look::deep); g.setFont (font (11.5f, true)); g.drawText (v < 8 ? juce::String (v + 1) : v == 8 ? "B" : "L", tag, juce::Justification::centred, false);
+            g.setColour (look::deep); g.setFont (font (11.5f, true)); if (v == kGhost) { g.setColour (look::panel); g.fillRoundedRectangle (tag.withSizeKeepingCentre (15, 15), 4); g.setColour (off ? col.withAlpha (0.4f) : col); } g.drawText (v < 8 ? juce::String (v + 1) : v == kGhost ? "G" : v == 8 ? "B" : "L", tag, juce::Justification::centred, false);
             auto text = name.withTrimmedRight (kButtons);
             const auto two = label (v);
             const float w1 = std::min (74.0f, juce::GlyphArrangement::getStringWidth (font (12.5f, true), two[0]) + 7.0f);
             g.setColour (off ? look::muted : look::ink); g.setFont (font (12.5f, true)); g.drawText (two[0], text.removeFromLeft (w1), juce::Justification::centredLeft, true);
             g.setColour (v < 8 && proc.pads[v].missing ? look::accent : look::muted); g.setFont (font (11.5f)); g.drawText (two[1], text, juce::Justification::centredLeft, true);
-            paintButtons (g, v, off);
+            if (v == kGhost) paintGhostButtons (g, col, off); else paintButtons (g, v, off);
 
             for (int s = 0; s < kSteps; ++s)
             {
@@ -63,6 +64,13 @@ public:
                     break;
                 }
                 g.setColour (s % 4 == 0 ? look::panel2 : look::panel); g.fillRoundedRectangle (c, 4);
+                if (v == kGhost)
+                {
+                    const float x = P.ghost[bar][s]; const auto pc = off ? look::muted : padColour (P.ghostPad[bar][s]);
+                    if (x > 0) { const float d = std::min (c.getWidth(), c.getHeight()) * (0.34f + 0.6f * std::min (1.0f, x / 0.6f)); auto o = c.withSizeKeepingCentre (d, d); g.setColour (pc.withAlpha (0.28f)); g.fillRoundedRectangle (c, 4); g.setColour (pc.withAlpha (0.95f)); g.drawEllipse (o.reduced (1), 1.6f); g.setColour (pc.withAlpha (0.35f)); g.fillEllipse (o.reduced (1)); g.setColour (look::ink); g.setFont (font (10.5f, true)); g.drawText (ghostLetter (P.ghostPad[bar][s]), c, juce::Justification::centred, false); }
+                    if (step >= 0 && step % kSteps == s && step / kSteps == bar) { g.setColour (look::ink.withAlpha (x > 0 ? 0.4f : 0.12f)); g.fillRoundedRectangle (c, 4); }
+                    continue;
+                }
                 const bool now = step >= 0 && step % kSteps == s && (v == 8 || step / kSteps == bar);
                 if (v < 8)
                 {
@@ -72,7 +80,9 @@ public:
                         const auto pc = audible (v) ? col : look::muted;
                         g.setColour (pc.withAlpha (0.25f)); g.fillRoundedRectangle (c, 4);
                         g.setColour (pc.withAlpha (0.45f + 0.55f * x)); g.fillRoundedRectangle (c.withTop (c.getBottom() - std::max (4.0f, c.getHeight() * x)), 4);
-                        if (const int q = P.rolls[bar][v][s]; q > 1) { g.setColour (look::deep); for (int k = 1; k < q; ++k) g.fillRect (c.getX() + c.getWidth() * (float) k / (float) q - 0.8f, c.getY() + 2, 1.6f, c.getHeight() - 4); }
+                        if (const float tn = P.tune[bar][v][s]; std::abs (tn) > 0.05f) { g.setColour (look::ink); g.setFont (font (10.5f, true)); g.drawText ((tn > 0 ? "+" : "") + juce::String (juce::roundToInt (tn)), c, juce::Justification::centred, false); }
+                        if (P.rolls[bar][v][s] == kFlam) { g.setColour (look::deep); g.fillRoundedRectangle (c.getX() + 3, c.getY() + 3, 2.5f, c.getHeight() - 6, 1.2f); }
+                        else if (const int q = P.rolls[bar][v][s]; q > 1) { g.setColour (look::deep); for (int k = 1; k < q; ++k) g.fillRect (c.getX() + c.getWidth() * (float) k / (float) q - 0.8f, c.getY() + 2, 1.6f, c.getHeight() - 4); }
                     }
                 }
                 else
@@ -94,6 +104,7 @@ public:
     juce::String getTooltip() override
     {
         const auto m = getMouseXYRelative(); const int v = rowAt (m.y); if (v < 0) return {};
+        if (v == kGhost) { if (m.x >= kName) return "Ghost hits: quiet strokes between the main ones. Click or drag to draw. Right-click: which drum and how loud. Right-drag: how loud"; switch (ghostButton (m.toFloat())) { case 0: case 1: return "Which drum new ghosts use"; case 2: return "On / off"; case 3: return "Write new ghosts that fit this beat"; case 4: return "How loud the ghosts are"; default: return "Ghost hits. Click for more choices"; } }
         switch (buttonAt (v, m.toFloat()))
         {
             case 0: return v < 8 ? "Previous sound" : v == 8 ? "Previous break (your own: back to how it was recorded)" : "Previous loop";
@@ -103,12 +114,13 @@ public:
         }
         if (m.x < kName && v > 7) return v == 8 ? "Open the break editor. Drop a break here to use it" : "Open the loop maker. Drop a loop here to use it";
         if (m.x < kName) return v < 8 ? "Click to hear and select. Drop a sound here from the map or your computer" : juce::String();
-        return v < 8 ? "Click or drag to draw. Shift: soft hit. Alt-click: roll. Right-drag up or down: velocity" : v == 8 ? "Click: on / off. Right-click or scroll: pick a slice" : juce::String();
+        return v < 8 ? "Click or drag to draw. Shift: soft hit. Alt-click: roll, then flam. Right-drag up or down: velocity, with Shift: pitch" : v == 8 ? "Click: on / off. Right-click or scroll: pick a slice" : juce::String();
     }
     void mouseDown (const juce::MouseEvent& e) override
     {
         const int v = rowAt (e.y); mode = 0;
         if (v < 0) return;
+        if (v == kGhost) { ghostDown (e); return; }
         const int b = buttonAt (v, e.position);
         if (b >= 0) { press (v, b); return; }
         if (e.x < kName)
@@ -123,9 +135,9 @@ public:
             proc.mark();
             rv = v; rs = s;
             auto& x = P.steps[bar][v][s];
-            if (e.mods.isAltDown()) { if (x <= 0) x = 0.75f; auto& q = P.rolls[bar][v][s]; q = q < 2 ? 2 : q == 2 ? 3 : q == 3 ? 4 : q == 4 ? 6 : 0; }
-            else if (e.mods.isPopupMenu()) { mode = 2; if (x <= 0) x = 0.8f; from = x; }
-            else { mode = 1; paintValue = x > 0 ? 0.0f : e.mods.isShiftDown() ? 0.45f : s % 4 == 0 || v <= pk::Clap ? 1.0f : 0.75f; x = paintValue; P.rolls[bar][v][s] = 0; if (paintValue > 0 && proc.engine.playStep < 0) proc.engine.hit (v, paintValue); }
+            if (e.mods.isAltDown()) { if (x <= 0) x = 0.75f; auto& q = P.rolls[bar][v][s]; q = q < 2 ? 2 : q == 2 ? 3 : q == 3 ? 4 : q == 4 ? 6 : q == 6 ? kFlam : 0; }
+            else if (e.mods.isPopupMenu()) { mode = e.mods.isShiftDown() ? 4 : 2; if (x <= 0) x = 0.8f; from = mode == 4 ? P.tune[bar][v][s].load() : x.load(); }
+            else { mode = 1; paintValue = x > 0 ? 0.0f : e.mods.isShiftDown() ? 0.45f : s % 4 == 0 || v <= pk::Clap ? 1.0f : 0.75f; x = paintValue; P.rolls[bar][v][s] = 0; P.tune[bar][v][s] = 0.0f; if (paintValue > 0 && proc.engine.playStep < 0) proc.engine.hit (v, paintValue); }
             if (proc.selected != v) { proc.selected = v; if (onSelect) onSelect(); }
         }
         else if (v == 8)
@@ -140,10 +152,14 @@ public:
     {
         auto& P = proc.engine.pattern;
         if (mode == 1 && e.x >= kName) P.steps[bar][rv][stepAt (e.x)] = paintValue;
+        if (mode == 4) P.tune[bar][rv][rs] = (float) juce::jlimit (-12, 12, juce::roundToInt (from - (float) e.getDistanceFromDragStartY() / 7.0f));
+        if (mode == 5 && e.x >= kName) { const int s = stepAt (e.x); P.ghost[bar][s] = paintValue; if (paintValue > 0) P.ghostPad[bar][s] = nextGhost (s); }
+        if (mode == 6 && e.mouseWasDraggedSinceMouseDown()) P.ghost[bar][rs] = juce::jlimit (0.06f, 0.7f, from - (float) e.getDistanceFromDragStartY() / 110.0f);
+        if (mode == 7) setGhostLevel (e.position.x);
         if (mode == 2) P.steps[bar][rv][rs] = juce::jlimit (0.05f, 1.0f, from - (float) e.getDistanceFromDragStartY() / 80.0f);
         repaint();
     }
-    void mouseUp (const juce::MouseEvent&) override { mode = 0; }
+    void mouseUp (const juce::MouseEvent& e) override { if (mode == 6 && ! e.mouseWasDraggedSinceMouseDown()) ghostStepMenu (rs); if (mode >= 5) proc.changedKit(); mode = 0; }
     void mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w) override
     {
         if (rowAt (e.y) != 8 || e.x < kName || std::abs (w.deltaY) < 0.01f) return;
@@ -157,10 +173,11 @@ public:
     bool isInterestedInFileDrag (const juce::StringArray& f) override { for (auto& x : f) if (Library::isAudio (juce::File (x))) return true; return false; }
     void fileDragMove (const juce::StringArray&, int, int y) override { setDrop (rowAt (y)); }
     void fileDragExit (const juce::StringArray&) override { setDrop (-1); }
-    void filesDropped (const juce::StringArray& f, int, int y) override { int v = rowAt (y); for (auto& x : f) if (Library::isAudio (juce::File (x))) { put (v, x); if (v > 6) break; ++v; } }
+    void filesDropped (const juce::StringArray& f, int, int y) override { int v = rowAt (y); for (auto& x : f) if (Library::isAudio (juce::File (x))) { if (v == kGhost) break; put (v, x); if (v > 6) break; ++v; } }
 
     juce::StringArray label (int v) const
     {
+        if (v == kGhost) return { "Ghosts", proc.ghostDrum == kGhostMix ? juce::String ("a mix of drums") : juce::String (pk::voiceName (proc.ghostDrum)) };
         if (v == 8) return { "Break", proc.brk.missing ? "Missing: " + proc.brk.name : proc.brk.name };
         if (v == 9) return { "Perc loop", proc.loop.path.isEmpty() && ! proc.loop.made ? juce::String ("none yet") : proc.loop.name };
         const auto& p = proc.pads[v];
@@ -171,10 +188,60 @@ public:
     }
 
 private:
-    static constexpr int kName = 352, kButtons = 156;
-    juce::Rectangle<float> rowRect (int v) const { const float h = (float) getHeight() / 10.0f; return { 0, h * (float) v, (float) getWidth(), h }; }
+    static constexpr int kName = 352, kButtons = 156, kRows = 11, kGhost = 10;
+    // the ghost row sits under the pads, above the break: a place on screen for each row number
+    static int placeOf (int v) { return v < 8 ? v : v == kGhost ? 8 : v + 1; }
+    static int rowOf (int place) { return place < 8 ? place : place == 8 ? kGhost : place - 1; }
+    static juce::Colour ghostColour (int d) { return d == kGhostMix ? juce::Colour (0xffc9bcff) : padColour (d); }
+    static const char* ghostLetter (int v) { static const char* n[8] = { "K", "S", "C", "H", "O", "T", "R", "P" }; return n[v & 7]; }
+    int nextGhost (int s) const { if (proc.ghostDrum != kGhostMix) return proc.ghostDrum; static const int m[4] = { pk::Snare, pk::Snare, pk::Rim, pk::Kick }; return m[(s / 2) % 4]; }
+    // previous, next, on / off, new ghosts, how loud
+    juce::Rectangle<float> ghostSpot (int b) const { const auto r = rowRect (kGhost); const float x = (float) (kName - 8 - kButtons); return b < 2 ? juce::Rectangle<float> (x + (float) b * 22, r.getY() + 2, 22, r.getHeight() - 4) : b == 2 ? juce::Rectangle<float> (x + 44, r.getY() + 2, 22, r.getHeight() - 4) : b == 3 ? juce::Rectangle<float> (x + 68, r.getY() + 2, 26, r.getHeight() - 4) : juce::Rectangle<float> (x + 98, r.getY() + 2, 52, r.getHeight() - 4); }
+    int ghostButton (juce::Point<float> p) const { for (int b = 0; b < 5; ++b) if (ghostSpot (b).contains (p)) return b; return -1; }
+    void setGhostLevel (float x) { const auto r = ghostSpot (4).reduced (3, 0); proc.set ("ghost_level", juce::jlimit (0.0f, 1.0f, (x - r.getX()) / r.getWidth())); repaint(); }
+    void paintGhostButtons (juce::Graphics& g, juce::Colour col, bool off)
+    {
+        for (int b = 0; b < 2; ++b) { const auto c = ghostSpot (b).getCentre(); juce::Path p; const float d = b == 0 ? -1.0f : 1.0f; p.startNewSubPath (c.x - 2.5f * d, c.y - 5); p.lineTo (c.x + 2.5f * d, c.y); p.lineTo (c.x - 2.5f * d, c.y + 5); g.setColour (look::lilac); g.strokePath (p, juce::PathStrokeType (2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded)); }
+        { auto s = juce::Rectangle<float> (18, 10).withCentre (ghostSpot (2).getCentre()); g.setColour (off ? look::line2 : look::accent); g.fillRoundedRectangle (s, 5); g.setColour (look::ink); g.fillEllipse (off ? s.getX() + 1 : s.getRight() - 9, s.getY() + 1, 8, 8); }
+        { auto s = juce::Rectangle<float> (15, 15).withCentre (ghostSpot (3).getCentre()); g.setColour (look::lilac); g.drawRoundedRectangle (s, 4, 1.5f); for (auto q : { juce::Point<float> (-3.2f, -3.2f), juce::Point<float> (0, 0), juce::Point<float> (3.2f, 3.2f) }) g.fillEllipse (juce::Rectangle<float> (2.6f, 2.6f).withCentre (s.getCentre() + q)); }
+        { auto r = ghostSpot (4).reduced (3, 0); const float y = r.getCentreY(), v = proc.get ("ghost_level"); g.setColour (look::line2); g.fillRoundedRectangle (r.getX(), y - 1.5f, r.getWidth(), 3, 1.5f); g.setColour (off ? look::muted : col); g.fillRoundedRectangle (r.getX(), y - 1.5f, r.getWidth() * v, 3, 1.5f); g.setColour (look::ink); g.fillEllipse (juce::Rectangle<float> (8, 8).withCentre ({ r.getX() + r.getWidth() * v, y })); }
+    }
+    void ghostDown (const juce::MouseEvent& e)
+    {
+        auto& P = proc.engine.pattern;
+        if (e.x < kName)
+        {
+            switch (ghostButton (e.position))
+            {
+                case 0: case 1: { proc.mark(); static const int order[] = { kGhostMix, pk::Snare, pk::Kick, pk::Rim, pk::ClosedHat, pk::Tom, pk::Cowbell, pk::Clap, pk::OpenHat }; int i = 0; while (i < 8 && order[i] != proc.ghostDrum) ++i; proc.useGhost (order[(i + (ghostButton (e.position) == 0 ? 8 : 1)) % 9]); break; }
+                case 2: proc.set ("ghost_on", proc.get ("ghost_on") > 0.5f ? 0.0f : 1.0f); break;
+                case 3: proc.mark(); proc.makeGhosts(); proc.set ("ghost_on", 1); break;
+                case 4: mode = 7; setGhostLevel (e.position.x); break;
+                default: ghostMenu();
+            }
+            repaint(); return;
+        }
+        proc.mark(); rs = stepAt (e.x); auto& x = P.ghost[bar][rs];
+        if (e.mods.isPopupMenu()) { mode = 6; if (x <= 0) { x = 0.3f; P.ghostPad[bar][rs] = nextGhost (rs); } from = x; }
+        else { mode = 5; paintValue = x > 0 ? 0.0f : e.mods.isShiftDown() ? 0.16f : 0.3f; x = paintValue; if (paintValue > 0) { P.ghostPad[bar][rs] = nextGhost (rs); proc.set ("ghost_on", 1); if (proc.engine.playStep < 0) proc.engine.hit (P.ghostPad[bar][rs], 0.3f); } }
+        repaint();
+    }
+    void ghostMenu()
+    {
+        juce::PopupMenu m, d; d.addItem (20 + kGhostMix, "A mix", true, proc.ghostDrum == kGhostMix); for (int v : { 1, 0, 6, 3, 5, 7, 2, 4 }) d.addItem (20 + v, pk::voiceName (v), true, proc.ghostDrum == v);
+        m.addSectionHeader ("Write ghosts that fit this beat"); m.addItem (1, "A few"); m.addItem (2, "Some"); m.addItem (3, "Lots"); m.addSeparator(); m.addSubMenu ("Which drum", d); m.addItem (4, "Take the quiet hits off the pads and put them here"); m.addItem (5, "Clear the ghosts");
+        juce::Component::SafePointer<RowsView> sp (this);
+        m.showMenuAsync (juce::PopupMenu::Options().withMousePosition(), [sp] (int r) { if (sp == nullptr || r <= 0) return; auto& p = sp->proc; p.mark(); if (r >= 20) p.useGhost (r - 20); else if (r == 5) { p.engine.pattern.clearGhosts(); p.changedKit(); } else if (r == 4) { const int n = p.liftGhosts(); if (sp->say) sp->say (n > 0 ? "Moved " + juce::String (n) + " quiet hits to the ghost row" : "There are no quiet hits on the pads"); } else { p.ghostAmount = r == 1 ? 0.25f : r == 2 ? 0.5f : 0.9f; p.makeGhosts(); } if (r < 5) p.set ("ghost_on", 1); sp->repaint(); });
+    }
+    void ghostStepMenu (int s)
+    {
+        juce::PopupMenu m; m.addSectionHeader ("This ghost plays"); const int b = bar, now = proc.engine.pattern.ghostPad[b][s]; for (int v : { 1, 0, 6, 3, 4, 5, 7, 2 }) m.addItem (10 + v, pk::voiceName (v), true, now == v); m.addSeparator(); m.addItem (1, "Barely there"); m.addItem (2, "Quiet"); m.addItem (3, "Half-way"); m.addSeparator(); m.addItem (4, "Remove");
+        juce::Component::SafePointer<RowsView> sp (this);
+        m.showMenuAsync (juce::PopupMenu::Options().withMousePosition(), [sp, b, s] (int r) { if (sp == nullptr || r <= 0) return; auto& P = sp->proc.engine.pattern; if (r >= 10) P.ghostPad[b][s] = r - 10; else P.ghost[b][s] = r == 1 ? 0.14f : r == 2 ? 0.28f : r == 3 ? 0.5f : 0.0f; sp->proc.changedKit(); });
+    }
+    juce::Rectangle<float> rowRect (int v) const { const float h = (float) getHeight() / (float) kRows; return { 0, h * (float) placeOf (v), (float) getWidth(), h }; }
     juce::Rectangle<float> cell (int v, int s) const { const auto r = rowRect (v); const float w = (r.getWidth() - (float) kName) / 16.0f; return juce::Rectangle<float> ((float) kName + w * (float) s, r.getY(), w, r.getHeight()).reduced (1.5f); }
-    int rowAt (int y) const { return y < 0 || y >= getHeight() ? -1 : juce::jlimit (0, 9, y * 10 / std::max (1, getHeight())); }
+    int rowAt (int y) const { return y < 0 || y >= getHeight() ? -1 : rowOf (juce::jlimit (0, kRows - 1, y * kRows / std::max (1, getHeight()))); }
     int stepAt (int x) const { return juce::jlimit (0, 15, (x - kName) * 16 / std::max (1, getWidth() - kName)); }
     bool audible (int v) const { bool any = false; for (int i = 0; i < kPads; ++i) any = any || proc.get (Processor::padId (i, "solo")) > 0.5f; return proc.get (Processor::padId (v, "mute")) < 0.5f && (! any || proc.get (Processor::padId (v, "solo")) > 0.5f); }
     juce::Rectangle<float> button (int v, int b) const { const auto r = rowRect (v); return { (float) (kName - 8 - kButtons + b * 22), r.getY() + 2, 22, r.getHeight() - 4 }; }
@@ -266,7 +333,7 @@ private:
         if (onSelect) onSelect();
     }
     Processor& proc;
-    float glow[kPads] {}, paintValue = 1, from = 0;
+    float ghostGlow = 0, glow[kPads] {}, paintValue = 1, from = 0;
     int step = -1, drop = -1, mode = 0, rv = 0, rs = 0;
 };
 } // namespace pkit

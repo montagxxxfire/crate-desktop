@@ -88,7 +88,8 @@ inline void addSkin (Mono& x, const SkinHit& h, float gain, pk::Rng& r)
     Mono y (x.size(), 0.0f); b.render (y); bendPitch (y, h.bend, h.bendSec); for (size_t i = 0; i < x.size(); ++i) x[i] += y[i];
 }
 
-enum Piece { pcKick, pcSnare, pcRimshot, pcStick, pcHat, pcOpen, pcPedal, pcRide, pcBell, pcCrash, pcTomHi, pcTomLo, kNumPieces };
+enum Piece { pcKick, pcSnare, pcRimshot, pcStick, pcHat, pcOpen, pcPedal, pcRide, pcBell, pcCrash, pcTomHi, pcTomMid, pcTomLo, kNumPieces };
+inline float tomHz (int piece, const float* p) { return (piece == pcTomLo ? 82.0f : piece == pcTomMid ? 108.0f : 142.0f) * std::pow (2.0f, p[dTTune] / 12); }
 // one hit, peak 1. 'take' makes every stroke its own
 inline Mono pieceHit (int piece, float vel, const float* p, juce::uint32 seed, int take)
 {
@@ -144,7 +145,7 @@ inline Mono pieceHit (int piece, float vel, const float* p, juce::uint32 seed, i
         }
         default:
         {
-            const bool lo = piece == pcTomLo; x = len (1.0f); const float hz = (lo ? 84.0f : 142.0f) * std::pow (2.0f, p[dTTune] / 12), d = p[dTDamp];
+            x = len (1.0f); const float hz = tomHz (piece, p), d = p[dTDamp];
             addSkin (x, { hz, 1.15f - 0.8f * d, 0.6f + 1.8f * d, 0.95f - 0.45f * vel, 0.25f + 0.2f * r.next01(), 1.62f, 0.04f + 0.09f * vel, 0.05f }, 1, r); hiss (2800, 0.7f, 0.18f * vel, 0.012f);
         }
     }
@@ -159,6 +160,8 @@ inline void squash (juce::AudioBuffer<float>& b, float amount, float attackMs, f
     float after = 0; for (int c = 0; c < ch; ++c) after = std::max (after, b.getRMSLevel (c, 0, n)); b.applyGain (rms / std::max (1.0e-6f, after) * (1 + 0.25f * amount));
 }
 
+// what the room does to the sound in front of it (Drummer.h: the studio drums' rooms)
+inline void kitRoom (juce::AudioBuffer<float>& b, float size, juce::uint32 seed, bool loop);
 // the kit in its room: what each mic hears, mixed, then taped. Works on a loop (wraps) or a single hit
 class Studio
 {
@@ -166,9 +169,9 @@ public:
     Studio (const float* params, int samples, bool isLoop) : p (params), n (samples), loop (isLoop), kick (1, n), snare (1, n), toms (2, n), over (2, n), room (2, n) { for (auto* b : { &kick, &snare, &toms, &over, &room }) b->clear(); }
     void put (int piece, const Mono& x, double at, float g, int chokeAt = 1 << 30)
     {
-        const float bleed = p[dMBleed], w = p[dMWidth]; const bool isK = piece == pcKick, isS = piece == pcSnare || piece == pcRimshot || piece == pcStick, isT = piece == pcTomHi || piece == pcTomLo, isH = piece == pcHat || piece == pcOpen || piece == pcPedal;
+        const float bleed = p[dMBleed], w = p[dMWidth]; const bool isK = piece == pcKick, isS = piece == pcSnare || piece == pcRimshot || piece == pcStick, isT = piece == pcTomHi || piece == pcTomMid || piece == pcTomLo, isH = piece == pcHat || piece == pcOpen || piece == pcPedal;
         // where it stands, seen from the front: pan, and how far each mic is (in ms)
-        const float pan = isK ? 0.0f : isS ? 0.12f : isH ? 0.62f : piece == pcTomHi ? 0.18f : piece == pcTomLo ? -0.6f : piece == pcCrash ? 0.4f : -0.55f, dl = 2.6f + 0.9f * (1 - pan) * w, dr = 2.6f + 0.9f * (1 + pan) * w;
+        const float pan = isK ? 0.0f : isS ? 0.12f : isH ? 0.62f : piece == pcTomHi ? 0.22f : piece == pcTomMid ? -0.18f : piece == pcTomLo ? -0.6f : piece == pcCrash ? 0.4f : -0.55f, dl = 2.6f + 0.9f * (1 - pan) * w, dr = 2.6f + 0.9f * (1 + pan) * w;
         const float lev = isK ? p[dKLevel] * 1.25f : isS ? p[dSLevel] * 1.2f : isH ? p[dHLevel] * 0.62f : isT ? p[dTLevel] * 1.1f : p[dCLevel] * (piece == pcCrash ? 0.8f : 0.5f); g *= lev;
         if (isK) lay (kick, 0, x, at, g, 0, chokeAt); else lay (kick, 0, x, at, g * bleed * (isS ? 0.10f : isT ? 0.16f : 0.03f), 1.6f, chokeAt);
         if (isS) lay (snare, 0, x, at, g, 0, chokeAt); else lay (snare, 0, x, at, g * bleed * (isH ? 0.34f : isK ? 0.14f : isT ? 0.2f : 0.12f), 1.1f, chokeAt);
@@ -184,7 +187,7 @@ public:
         // room: first reflections off the walls, then the tail
         juce::AudioBuffer<float> wet (2, n); wet.clear(); const float size = p[dMSize];
         for (int c = 0; c < 2; ++c) { const float* s = room.getReadPointer (c), * o = room.getReadPointer (1 - c); auto* y = wet.getWritePointer (c); for (int t = 0; t < 10; ++t) { const int d = (int) ((1.5f + (float) t * (2.2f + 5.5f * size) * (0.75f + 0.5f * r.next01())) * 0.001f * sr); const float g = 0.55f * std::pow (0.8f, (float) t) * (r.next01() < 0.3f ? -1.0f : 1.0f); const float* q = t & 1 ? o : s; for (int i = 0; i < n; ++i) { int j = i - d; if (j < 0) { if (! loop) continue; j = ((j % n) + n) % n; } y[i] += q[j] * g; } } }
-        juce::Reverb v; juce::Reverb::Parameters q; q.roomSize = 0.15f + 0.65f * size; q.damping = 0.55f - 0.2f * size; q.wetLevel = 0.5f; q.dryLevel = 0.5f; q.width = 1; q.freezeMode = 0; v.setSampleRate (sr); v.setParameters (q); if (loop) { juce::AudioBuffer<float> pre; pre.makeCopyOf (wet); v.processStereo (pre.getWritePointer (0), pre.getWritePointer (1), n); } v.processStereo (wet.getWritePointer (0), wet.getWritePointer (1), n);
+        kitRoom (wet, size, seed, loop); juce::ignoreUnused (sr);
         squash (wet, p[dMCrush], 3, 160, loop); juce::AudioBuffer<float> out (2, n); out.clear(); const float w = p[dMWidth];
         for (int c = 0; c < 2; ++c) { out.addFrom (c, 0, kick, 0, 0, n, p[dMClose]); out.addFrom (c, 0, snare, 0, 0, n, p[dMClose] * 0.9f); out.addFrom (c, 0, toms, c, 0, n, p[dMClose] * 0.8f); out.addFrom (c, 0, over, c, 0, n, p[dMOver]); out.addFrom (c, 0, wet, c, 0, n, p[dMRoom] * 0.9f); }
         for (int i = 0; i < n; ++i) { const float l = out.getSample (0, i), rr = out.getSample (1, i), m = (l + rr) * 0.5f, s = (l - rr) * 0.5f * juce::jlimit (0.0f, 1.0f, w * 1.6f); out.setSample (0, i, m + s); out.setSample (1, i, m - s); }

@@ -25,7 +25,7 @@ bool CrateBassProcessor::isBusesLayoutSupported(const BusesLayout& l) const {
     if (l.getMainOutputChannelSet() != AudioChannelSet::stereo()) return false;
     auto in = l.getMainInputChannelSet(); return in == AudioChannelSet::stereo() || in == AudioChannelSet::mono();
 }
-void CrateBassProcessor::prepareToPlay(double s, int) { sr = s; engine = std::make_unique<rp::Engine>(); engine->prepare((float) s); xy = std::make_unique<cor::Engine>(); xy->prepare((float) s); capture = 0; capBuf.setSize(2, (int) (maxSeconds * s)); wasPreview = wasSynced = false; }
+void CrateBassProcessor::prepareToPlay(double s, int) { sr = s; engine = std::make_unique<rp::Engine>(); engine->prepare((float) s); if (conv) { conv->clear(); conv->have = -1; conv->next = -1; engine->rack.conv = conv.get(); } xy = std::make_unique<cor::Engine>(); xy->prepare((float) s); capture = 0; capBuf.setSize(2, (int) (maxSeconds * s)); wasPreview = wasSynced = false; }
 
 // ---------------- audio thread ----------------
 void CrateBassProcessor::processBlock(AudioBuffer<float>& b, MidiBuffer&) {
@@ -60,7 +60,7 @@ void CrateBassProcessor::processBlock(AudioBuffer<float>& b, MidiBuffer&) {
 
 // ---------------- message thread ----------------
 void CrateBassProcessor::timerCallback() {
-    if (capReady.exchange(false)) finishCapture();
+    if (capReady.exchange(false)) finishCapture(); convTick();
     keep.erase(std::remove_if(keep.begin(), keep.end(), [](auto& c) { return c->getReferenceCount() == 1; }), keep.end());
 }
 rp::State CrateBassProcessor::snapshot() const {
@@ -100,8 +100,8 @@ void CrateBassProcessor::finishCapture() {
 }
 void CrateBassProcessor::print(int passes, float drift, float repitch) {
     if (busy || gen < 0) return; busy = true; done = 0; revision++; auto st = snapshot(); Clip::Ptr src = gens[(size_t) gen]; int g = gen; auto seed = (uint32) Random::getSystemRandom().nextInt(); WeakReference<CrateBassProcessor> weak(this);
-    pool.addJob([=, this] {
-        auto rack = std::make_unique<rp::Rack>(); std::vector<Clip::Ptr> out; Clip::Ptr from = src; int cap = (int) (maxSeconds * 2 * src->sr);
+    auto irb = irBuf; const double irs = irSr; pool.addJob([=, this] {
+        auto rack = std::make_unique<rp::Rack>(); std::unique_ptr<rir::Conv> cv; if (st.on[rp::CONV]) { cv = std::make_unique<rir::Conv>(); cv->now = true; if (irb.getNumSamples()) { cv->own[0] = irb.getReadPointer(0); cv->own[1] = irb.getReadPointer(1); cv->ownN = irb.getNumSamples(); cv->ownSr = irs; } rack->conv = cv.get(); } std::vector<Clip::Ptr> out; Clip::Ptr from = src; int cap = (int) (maxSeconds * 2 * src->sr);
         for (int p = 0; p < passes; p++) {
             if (auto* job = ThreadPoolJob::getCurrentThreadPoolJob()) if (job->shouldExit()) return;
             Clip::Ptr c = new Clip; c->sr = src->sr; c->buf.setSize(2, cap); int n = rp::printPass(*rack, st, from->view(), c->buf.getWritePointer(0), c->buf.getWritePointer(1), cap, p, drift, repitch, seed); if (n < 256) break;
@@ -120,13 +120,14 @@ File CrateBassProcessor::writeTempWav() const { auto f = File::getSpecialLocatio
 void CrateBassProcessor::getStateInformation(MemoryBlock& mb) {
     ValueTree t("Crate Bass"); // the plug-in's first name; kept so older projects load
     t.setProperty("patch", patchText(), nullptr); t.setProperty("monitor", monitor->getValue(), nullptr); t.setProperty("sync", sync->getValue(), nullptr); t.setProperty("bypassed", bypassed, nullptr); t.setProperty("folded", folded, nullptr);
-    { char b[500]; cor::write(xyPatch(), b, 500); t.setProperty("xy", String(b), nullptr); t.setProperty("xyPost", xyPost->getValue(), nullptr); t.setProperty("xyHold", xyHold, nullptr); t.setProperty("xyOpen", xyOpen, nullptr); }
+    { char b[500]; cor::write(xyPatch(), b, 500); t.setProperty("xy", String(b), nullptr); t.setProperty("irFile", irFile, nullptr); t.setProperty("xyPost", xyPost->getValue(), nullptr); t.setProperty("xyHold", xyHold, nullptr); t.setProperty("xyOpen", xyOpen, nullptr); }
     if (gen >= 0) { auto c = gens[(size_t) gen]; MemoryBlock a; FlacAudioFormat f; { std::unique_ptr<AudioFormatWriter> w(f.createWriterFor(new MemoryOutputStream(a, false), c->sr, 2, 24, {}, 5)); if (w) w->writeFromAudioSampleBuffer(c->buf, 0, c->buf.getNumSamples()); }
         t.setProperty("audio", a, nullptr); t.setProperty("beats", c->beats, nullptr); t.setProperty("label", c->label, nullptr); }
     MemoryOutputStream os(mb, false); t.writeToStream(os);
 }
 void CrateBassProcessor::setStateInformation(const void* d, int n) {
     auto t = ValueTree::readFromData(d, (size_t) n); if (!t.hasType("Crate Bass")) return; loadPatch(t["patch"].toString()); bypassed = (int64) t["bypassed"]; folded = (int64) t["folded"]; revision++; set(monitor, t["monitor"]); set(sync, t["sync"]);
+    irFile = t["irFile"].toString(); irBuf.setSize(0, 0); if (irFile.isNotEmpty()) loadIr(library("Convolution sounds").getChildFile(irFile), false);
     if (t.hasProperty("xy")) { cor::Patch q; cor::parse(t["xy"].toString().toRawUTF8(), q); xySet(q, true); set(xyOn, q.on ? 1.f : 0.f); set(xyPost, t["xyPost"]); xyHold = t.getProperty("xyHold", true); xyOpen = t["xyOpen"]; } else set(xyOn, 0);
     if (auto* a = t["audio"].getBinaryData()) { FlacAudioFormat f; std::unique_ptr<AudioFormatReader> r(f.createReaderFor(new MemoryInputStream(*a, false), true)); if (r && r->lengthInSamples > 64) { Clip::Ptr c = new Clip; c->sr = r->sampleRate; c->buf.setSize(2, (int) r->lengthInSamples); r->read(&c->buf, 0, (int) r->lengthInSamples, 0, true, true); c->beats = t["beats"]; c->label = t["label"].toString(); addClip(c, true); } }
     else { gens.clear(); gen = -1; publish(); }
@@ -135,3 +136,14 @@ cor::Patch CrateBassProcessor::xyPatch() const { cor::Patch q; q.init(); xyName.
 void CrateBassProcessor::xySet(const cor::Patch& q, bool values) { xyName = q.name; if (values) for (int i = 0; i < cor::NP; i++) if (xyParam[i]->getValue() != q.v[i]) set(xyParam[i], q.v[i]); revision++; updateHostDisplay(ChangeDetails().withNonParameterStateChanged(true)); }
 AudioProcessorEditor* CrateBassProcessor::createEditor() { return new CrateBassEditor(*this); }
 AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new CrateBassProcessor(); }
+// The convolution needs a lot of memory, so it is only made once it's switched on, and its sounds are worked out away from the audio
+void CrateBassProcessor::convTick() {
+    if (on[rp::CONV]->getValue() < .5f) return; if (!conv) { conv = std::make_unique<rir::Conv>(); if (irBuf.getNumSamples()) { conv->own[0] = irBuf.getReadPointer(0); conv->own[1] = irBuf.getReadPointer(1); conv->ownN = irBuf.getNumSamples(); conv->ownSr = irSr; } engine->rack.conv = conv.get(); conv->want = rir::Conv::key(rp::irIndex(param[rp::modBase(rp::CONV)]->getValue()), param[rp::modBase(rp::CONV) + 1]->getValue(), param[rp::modBase(rp::CONV) + 5]->getValue() > .5f); }
+    if (conv->want != conv->have && conv->next < 0 && !convBusy.exchange(true)) pool.addJob([this] { conv->build((float) sr); tail = jmax(2.f, conv->len[1 - conv->cur] / (float) sr); convBusy = false; });
+}
+bool CrateBassProcessor::loadIr(const File& f, bool keepCopy) {
+    std::unique_ptr<AudioFormatReader> r(formats.createReaderFor(f)); if (!r || r->lengthInSamples < 32) { if (keepCopy) { status = "That file couldn't be opened"; revision++; } return false; }
+    for (int i = 0; i < 400 && convBusy; i++) Thread::sleep(5); const int n = (int) std::min((double) r->lengthInSamples, r->sampleRate * 12); irBuf.setSize(2, n); r->read(&irBuf, 0, n, 0, true, true); if (r->numChannels == 1) irBuf.copyFrom(1, 0, irBuf, 0, 0, n); irSr = r->sampleRate;
+    if (keepCopy) { auto to = library("Convolution sounds").getChildFile(f.getFileName()); if (to != f) f.copyFileTo(to); irFile = to.getFileName(); set(param[rp::modBase(rp::CONV)], 1); set(on[rp::CONV], 1); status = "The convolution uses " + f.getFileNameWithoutExtension(); revision++; } else irFile = f.getFileName();
+    if (conv) { conv->own[0] = irBuf.getReadPointer(0); conv->own[1] = irBuf.getReadPointer(1); conv->ownN = n; conv->ownSr = irSr; conv->have = -1; } return true;
+}
