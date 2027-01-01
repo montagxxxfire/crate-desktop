@@ -72,6 +72,7 @@ SolsticeProcessor::SolsticeProcessor()
         rawMacro[(size_t) m] = state.getRawParameterValue ("macro" + String (m + 1));
     const auto ccs = StringArray::fromTokens (openSettings()->getValue ("macroCCs"), ",", "");   // your controller, once learned, works in every new instance
     for (int m = 0; m < jmin (sol::NumMacros, ccs.size()); ++m) macros[(size_t) m].cc = ccs[m].getIntValue();
+    rescanSounds();
     applyPreset (0);
     startTimerHz (30);
 }
@@ -166,6 +167,16 @@ void SolsticeProcessor::pushParams()
             if (p >= 0) move[p] += v * s.amount.load (std::memory_order_relaxed);
         }
     }
+    sol::Engine::Mod list[sol::Engine::MaxMods];
+    int count = 0;
+    for (int m = 0; m < sol::Engine::NumMovers; ++m)
+        for (auto& s : movers[(size_t) m])
+        {
+            const int p = s.param.load (std::memory_order_relaxed);
+            if (p >= 0) list[count++] = { m, p, s.amount.load (std::memory_order_relaxed) };
+        }
+    engine->setMods (list, count);
+
     for (int p = 0; p < sol::NumParams; ++p)
     {
         const float v = raw[(size_t) p]->load (std::memory_order_relaxed);
@@ -233,7 +244,7 @@ void SolsticeProcessor::handleMidi (const MidiMessage& m)
         }
         bool used = false;
         for (auto& x : macros) if (x.cc.load() == cc) { x.fromMidi = v; used = true; }
-        if (cc == 1 && ! used) engine->setWheel (v);      // the mod wheel opens the vowel unless a macro has it
+        if (cc == 1 && ! used) engine->setWheel (v);      // the matrix says what the wheel moves
     }
 }
 
@@ -274,17 +285,70 @@ void SolsticeProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer& mi
     showVowel = engine->vowelNow;
     showLevel = engine->level;
     showBands = engine->bandCount;
+    showPhase = engine->phaseNow;
+    showWobble = engine->lfoNow;
+    showBite = engine->biteNow();
     for (int b = 0; b < sol::Engine::MaxBands; ++b) showGain[(size_t) b] = engine->gain[b];
 }
 
-void SolsticeProcessor::applyPreset (int index)
+// ---------------------------------------------------------------- matrix
+int SolsticeProcessor::dedicatedControl (int mover, int param)
 {
-    float v[sol::NumParams];
-    sol::loadPreset (index, v);
-    program = index;
+    using namespace sol;
+    if (mover == Engine::Wobble) return param == P_Fm ? (int) P_LfoFm : (param == P_Vowel ? (int) P_LfoVowel : (param == P_Cutoff ? (int) P_LfoCut : -1));
+    if (mover == Engine::Hit)    return param == P_Fm ? (int) P_ModFm : (param == P_Vowel ? (int) P_ModVowel : (param == P_Tune ? (int) P_ModPitch : -1));
+    return -1;
+}
+
+float SolsticeProcessor::matrixAmount (int row, int param) const
+{
+    if (row >= sol::Engine::NumMovers) return macroAmount (row - sol::Engine::NumMovers, param);
+    const int own = dedicatedControl (row, param);
+    if (own >= 0) return raw[(size_t) own]->load() / sol::kParams[own].max;
+    for (auto& s : movers[(size_t) row]) if (s.param.load() == param) return s.amount.load();
+    return 0.0f;
+}
+
+bool SolsticeProcessor::setMatrixAmount (int row, int param, float amount)
+{
+    amount = jlimit (-1.0f, 1.0f, amount);
+    if (row >= sol::Engine::NumMovers) return setMacroAmount (row - sol::Engine::NumMovers, param, amount);
+    const int own = dedicatedControl (row, param);
+    if (own >= 0)
+    {
+        auto* p = state.getParameter (sol::kParams[own].id);
+        p->beginChangeGesture();
+        p->setValueNotifyingHost (p->convertTo0to1 (amount * sol::kParams[own].max));
+        p->endChangeGesture();
+        return true;
+    }
+    MacroSlot* slot = nullptr;
+    for (auto& s : movers[(size_t) row]) if (s.param.load() == param) slot = &s;
+    if (std::abs (amount) < 0.005f)
+    {
+        if (slot != nullptr) { slot->param = -1; slot->amount = 0.0f; }
+        return true;
+    }
+    if (slot == nullptr)
+        for (auto& s : movers[(size_t) row]) if (s.param.load() < 0) { slot = &s; break; }
+    if (slot == nullptr) return false;
+    slot->amount = amount;
+    slot->param = param;
+    return true;
+}
+
+void SolsticeProcessor::resetMovers()
+{
+    for (auto& row : movers) for (auto& s : row) { s.param = -1; s.amount = 0.0f; }
+    setMatrixAmount (sol::Engine::Wheel, sol::P_Vowel, 1.0f);      // the mod wheel opens the vowel
+}
+
+// ---------------------------------------------------------------- sounds
+void SolsticeProcessor::setValues (const float* v, int macrosFrom)
+{
     for (int m = 0; m < sol::NumMacros; ++m)
     {
-        const auto& src = sol::kPresets[index].macro[m];
+        const auto& src = sol::kPresets[macrosFrom].macro[m];
         clearMacro (m);
         macros[(size_t) m].name = src.name;
         macros[(size_t) m].fromMidi = -1.0f;
@@ -298,6 +362,98 @@ void SolsticeProcessor::applyPreset (int index)
             param->setValueNotifyingHost (param->convertTo0to1 (v[p]));
             param->endChangeGesture();
         }
+    resetMovers();
+}
+
+void SolsticeProcessor::applyPreset (int index)
+{
+    float v[sol::NumParams];
+    sol::loadPreset (index, v);
+    program = current = index;
+    setValues (v, index);
+}
+
+void SolsticeProcessor::newSound (int kind, int dirty, int moves, int talks)
+{
+    float v[sol::NumParams];
+    const int from = sol::makeStarter (kind, dirty, moves, talks, v);
+    current = -1;
+    newName = "New " + String (sol::kStarters[kind].name).toLowerCase();
+    setValues (v, from);
+}
+
+File SolsticeProcessor::soundFolder()
+{
+    return openSettings()->getFile().getParentDirectory().getChildFile ("Solstice sounds");
+}
+
+static unsigned tagsFromState (const ValueTree& tree)
+{
+    float v[sol::NumParams];
+    for (int p = 0; p < sol::NumParams; ++p)
+    {
+        const auto t = tree.getChildWithProperty ("id", String (sol::kParams[p].id));
+        v[p] = t.isValid() ? (float) t.getProperty ("value", sol::kParams[p].def) : sol::kParams[p].def;
+    }
+    return sol::presetTags (v);
+}
+
+void SolsticeProcessor::rescanSounds()
+{
+    const String keep = current >= sol::NumPresets && current < (int) sounds.size() ? sounds[(size_t) current].name : String();
+    sounds.clear();
+    float v[sol::NumParams];
+    for (int i = 0; i < sol::NumPresets; ++i)
+    {
+        sol::loadPreset (i, v);
+        const auto& p = sol::kPresets[i];
+        sounds.push_back ({ p.name, p.hint, sol::kPresetGroups[p.group].name, p.group, sol::presetTags (v), {} });
+    }
+    auto files = soundFolder().findChildFiles (File::findFiles, false, "*.solstice");
+    files.sort();
+    for (auto& f : files)
+        if (auto xml = parseXML (f))
+            if (xml->hasTagName (state.state.getType()))
+                sounds.push_back ({ f.getFileNameWithoutExtension(), "Made by you", "My sounds", -1, tagsFromState (ValueTree::fromXml (*xml)), f });
+    if (keep.isNotEmpty())
+    {
+        current = -1;
+        for (int i = sol::NumPresets; i < (int) sounds.size(); ++i) if (sounds[(size_t) i].name == keep) current = i;
+    }
+}
+
+String SolsticeProcessor::soundName() const     { return isPositiveAndBelow (current, (int) sounds.size()) ? sounds[(size_t) current].name : newName; }
+String SolsticeProcessor::soundCategory() const { return isPositiveAndBelow (current, (int) sounds.size()) ? sounds[(size_t) current].category : String ("Not saved yet"); }
+
+void SolsticeProcessor::loadSound (int i)
+{
+    if (! isPositiveAndBelow (i, (int) sounds.size())) return;
+    if (i < sol::NumPresets) { applyPreset (i); return; }
+    if (auto xml = parseXML (sounds[(size_t) i].file)) readState (ValueTree::fromXml (*xml), true);
+    current = i;
+}
+
+bool SolsticeProcessor::saveSound (const String& wanted)
+{
+    const String name = File::createLegalFileName (wanted.trim()).substring (0, 40);
+    if (name.isEmpty()) return false;
+    soundFolder().createDirectory();
+    const auto file = soundFolder().getChildFile (name + ".solstice");
+    const auto xml = makeState().createXml();
+    if (xml == nullptr || ! xml->writeTo (file)) return false;
+    rescanSounds();
+    for (int i = sol::NumPresets; i < (int) sounds.size(); ++i) if (sounds[(size_t) i].file == file) current = i;
+    return true;
+}
+
+void SolsticeProcessor::deleteSound (int i)
+{
+    if (i < sol::NumPresets || i >= (int) sounds.size()) return;
+    newName = sounds[(size_t) i].name;
+    const bool wasCurrent = i == current;
+    sounds[(size_t) i].file.moveToTrash();
+    if (wasCurrent) current = -1;
+    rescanSounds();
 }
 
 void SolsticeProcessor::setCurrentProgram (int i)
@@ -306,50 +462,103 @@ void SolsticeProcessor::setCurrentProgram (int i)
     if (i != program && isPositiveAndBelow (i, sol::NumPresets)) applyPreset (i);
 }
 
-void SolsticeProcessor::getStateInformation (MemoryBlock& dest)
+static String slotsToText (const SolsticeProcessor::MacroSlot* slots, int n)
+{
+    StringArray map;
+    for (int i = 0; i < n; ++i)
+        if (slots[i].param.load() >= 0) map.add (String (sol::kParams[slots[i].param.load()].id) + ":" + String (slots[i].amount.load(), 4));
+    return map.joinIntoString (",");
+}
+
+template <class Set> static void textToSlots (const String& text, Set set)
+{
+    for (auto& item : StringArray::fromTokens (text, ",", ""))
+        for (int p = 0; p < sol::NumParams; ++p)
+            if (item.upToFirstOccurrenceOf (":", false, false) == sol::kParams[p].id)
+                set (p, item.fromFirstOccurrenceOf (":", false, false).getFloatValue());
+}
+
+ValueTree SolsticeProcessor::makeState()
 {
     auto tree = state.copyState();
     tree.setProperty ("program", program, nullptr);
-    tree.removeChild (tree.getChildWithName ("MACROS"), nullptr);
-    ValueTree all ("MACROS");
+    tree.setProperty ("sound", soundName(), nullptr);
+    tree.setProperty ("factory", current >= 0 && current < sol::NumPresets, nullptr);
+    for (auto* name : { "MACROS", "MOVERS" }) tree.removeChild (tree.getChildWithName (name), nullptr);
+    ValueTree all ("MACROS"), rows ("MOVERS");
     for (auto& m : macros)
     {
         ValueTree t ("MACRO");
-        StringArray map;
-        for (auto& s : m.slots) if (s.param.load() >= 0) map.add (String (sol::kParams[s.param.load()].id) + ":" + String (s.amount.load(), 4));
         t.setProperty ("name", m.name, nullptr);
         t.setProperty ("cc", m.cc.load(), nullptr);
-        t.setProperty ("map", map.joinIntoString (","), nullptr);
+        t.setProperty ("map", slotsToText (m.slots.data(), MacroSlots), nullptr);
         all.appendChild (t, nullptr);
     }
+    for (auto& row : movers)
+    {
+        ValueTree t ("MOVER");
+        t.setProperty ("map", slotsToText (row.data(), MoverSlots), nullptr);
+        rows.appendChild (t, nullptr);
+    }
     tree.appendChild (all, nullptr);
-    if (auto xml = tree.createXml()) copyXmlToBinary (*xml, dest);
+    tree.appendChild (rows, nullptr);
+    return tree;
+}
+
+void SolsticeProcessor::readState (ValueTree tree, bool keepControllers)
+{
+    program = jlimit (0, sol::NumPresets - 1, (int) tree.getProperty ("program", 0));
+    const String name = tree.getProperty ("sound").toString();
+    current = program;
+    if (name.isNotEmpty() && ! (bool) tree.getProperty ("factory", true))
+    {
+        current = -1;
+        newName = name;
+        for (int i = sol::NumPresets; i < (int) sounds.size(); ++i) if (sounds[(size_t) i].name == name) current = i;
+    }
+
+    const auto all = tree.getChildWithName ("MACROS"), rows = tree.getChildWithName ("MOVERS");
+    tree.removeChild (all, nullptr);
+    tree.removeChild (rows, nullptr);
+    for (int i = 0; i < jmin (sol::NumMacros, all.getNumChildren()); ++i)
+    {
+        const auto t = all.getChild (i);
+        auto& m = macros[(size_t) i];
+        clearMacro (i);
+        m.fromMidi = -1.0f;
+        m.name = t.getProperty ("name").toString();
+        if (! keepControllers) m.cc = (int) t.getProperty ("cc", -1);
+        textToSlots (t.getProperty ("map").toString(), [this, i] (int p, float v) { setMacroAmount (i, p, v); });
+    }
+    // a control added since this was saved starts at its default
+    for (auto& d : sol::kParams)
+        if (! tree.getChildWithProperty ("id", String (d.id)).isValid())
+        {
+            ValueTree t ("PARAM");
+            t.setProperty ("id", String (d.id), nullptr);
+            t.setProperty ("value", d.def, nullptr);
+            tree.appendChild (t, nullptr);
+        }
+    state.replaceState (tree);
+    resetMovers();
+    if (rows.isValid())
+        for (int i = 0; i < jmin ((int) sol::Engine::NumMovers, rows.getNumChildren()); ++i)
+        {
+            for (auto& s : movers[(size_t) i]) { s.param = -1; s.amount = 0.0f; }
+            textToSlots (rows.getChild (i).getProperty ("map").toString(), [this, i] (int p, float v) { setMatrixAmount (i, p, v); });
+        }
+}
+
+void SolsticeProcessor::getStateInformation (MemoryBlock& dest)
+{
+    if (auto xml = makeState().createXml()) copyXmlToBinary (*xml, dest);
 }
 
 void SolsticeProcessor::setStateInformation (const void* data, int size)
 {
     if (auto xml = getXmlFromBinary (data, size))
         if (xml->hasTagName (state.state.getType()))
-        {
-            auto tree = ValueTree::fromXml (*xml);
-            program = jlimit (0, sol::NumPresets - 1, (int) tree.getProperty ("program", 0));
-            const auto all = tree.getChildWithName ("MACROS");
-            tree.removeChild (all, nullptr);
-            for (int i = 0; i < jmin (sol::NumMacros, all.getNumChildren()); ++i)
-            {
-                const auto t = all.getChild (i);
-                auto& m = macros[(size_t) i];
-                clearMacro (i);
-                m.fromMidi = -1.0f;
-                m.name = t.getProperty ("name").toString();
-                m.cc = (int) t.getProperty ("cc", -1);
-                for (auto& item : StringArray::fromTokens (t.getProperty ("map").toString(), ",", ""))
-                    for (int p = 0; p < sol::NumParams; ++p)
-                        if (item.upToFirstOccurrenceOf (":", false, false) == sol::kParams[p].id)
-                            setMacroAmount (i, p, item.fromFirstOccurrenceOf (":", false, false).getFloatValue());
-            }
-            state.replaceState (tree);
-        }
+            readState (ValueTree::fromXml (*xml), false);
 }
 
 AudioProcessorEditor* SolsticeProcessor::createEditor() { return new SolsticeEditor (*this); }

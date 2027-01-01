@@ -28,6 +28,6 @@ fi
 if [ "${TESTS:-0}" = 1 ]; then
   mkdir -p build/renders
   "$(find build -type f -name EngineTests | head -1)" build/renders
-  "$(find build -type f -name PluginTests | head -1)" "$PWD/build/Solstice_artefacts/Release/VST3/Solstice.vst3" build/editor.png
+  "$(find build -type f -name PluginTests | head -1)" "$PWD/build/Solstice_artefacts/Release/VST3/Solstice.vst3" build/pictures
 fi
 echo "Solstice is built."

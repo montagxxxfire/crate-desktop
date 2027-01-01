@@ -1,7 +1,7 @@
 // Solstice audio engine: 4-operator FM synth -> band vocoder -> filter -> drive ->
 // three-band squash -> output, plus a clean sub. No allocation, no framework.
 #pragma once
-#include "Presets.h"
+#include "Macros.h"
 
 #ifdef SOL_WASM
 extern "C" { double sin(double); double cos(double); double tan(double); double exp(double);
@@ -69,6 +69,17 @@ struct Tables
         return w[t][i] + f * (w[t][i + 1] - w[t][i]);
     }
 };
+
+inline float driveShape (const Tables& tab, float x, int type)
+{
+    switch (type)
+    {
+        case 0:  return tanhA (x + 0.15f) - 0.14888f;
+        case 1:  return clampv (x, -0.85f, 0.85f);
+        case 2:  return tab.get (0, x * 0.16f);
+        default: return tanhA (0.55f * x + 0.75f * fabs_ (x) - 0.25f);
+    }
+}
 
 struct Rng { unsigned s = 22222; float next() { s = s * 196314165u + 907633515u; return (float) (int) s * 4.6566129e-10f; } };
 
@@ -167,7 +178,7 @@ public:
     {
         sr = sampleRate; sr2 = sr * 2;
         reset();
-        for (int p = 0; p < NumParams; ++p) { target[p] = cur[p] = kParams[p].def; }
+        for (int p = 0; p < NumParams; ++p) { target[p] = base[p] = cur[p] = kParams[p].def; }
         xLo.lowpass (150, 0.7071f, sr); xLoH.highpass (150, 0.7071f, sr);
         xHi.highpass (2400, 0.7071f, sr); xHiL.lowpass (2400, 0.7071f, sr);
         sideHp.highpass (220, 0.7071f, sr);
@@ -197,7 +208,13 @@ public:
     }
 
     void setParam (int p, float v) { if (p >= 0 && p < NumParams) target[p] = clampv (v, kParams[p].min, kParams[p].max); }
-    void snapParams() { for (int p = 0; p < NumParams; ++p) cur[p] = target[p]; bandsDirty = true; }
+    void snapParams() { for (int p = 0; p < NumParams; ++p) base[p] = cur[p] = target[p]; bandsDirty = true; }
+    // ---- matrix: each entry lets one mover push one control, in fractions of its travel
+    enum Mover { Wobble, Hit, Wheel, Velocity, NumMovers };
+    struct Mod { int mover, param; float amount; };
+    static constexpr int MaxMods = 24;
+    void setMods (const Mod* m, int n) { numMods = clampv (n, 0, (int) MaxMods); for (int i = 0; i < numMods; ++i) mods[i] = m[i]; }
+
     void setTempo (float bpm) { if (bpm > 20 && bpm < 400) tempo = bpm; }
     void setBend (float semis) { bend = semis; }
     void setWheel (float v) { wheel = clampv (v, 0.0f, 1.0f); }
@@ -260,6 +277,8 @@ public:
     int   bandCount = 24;
     float gain[MaxBands] = {};
     float level = 0;
+    float lfoNow = 0, phaseNow = 0;
+    float biteNow() const { return modEnv; }
 
 private:
     struct Voice
@@ -309,31 +328,32 @@ private:
         }
     }
 
-    float shape (float x, int type) const
-    {
-        switch (type)
-        {
-            case 0:  return tanhA (x + 0.15f) - 0.14888f;
-            case 1:  return clampv (x, -0.85f, 0.85f);
-            case 2:  return tab.get (0, x * 0.16f);
-            default: return tanhA (0.55f * x + 0.75f * fabs_ (x) - 0.25f);
-        }
-    }
-
     void chunk (const float* in, float* outL, float* outR, int n)
     {
         // ---- parameters and modulation (once per chunk)
         const float ps = 1 - fexp (-(float) n / (0.012f * sr));
         for (int p = 0; p < NumParams; ++p)
-            cur[p] = isStepped (p) ? target[p] : cur[p] + (target[p] - cur[p]) * ps;
+            cur[p] = base[p] = isStepped (p) ? target[p] : base[p] + (target[p] - base[p]) * ps;
+        if (numMods > 0)
+        {
+            const float from[NumMovers] = { lfoNow, modEnv, wheel, lead->vel };
+            float move[NumParams] = {};
+            for (int i = 0; i < numMods; ++i) move[mods[i].param] += from[mods[i].mover] * mods[i].amount;
+            for (int i = 0; i < numMods; ++i)
+            {
+                const int p = mods[i].param;
+                if (move[p] != 0) { cur[p] = fromNorm (p, toNorm (p, base[p]) + move[p]); move[p] = 0; }
+            }
+        }
 
         static const float beats[10] = { 4, 2, 4.0f / 3, 1, 2.0f / 3, 0.5f, 1.0f / 3, 0.25f, 1.0f / 6, 0.125f };
         lfoPhase += (float) n / sr * tempo / 60.0f / beats[clampv ((int) cur[P_LfoRate], 0, 9)];
         if (lfoPhase >= 1) { lfoPhase = wrap01 (lfoPhase); rndA = rndB; rndB = rng.next(); }
         const float lfo = lfoValue (lfoPhase, (int) cur[P_LfoShape]);
+        lfoNow = lfo; phaseNow = lfoPhase;
         modEnv *= fexp (-(float) n / (cur[P_ModDecay] * 0.001f * sr * 0.4f));
 
-        const float vowel = clampv (cur[P_Vowel] + lfo * cur[P_LfoVowel] + modEnv * cur[P_ModVowel] + wheel * 4, 0.0f, 4.0f);
+        const float vowel = clampv (cur[P_Vowel] + lfo * cur[P_LfoVowel] + modEnv * cur[P_ModVowel], 0.0f, 4.0f);
         vowelNow += (vowel - vowelNow) * (1 - fexp (-(float) n / (0.004f * sr)));
         const float fmTo = clampv (cur[P_Fm] + lfo * cur[P_LfoFm] + modEnv * cur[P_ModFm] , 0.0f, 1.5f);
         const float fmFrom = fmLast; fmLast = fmTo;
@@ -347,7 +367,7 @@ private:
         const float aD = 1 - fexp (-1 / (cur[P_Decay] * 0.001f * sr2 * 0.35f));
         const float aR = 1 - fexp (-1 / (cur[P_Release] * 0.001f * sr2 * 0.25f));
         const float gl = cur[P_Glide] < 1 ? 1.0f : 1 - fexp (-(float) n / (cur[P_Glide] * 0.001f * sr * 0.35f));
-        const float pmod = bend + modEnv * cur[P_ModPitch] + 12 * cur[P_Octave];
+        const float pmod = bend + modEnv * cur[P_ModPitch] + 12 * cur[P_Octave] + cur[P_Tune];
         for (auto& v : voices)
         {
             if (v.env.st == Env::Idle) continue;
@@ -548,7 +568,7 @@ private:
                 float s[2];
                 hbUp[c].push (x[c][i] * 2); s[0] = hbUp[c].read (hb);
                 hbUp[c].push (0);           s[1] = hbUp[c].read (hb);
-                for (float& v : s) { v += wet * (shape (v * g * 1.6f, type) * post - v); hbDown2[c].push (v); }
+                for (float& v : s) { v += wet * (driveShape (tab, v * g * 1.6f, type) * post - v); hbDown2[c].push (v); }
                 float y = hbDown2[c].read (hb);
                 const float o = y - dcx[c] + 0.9985f * dc[c]; dcx[c] = y; dc[c] = o;
                 x[c][i] = o;
@@ -653,7 +673,8 @@ private:
     static constexpr int RvMax = 16384;
     Tables tab; HalfBand hb; Rng rng;
     float sr = 48000, sr2 = 96000, tempo = 140, bend = 0, wheel = 0;
-    float target[NumParams] = {}, cur[NumParams] = {};
+    float target[NumParams] = {}, base[NumParams] = {}, cur[NumParams] = {};
+    Mod mods[MaxMods] = {}; int numMods = 0;
     Voice voices[MaxVoices]; Voice* lead = &voices[0]; unsigned ageCounter = 0;
     Held stack[32]; int held = 0;
     float lfoPhase = 0, rndA = 0, rndB = 0, modEnv = 0, fmLast = 0;

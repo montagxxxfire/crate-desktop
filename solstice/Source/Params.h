@@ -59,7 +59,7 @@ struct ParamDef
  X(VocRel,   "vrel",     "Release",   "Vocoder", 5,500,25,60,"ms",nullptr) \
  X(Buzz,     "buzz",     "Buzz",      "Vocoder", 0,1,.3f,0,"%",nullptr) \
  X(Noise,    "noise",    "Breath",    "Vocoder", 0,1,.08f,0,"%",nullptr) \
- X(FiltType, "ftype",    "Filter",    "Filter", 0,4,0,0,"","Off|LP|BP|HP|Notch") \
+ X(FiltType, "ftype",    "Filter",    "Filter", 0,4,0,0,"","Off|Low-pass|Band-pass|High-pass|Notch") \
  X(Cutoff,   "cut",      "Cutoff",    "Filter", 40,18000,4000,900,"Hz",nullptr) \
  X(Reso,     "res",      "Resonance", "Filter", 0,1,.25f,0,"%",nullptr) \
  X(DriveType,"dtype",    "Drive",     "Filth", 0,3,0,0,"","Warm|Clip|Fold|Rectify") \
@@ -70,7 +70,8 @@ struct ParamDef
  X(SubOct,   "suboct",   "Sub octave","Output", -2,0,0,0,"oct",nullptr) \
  X(Width,    "width",    "Width",     "Output", 0,1,.4f,0,"%",nullptr) \
  X(Space,    "space",    "Space",     "Output", 0,1,.08f,0,"%",nullptr) \
- X(Out,      "out",      "Volume",    "Output", -36,12,0,-9,"dB",nullptr)
+ X(Out,      "out",      "Volume",    "Output", -36,12,0,-9,"dB",nullptr) \
+ X(Tune,     "tune",     "Pitch",     "Voice", -24,24,0,0,"st",nullptr)
 
 enum Param {
 #define X(e,...) P_##e,
