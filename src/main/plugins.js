@@ -22,7 +22,7 @@ const CATALOG = [
     id: 'fx', name: 'Crate FX', dir: 'fx',
     files: { vst3: 'Crate FX.vst3', au: 'Crate FX.component' },
     was: { vst3: ['Crate Bass.vst3', 'Crate Dubplate.vst3'], au: ['Crate Bass.component', 'Crate Dubplate.component'] },   // its earlier names; same plug-in ID, so only one may be installed
-    about: 'Every Crate effect in one plug-in: 32 effects with moving pictures and presets, 277 chains, eight macros, modulators you draw, and resampling. Works in any DAW, without Crate.',
+    about: 'Every Crate effect in one plug-in: an XY pad with an effect in each corner, 32 effects with moving pictures and presets, 277 chains, eight macros, modulators you draw, and resampling. Works in any DAW, without Crate.',
     after: 'Rescan plug-ins in your DAW (or restart it), then put Crate FX on a track as an audio effect.'
   },
   {

@@ -2,6 +2,7 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <juce_dsp/juce_dsp.h>
 #include "../engine/bass.h"
+#include "../engine/corners.h"
 
 struct Clip : juce::ReferenceCountedObject { // one generation of audio
     using Ptr = juce::ReferenceCountedObjectPtr<Clip>;
@@ -26,6 +27,9 @@ public:
     // everything below runs on the message thread unless marked
     static constexpr double maxSeconds = 24;
     juce::RangedAudioParameter *macro[rp::NMACRO], *param[rp::NPARAM], *on[rp::NMOD], *monitor, *sync;
+    // the XY effect: every one of its settings is a parameter, so the DAW can draw them all
+    juce::RangedAudioParameter *xyParam[cor::NP] = {}, *xyOn, *xyPost; bool xyHold = true, xyOpen = false; cor::Patch xyPatch() const; void xySet(const cor::Patch&, bool values);
+    struct XySee { float px = .5f, py = .5f, am[4] = {}; } xySee; juce::SpinLock xySeeLock;
     rp::State snapshot() const;                       // maps, order and steps, plus live knob values
     void edit(std::function<void(rp::State&)>);       // change maps, order, steps or names
     void loadPatch(const juce::String& text); static juce::File crateFolder() { auto f = juce::File::getSpecialLocation(juce::File::userMusicDirectory).getChildFile("Crate/Bass prints"); f.createDirectory(); return f; } juce::String patchText() const; void applyState(const rp::State&);
@@ -58,4 +62,5 @@ private:
     std::vector<Clip::Ptr> keep; juce::AudioFormatManager formats;
     std::atomic<bool> busy{ false }; std::atomic<int> done{ 0 }; juce::ThreadPool pool{ juce::ThreadPoolOptions{}.withNumberOfThreads(1) };
     JUCE_DECLARE_WEAK_REFERENCEABLE(CrateBassProcessor) JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(CrateBassProcessor)
+    std::unique_ptr<cor::Engine> xy; juce::String xyName; cor::Patch xyLive; double xyFree = 0;
 };

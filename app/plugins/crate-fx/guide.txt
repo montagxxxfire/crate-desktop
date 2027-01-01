@@ -1,4 +1,4 @@
-Crate FX 3.0
+Crate FX 3.1
 
 What it is
 Every Crate effect in one plug-in: 32 effects, 277 chains, 273 presets for single effects, and all of Crate's modulators. It was called Crate Bass, then Crate Dubplate. Projects that use either, or an earlier Crate FX, open with the same sound.
@@ -15,6 +15,17 @@ Effects
 - The arrow on a card folds it down to its title, and Fold all does every card at once. Modulators fold the same way. Your song remembers which were folded.
 - Dim names in the strip are effects that stay silent until a macro moves them.
 - Double-click a slider to reset it. Hold Shift for fine moves.
+
+The XY pad
+Press XY pad, at the top. There is an effect in each corner, and the middle is your clean sound.
+- Move the dot toward a corner to bring its effect in. The number on each card shows how much you're hearing.
+- Each card has a picture. Drag it: across changes one thing, up changes another. What they are is written under it. Double-click puts it back.
+- Click an effect's name to put another one in that corner. There are 18: pieces, heat, space and tone.
+- Hold: on, the dot stays where you leave it. Off, it springs back to the middle when you let go, for throws and fills.
+- Moves lets the dot travel by itself in time with the song: ten paths, from eight bars to a sixteenth note.
+- 26 sounds to start with, Random for four new effects, and Save for your own.
+- After effects or Before effects sets where the pad sits in the chain.
+Everything on it can be automated in your DAW.
 
 Modulators
 Add up to eight. Each one can move several settings and macros at once.

@@ -16,6 +16,8 @@ CrateBassProcessor::CrateBassProcessor() : AudioProcessor(buses()), engine(std::
     for (int i = 0; i < rp::NPARAM; i++) param[i] = addF("p" + String(i), String(rp::moduleName(jmin(rp::modOf(i), (int) rp::NMOD))) + " " + rp::pinfo(i).name, rp::pinfo(i).def, i);
     for (int i = 0; i < rp::NMOD; i++) on[i] = addB("on" + String(i), String(rp::moduleName(i)) + " on", false);
     monitor = addB("monitor", "Hear print only", false); sync = addB("sync", "Lock loop to host", false);
+    for (int i = 0; i < cor::NP; i++) { auto attr = AudioParameterFloatAttributes().withStringFromValueFunction([this, i](float v, int) { char t[40]; if (i >= cor::A0 && i < cor::MV && xyParam[cor::FX0 + (i - cor::A0) % 4]) { cor::Patch q; q.init(); const int c = (i - cor::A0) % 4; q.v[cor::FX0 + c] = xyParam[cor::FX0 + c]->getValue(); cor::format(i, v, t, 40, &q); } else cor::format(i, v, t, 40); return String(t); }); char k[12], nm[40]; { rp::Txt a(k, 12), b(nm, 40); cor::code(i, a); cor::nameOf(i, b); } auto* q = new AudioParameterFloat(ParameterID{ "xy_" + String(k), 1 }, "XY " + String(nm), NormalisableRange<float>(0, 1), cor::defOf(i), attr); addParameter(q); xyParam[i] = q; }
+    xyOn = addB("xy_on", "XY on", false); xyPost = addB("xy_post", "XY after the effects", true); xyLive.init(); { int n; auto* q = cor::presets(n); cor::Patch s; cor::parse(q[0].text, s); String(q[0].name).copyToUTF8(s.name, 28); xySet(s, true); }
     formats.registerBasicFormats(); patch.init(); loadPreset(0, false); startTimerHz(60);
 }
 CrateBassProcessor::~CrateBassProcessor() { stopTimer(); pool.removeAllJobs(true, 20000); }
@@ -23,7 +25,7 @@ bool CrateBassProcessor::isBusesLayoutSupported(const BusesLayout& l) const {
     if (l.getMainOutputChannelSet() != AudioChannelSet::stereo()) return false;
     auto in = l.getMainInputChannelSet(); return in == AudioChannelSet::stereo() || in == AudioChannelSet::mono();
 }
-void CrateBassProcessor::prepareToPlay(double s, int) { sr = s; engine = std::make_unique<rp::Engine>(); engine->prepare((float) s); capture = 0; capBuf.setSize(2, (int) (maxSeconds * s)); wasPreview = wasSynced = false; }
+void CrateBassProcessor::prepareToPlay(double s, int) { sr = s; engine = std::make_unique<rp::Engine>(); engine->prepare((float) s); xy = std::make_unique<cor::Engine>(); xy->prepare((float) s); capture = 0; capBuf.setSize(2, (int) (maxSeconds * s)); wasPreview = wasSynced = false; }
 
 // ---------------- audio thread ----------------
 void CrateBassProcessor::processBlock(AudioBuffer<float>& b, MidiBuffer&) {
@@ -31,6 +33,7 @@ void CrateBassProcessor::processBlock(AudioBuffer<float>& b, MidiBuffer&) {
     if (getMainBusNumInputChannels() == 1 && b.getNumChannels() > 1) b.copyFrom(1, 0, b, 0, 0, n);
     for (int c = getMainBusNumInputChannels() == 1 ? 2 : getTotalNumInputChannels(); c < b.getNumChannels(); c++) b.clear(c, 0, n);
     { SpinLock::ScopedTryLockType l(lock); if (l.isLocked()) { live = patch; playing = current; } }
+    for (int i = 0; i < cor::NP; i++) xyLive.v[i] = xyParam[i]->getValue(); xyLive.on = xyOn->getValue() > .5f;
     for (int i = 0; i < rp::NMACRO; i++) live.macro[i] = macro[i]->getValue();
     for (int i = 0; i < rp::NPARAM; i++) live.base[i] = param[i]->getValue();
     for (int i = 0; i < rp::NMOD; i++) live.on[i] = on[i]->getValue() > .5f;
@@ -50,7 +53,8 @@ void CrateBassProcessor::processBlock(AudioBuffer<float>& b, MidiBuffer&) {
     if (sy != wasSynced || pv != wasPreview) { if (sy || pv) e.playLoop(); else if (e.mode == rp::LOOPING) e.stop(); wasSynced = sy; wasPreview = pv; }
     rp::Sample s; if (playing) s = playing->view();
     float inPk = b.getMagnitude(0, n); int at = 0; auto run = [&](int to) { if (to > at) { e.process(live, s, L + at, R + at, to - at, bpm, rolling && !(pv && !sy) ? ppq + at * bpm / 60 / sr : -1); at = to; } };
-    run(n); { const auto& rk = e.rack; const float* v = live.nMods ? rk.mt : e.eff; for (int i = 0; i < rp::NPARAM; i++) shown[i].store(v[i], std::memory_order_relaxed); for (int i = 0; i < live.nMods; i++) modAt[i].store(rk.mv[i], std::memory_order_relaxed); for (int i = 0; i < rp::NMACRO; i++) macAt[i].store(live.nMods ? rk.mac[i] : live.macro[i], std::memory_order_relaxed); modFrom = rk.mFrom; level = inPk > level ? inPk : level * .9f; bpmNow = (float) bpm; beatNow = rk.cBeat; } { int w = scopeAt; for (int i = 0; i < n; i++) scope[(w + i) & (scopeN - 1)] = (L[i] + R[i]) * .5f; scopeAt = (w + n) & (scopeN - 1); }
+    const double xb = rolling ? ppq : xyFree; if (!rolling) xyFree += n * bpm / 60 / sr; const bool post = xyPost->getValue() > .5f; if (!post) xy->process(xyLive, L, R, n, xb, bpm);
+    run(n); if (post) xy->process(xyLive, L, R, n, xb, bpm); { const SpinLock::ScopedTryLockType l(xySeeLock); if (l.isLocked()) { xySee.px = xy->px; xySee.py = xy->py; for (int i = 0; i < 4; i++) xySee.am[i] = xy->am[i]; } } { const auto& rk = e.rack; const float* v = live.nMods ? rk.mt : e.eff; for (int i = 0; i < rp::NPARAM; i++) shown[i].store(v[i], std::memory_order_relaxed); for (int i = 0; i < live.nMods; i++) modAt[i].store(rk.mv[i], std::memory_order_relaxed); for (int i = 0; i < rp::NMACRO; i++) macAt[i].store(live.nMods ? rk.mac[i] : live.macro[i], std::memory_order_relaxed); modFrom = rk.mFrom; level = inPk > level ? inPk : level * .9f; bpmNow = (float) bpm; beatNow = rk.cBeat; } { int w = scopeAt; for (int i = 0; i < n; i++) scope[(w + i) & (scopeN - 1)] = (L[i] + R[i]) * .5f; scopeAt = (w + n) & (scopeN - 1); }
     playhead = e.mode == rp::STOPPED ? -1.f : e.mode == rp::SLICE ? (e.slice + (float) (e.spos / jmax(1, s.len) * 16)) / 16 : (float) (e.ph - std::floor(e.ph)); peak = e.peak;
 }
 
@@ -116,14 +120,18 @@ File CrateBassProcessor::writeTempWav() const { auto f = File::getSpecialLocatio
 void CrateBassProcessor::getStateInformation(MemoryBlock& mb) {
     ValueTree t("Crate Bass"); // the plug-in's first name; kept so older projects load
     t.setProperty("patch", patchText(), nullptr); t.setProperty("monitor", monitor->getValue(), nullptr); t.setProperty("sync", sync->getValue(), nullptr); t.setProperty("bypassed", bypassed, nullptr); t.setProperty("folded", folded, nullptr);
+    { char b[500]; cor::write(xyPatch(), b, 500); t.setProperty("xy", String(b), nullptr); t.setProperty("xyPost", xyPost->getValue(), nullptr); t.setProperty("xyHold", xyHold, nullptr); t.setProperty("xyOpen", xyOpen, nullptr); }
     if (gen >= 0) { auto c = gens[(size_t) gen]; MemoryBlock a; FlacAudioFormat f; { std::unique_ptr<AudioFormatWriter> w(f.createWriterFor(new MemoryOutputStream(a, false), c->sr, 2, 24, {}, 5)); if (w) w->writeFromAudioSampleBuffer(c->buf, 0, c->buf.getNumSamples()); }
         t.setProperty("audio", a, nullptr); t.setProperty("beats", c->beats, nullptr); t.setProperty("label", c->label, nullptr); }
     MemoryOutputStream os(mb, false); t.writeToStream(os);
 }
 void CrateBassProcessor::setStateInformation(const void* d, int n) {
     auto t = ValueTree::readFromData(d, (size_t) n); if (!t.hasType("Crate Bass")) return; loadPatch(t["patch"].toString()); bypassed = (int64) t["bypassed"]; folded = (int64) t["folded"]; revision++; set(monitor, t["monitor"]); set(sync, t["sync"]);
+    if (t.hasProperty("xy")) { cor::Patch q; cor::parse(t["xy"].toString().toRawUTF8(), q); xySet(q, true); set(xyOn, q.on ? 1.f : 0.f); set(xyPost, t["xyPost"]); xyHold = t.getProperty("xyHold", true); xyOpen = t["xyOpen"]; } else set(xyOn, 0);
     if (auto* a = t["audio"].getBinaryData()) { FlacAudioFormat f; std::unique_ptr<AudioFormatReader> r(f.createReaderFor(new MemoryInputStream(*a, false), true)); if (r && r->lengthInSamples > 64) { Clip::Ptr c = new Clip; c->sr = r->sampleRate; c->buf.setSize(2, (int) r->lengthInSamples); r->read(&c->buf, 0, (int) r->lengthInSamples, 0, true, true); c->beats = t["beats"]; c->label = t["label"].toString(); addClip(c, true); } }
     else { gens.clear(); gen = -1; publish(); }
 }
+cor::Patch CrateBassProcessor::xyPatch() const { cor::Patch q; q.init(); xyName.copyToUTF8(q.name, 28); for (int i = 0; i < cor::NP; i++) q.v[i] = xyParam[i]->getValue(); q.on = xyOn->getValue() > .5f; return q; }
+void CrateBassProcessor::xySet(const cor::Patch& q, bool values) { xyName = q.name; if (values) for (int i = 0; i < cor::NP; i++) if (xyParam[i]->getValue() != q.v[i]) set(xyParam[i], q.v[i]); revision++; updateHostDisplay(ChangeDetails().withNonParameterStateChanged(true)); }
 AudioProcessorEditor* CrateBassProcessor::createEditor() { return new CrateBassEditor(*this); }
 AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new CrateBassProcessor(); }
