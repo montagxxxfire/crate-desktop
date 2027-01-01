@@ -2,6 +2,7 @@
 #include "Genres.h"
 #include "Kits.h"
 #include "MapLayout.h"
+#include "Produced.h"
 #include "Render.h"
 #if JUCE_MAC
  #include <pthread.h>
@@ -209,9 +210,9 @@ bool Library::hear (Sound& s, Ear& ear, juce::AudioFormatManager& fm)
 void Library::makeFactory (const juce::File& dir)
 {
     // .v1 is what 1.x left behind: it only needs the kits of the genres that came with 2.0
-    const auto mark = dir.getChildFile (".v4");
+    const auto mark = dir.getChildFile (".v5"); const bool had4 = dir.getChildFile (".v4").existsAsFile();
     if (mark.existsAsFile()) return;
-    const int from = dir.getChildFile (".v3").existsAsFile() ? pk::kNumGenres : dir.getChildFile (".v2").existsAsFile() ? 19 : dir.getChildFile (".v1").existsAsFile() ? 17 : 0; const bool upgrade = from > 0;       // .v2: before Dubstep
+    const int from = had4 || dir.getChildFile (".v3").existsAsFile() ? pk::kNumGenres : dir.getChildFile (".v2").existsAsFile() ? 19 : dir.getChildFile (".v1").existsAsFile() ? 17 : 0; const bool upgrade = from > 0;       // .v2: before Dubstep
     setState ("Making PocketKit's own sounds");
     auto write = [&] (const juce::String& folder, const juce::String& name, const juce::AudioBuffer<float>& b, double rate) {
         writeWav (dir.getChildFile (folder).getChildFile (juce::File::createLegalFileName (name) + ".wav"), b, rate, 16);
@@ -228,10 +229,13 @@ void Library::makeFactory (const juce::File& dir)
     constexpr size_t oldDesigns = 10;      // .v3: before the neuro kicks and snares
     for (size_t i = upgrade ? oldDesigns : 0; i < kickPresets().size() && ! threadShouldExit(); ++i) write ("Designed", kickPresets()[i].name + " kick", renderDesign (kickPresets()[i]), kDesignRate);
     for (size_t i = upgrade ? oldDesigns : 0; i < snarePresets().size() && ! threadShouldExit(); ++i) write ("Designed", snarePresets()[i].name + " snare", renderDesign (snarePresets()[i]), kDesignRate);
-    if (upgrade) { if (! threadShouldExit()) mark.replaceWithText ("4"); return; }
+    // real-sounding drums for acoustic kits and modern bass music, new in 2.3
+    static const char* pads[7] = { "kick", "snare", "clap", "closed hat", "open hat", "tom", "rim" }; static const int many[7] = { 6, 8, 2, 3, 2, 3, 2 };
+    for (int f = 1; f < kNumFlavours; ++f) for (int v = 0; v < 7; ++v) for (int k = 0; k < many[v] && ! threadShouldExit(); ++k) write ("Studio", juce::String (flavourName (f)).replace ("&", "and") + " " + pads[v] + " " + juce::String (k + 1), producedHit (f, v, (juce::uint64) (k + 1)), kMakeRate);
+    if (upgrade) { if (! threadShouldExit()) mark.replaceWithText ("5"); return; }
     for (int c = 0; c < kNumClassicKits && ! threadShouldExit(); ++c)
         for (int v = 0; v < pk::kNumVoices; ++v) hit (classicKit (c).name, v, classicVoice (c, v));
-    if (! threadShouldExit()) mark.replaceWithText ("4");
+    if (! threadShouldExit()) mark.replaceWithText ("5");
 }
 
 void Library::run()

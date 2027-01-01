@@ -123,7 +123,7 @@ int main (int argc, char** argv)
     auto& lib = *p.library;
     waitFor (lib, 300);
     auto set = lib.sounds();
-    check (set->s.size() == (size_t) (pk::kNumGenres * 2 * 8 + kNumClassicKits * 8 + 36), "PocketKit's own sounds are on the map: " + juce::String (set->s.size()));
+    check (set->s.size() == (size_t) (pk::kNumGenres * 2 * 8 + kNumClassicKits * 8 + 36 + 6 * 26), "PocketKit's own sounds are on the map: " + juce::String (set->s.size()));
     {
         int same = 0, all = 0; for (int i = 0; i < (int) set->s.size(); ++i) for (int j : Library::similar (*set, i, 5, false)) { ++all; same += set->s[(size_t) i].type == set->s[(size_t) j].type; }
         check (same > all * 0.8, "nearest sounds are the same kind of drum: " + juce::String (100 * same / all) + "%");

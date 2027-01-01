@@ -287,7 +287,7 @@ void Editor::clickMenu()
 }
 void Editor::layerMenu (int k, juce::Component* at)
 {
-    select (k + 1); juce::PopupMenu m, b; m.addItem (1, "Choose a sample..."); const auto now = proc.patch.layer[k].path; const auto& ex = extras(); for (int i = 0; i < (int) ex.size(); ++i) if (kSnare ? ex[(size_t) i].snare : ex[(size_t) i].kick) b.addItem (100 + i, ex[(size_t) i].name, true, now == "builtin:" + juce::String (ex[(size_t) i].name)); m.addSubMenu ("Built-in layers", b);
+    select (k + 1); juce::PopupMenu m, b; m.addItem (1, "Choose a sample..."); const auto now = proc.patch.layer[k].path; const auto& ex = extras(); juce::PopupMenu st; for (int i = 0; i < (int) ex.size(); ++i) if (kSnare ? ex[(size_t) i].snare : ex[(size_t) i].kick) (ex[(size_t) i].flavour > 0 ? st : b).addItem (100 + i, ex[(size_t) i].name, true, now == "builtin:" + ex[(size_t) i].name); m.addSubMenu (kSnare ? "Studio snares" : "Studio kicks", st); m.addSubMenu ("Extra layers", b);
     if (proc.patch.layer[k].used()) { m.addSeparator(); m.addItem (2, "Show the file", juce::File::isAbsolutePath (now)); m.addItem (3, "Remove"); }
     juce::Component::SafePointer<Editor> s (this); auto o = juce::PopupMenu::Options(); m.showMenuAsync (at != nullptr ? o.withTargetComponent (at) : o.withMousePosition(), [s, k, now] (int r) {
         if (s == nullptr || r <= 0) return; if (r == 1) s->choose (k); else if (r == 2) juce::File (now).revealToUser(); else if (r == 3) { s->proc.mark(); s->proc.patch.layer[k].clear(); s->changed (true); }

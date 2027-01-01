@@ -1,4 +1,4 @@
-CRATE KICK 1.0
+CRATE KICK 1.1
 
 Design a kick or a tom, stack samples on it, and drag the finished hit into your song. Works in any DAW, with or without Crate.
 
@@ -12,6 +12,7 @@ THE STACK
 
 Four layers sit beside the designer. Drop a sample on one, or click it to choose a file or a built-in layer. Drag up and down on a layer
 to set its level. The arrows step through the other sounds in the same folder. M mutes it and S plays it alone.
+Studio kicks are finished drums: acoustic, rock, drum & bass, neuro, dubstep and EDM. Start from one, then add to it.
 - Whole, Click, Body and Tail keep one part of a sample, so you can take the attack from one kick and the weight from another.
 - Line up moves a layer so its low end adds to the rest instead of thinning it out. New samples are lined up as they arrive.
 - Tune pitches a layer to the designer's note. Flip turns its wave over. Copy shape draws its pitch and volume into the designer.

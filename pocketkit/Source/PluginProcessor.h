@@ -4,7 +4,7 @@
 #include "Design.h"
 #include "Engine.h"
 #include "Library.h"
-#include "Make.h"
+#include "Produced.h"
 #include "Drummer.h"
 #include "Faces.h"
 #include "Grow.h"
@@ -14,7 +14,8 @@ namespace pkit
 enum Source { srcSynth, srcSample, srcDesign, srcAcoustic, kNumSources };
 
 struct PadState
-{
+{ bool auto_ = false;      // auto_: its sample came with the kit, not from you
+       
     int source = srcSynth;
     juce::String path, name;          // the sample
     bool missing = false, locked = false;

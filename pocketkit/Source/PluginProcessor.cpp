@@ -1,4 +1,5 @@
 #include <map>
+#include <thread>
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "DrumRack.h"
@@ -208,6 +209,7 @@ void Processor::newSounds()
         pads[v].kept[srcSynth] = p[v]; pads[v].has[srcSynth] = true;
         if (pads[v].source == srcSynth) setPadParams (v, p[v]);
     }
+    if (flavourOf (styles()[(size_t) style]) != fvMachine) generateSamples();      // drum-machine voices don't suit acoustic kits or modern bass music
     changedKit();
 }
 void Processor::classicKitSounds (int i)
@@ -265,7 +267,7 @@ void Processor::newKit (int g, int newStyle)
     else if (styles()[(size_t) style].genre != genre) { const auto o = stylesOf (genre); style = o[(size_t) random.nextInt ((int) o.size())]; }
     settingKit = true; newSounds(); newBeat(); newBreak(); settingKit = false;
     // once you use generated samples, a new kit brings new ones
-    for (int v = 0; v < kPads; ++v) if (isGenerated (v) && ! pads[v].locked) generateSamples (v);
+    if (flavourOf (styles()[(size_t) style]) == fvMachine) for (int v = 0; v < kPads; ++v) if (isGenerated (v) && ! pads[v].locked) { if (pads[v].auto_) { setSource (v, srcSynth); pads[v].auto_ = false; } else generateSamples (v); }
     if (loop.made) newLoop();
     setLevel (true);
 }
@@ -282,14 +284,17 @@ bool Processor::generateSamples (int only)
 {
     const auto& st = styles()[(size_t) style]; const juce::String g (pk::genreProfile (genre).name), full = g + " " + st.name; bool ok = true;
     auto dir = Library::musicDir().getChildFile ("Generated").getChildFile (juce::File::createLegalFileName (g.replace ("&", "and"))); dir.createDirectory();
+    // each takes a fraction of a second to work out, so they're made side by side. A pad playing a sample of yours keeps it
+    auto wanted = [&] (int v) { return only >= 0 ? v == only : ! pads[v].locked && ! (settingKit && pads[v].source == srcSample && ! isGenerated (v)); };
+    MadeSound made[kPads]; { std::vector<std::thread> w; for (int v = 0; v < kPads; ++v) if (wanted (v)) { const auto seed = (juce::uint64) random.nextInt64(); w.emplace_back ([&made, &st, v, seed] { try { made[v] = makeSample (st, v, seed); } catch (...) {} }); } for (auto& t : w) t.join(); }
     for (int v = 0; v < kPads; ++v)
     {
-        if (only >= 0 ? v != only : pads[v].locked) continue;
-        const auto m = makeSample (st, v, (juce::uint64) random.nextInt64());
+        if (! wanted (v) || made[v].audio.getNumSamples() == 0) continue;
+        const bool wasSynth = pads[v].source == srcSynth; const auto& m = made[v];
         const auto f = dir.getNonexistentChildFile (juce::File::createLegalFileName (full.replace ("&", "and") + " " + m.what) + " " + juce::String (1 + random.nextInt (9999)).paddedLeft ('0', 4), ".wav", false);
         if (! writeWav (f, m.audio, kMakeRate)) { ok = false; continue; }
         pads[v].has[srcSample] = false; if (pads[v].source == srcSample) { pk::VoiceParams def; def.level = 0.8f; setPadParams (v, def); }      // a new sound starts with neutral knobs
-        loadPad (v, f, only >= 0);
+        loadPad (v, f, only >= 0); if (only < 0) pads[v].auto_ = settingKit && (wasSynth || pads[v].auto_);
         static const float level[kPads] = { 0.92f, 0.8f, 0.62f, 0.42f, 0.42f, 0.66f, 0.5f, 0.48f }; set (padId (v, "level"), level[v]);
     }
     if (only < 0) { set ("drive", st.dirt * 0.25f); set ("room", 0.0f); }

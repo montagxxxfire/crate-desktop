@@ -143,9 +143,20 @@ inline Design makeSnare (const char* name, std::vector<EnvPoint> pitch, std::vec
     for (auto& q : ps) d.p[q.first] = q.second;
     return d;
 }
+// 2.2's neuro sounds held flat and then stopped, pushed hard into the drive, which is what made them sound like a machine.
+// Here they fall away like a struck drum, with the tone further back and far less drive
+inline std::vector<Design> eased (std::vector<Design> v, bool snare)
+{
+    for (size_t k = 10; k < v.size(); ++k)
+    {
+        auto& d = v[k]; for (int e = 1; e < Design::numEnvs (snare); ++e) { auto& p = d.env[e].p; const float end = p.back().ms; for (size_t i = 0; i < p.size(); ++i) { auto& q = p[i]; if (q.v > 0 && q.ms > 3) q.v *= std::exp (-1.5f * q.ms / end); q.curve = juce::jlimit (-1.0f, 1.0f, q.curve + 0.35f); } }
+        if (snare) { d.p[sBody] *= 0.62f; d.p[sDrive] *= 0.4f; d.p[sHP] *= 0.6f; d.p[sSnapLev] = std::min (1.0f, d.p[sSnapLev] * 1.3f); d.p[sWires] = std::max (d.p[sWires], 0.2f); } else { d.p[kDrive] *= 0.45f; d.p[kClickLev] = std::min (1.0f, d.p[kClickLev] * 1.35f); }
+    }
+    return v;
+}
 inline const std::vector<Design>& kickPresets()
 {
-    static const std::vector<Design> v = {
+    static const std::vector<Design> v = eased ({
         makeKick ("Punchy house", { { 0, 1400, 0.9f }, { 12, 260, 0.7f }, { 70, 62, 0.6f }, { 380, 49, 0 } }, { { 0, 1, 0 }, { 90, 0.92f, 0.1f }, { 380, 0, 0 } }, { { kClickLev, 0.35f }, { kDrive, 0.2f } }),
         makeKick ("Deep and round", { { 0, 420, 0.8f }, { 30, 95, 0.7f }, { 120, 50, 0.4f }, { 520, 43.65f, 0 } }, { { 0, 0.9f, 0 }, { 25, 1, 0 }, { 200, 0.75f, 0.2f }, { 520, 0, 0 } }, { { kClickLev, 0.12f }, { kClickType, 1 }, { kDrive, 0.1f }, { kLow, 2 } }),
         makeKick ("Long 808", { { 0, 380, 0.9f }, { 22, 80, 0.7f }, { 90, 46.25f, 0 }, { 1400, 43.65f, 0 } }, { { 0, 1, 0 }, { 120, 0.9f, 0.3f }, { 1400, 0, 0 } }, { { kClickLev, 0.18f }, { kClickType, 0 }, { kH2, 0.12f }, { kHDec, 0.8f }, { kDrive, 0.3f } }),
@@ -163,12 +174,12 @@ inline const std::vector<Design>& kickPresets()
         makeKick ("Iron lung", { { 0, 900, 0.85f }, { 16, 210, 0.7f }, { 60, 88, 0.4f }, { 300, 48.99f, 0 } }, { { 0, 1, 0 }, { 80, 0.9f, 0 }, { 130, 0.6f, 0 }, { 200, 0.55f, -0.2f }, { 300, 0, 0 } }, { { kClickLev, 0.35f }, { kClickType, 3 }, { kClickDec, 14 }, { kDriveType, 2 }, { kDrive, 0.38f }, { kTone, 9000 }, { kLow, 3 } }),
         makeKick ("Flat hammer", { { 0, 2000, 0.9f }, { 9, 260, 0.7f }, { 40, 118, 0.2f }, { 170, 65.41f, 0 } }, { { 0, 1, 0 }, { 95, 1, 0 }, { 104, 0.3f, 0.3f }, { 170, 0, 0 } }, { { kClickLev, 0.48f }, { kClickType, 1 }, { kClickDec, 10 }, { kClickHP, 1200 }, { kDriveType, 1 }, { kDrive, 0.75f }, { kH2, 0.25f }, { kHDec, 0.4f } }),
         makeKick ("Subframe", { { 0, 1200, 0.9f }, { 12, 190, 0.7f }, { 50, 70, 0.4f }, { 420, 43.65f, 0 } }, { { 0, 1, 0 }, { 70, 0.9f, 0.1f }, { 160, 0.7f, 0.1f }, { 420, 0, 0 } }, { { kClickLev, 0.4f }, { kClickType, 1 }, { kClickDec, 8 }, { kDrive, 0.35f }, { kLow, 3.5f } }),
-    };
+    }, false);
     return v;
 }
 inline const std::vector<Design>& snarePresets()
 {
-    static const std::vector<Design> v = {
+    static const std::vector<Design> v = eased ({
         makeSnare ("Crisp all-rounder", { { 0, 420, 0.8f }, { 18, 205, 0.5f }, { 160, 185, 0 } }, { { 0, 1, 0.5f }, { 50, 0.4f, 0.5f }, { 160, 0, 0 } }, { { 0, 1, 0.5f }, { 70, 0.45f, 0.5f }, { 300, 0, 0 } }, {}),
         makeSnare ("Classic machine", { { 0, 300, 0.8f }, { 25, 190, 0.4f }, { 130, 180, 0 } }, { { 0, 1, 0.6f }, { 130, 0, 0 } }, { { 0, 0.9f, 0.55f }, { 220, 0, 0 } }, { { sWires, 0 }, { sBody, 0.6f }, { sNoise, 0.7f }, { sLP, 9000 }, { sHP, 1500 }, { sSnapLev, 0.2f } }),
         makeSnare ("Trap crack", { { 0, 900, 0.9f }, { 10, 280, 0.7f }, { 110, 233, 0 } }, { { 0, 1, 0.7f }, { 110, 0, 0 } }, { { 0, 1, 0.3f }, { 40, 0.8f, 0.5f }, { 240, 0, 0 } }, { { sBody, 0.55f }, { sNoise, 0.8f }, { sLP, 17000 }, { sHP, 2200 }, { sSnapLev, 0.6f }, { sSnapType, 2 }, { sDrive, 0.35f }, { sWires, 0.1f } }),
@@ -191,7 +202,7 @@ inline const std::vector<Design>& snarePresets()
         makeSnare ("Halftime slab", { { 0, 520, 0.85f }, { 14, 200, 0.4f }, { 260, 164.81f, 0 } }, { { 0, 1, 0 }, { 110, 0.9f, 0 }, { 260, 0, 0 } }, { { 0, 1, 0.6f }, { 25, 0.55f, 0 }, { 230, 0.42f, -0.3f }, { 340, 0, 0 } }, { { sBody, 0.8f }, { sRatio, 1.5f }, { sTone2, 0.5f }, { sNoise, 0.9f }, { sLP, 15500 }, { sHP, 1000 }, { sWidth, 0.7f }, { sSnapType, 2 }, { sSnapLev, 0.45f }, { sWires, 0.1f }, { sDriveType, 1 }, { sDrive, 0.42f }, { sCrack, 0.4f }, { sCrackHz, 880 }, { sTail, 0.85f }, { sTailLen, 420 } }),
         makeSnare ("Shrapnel", { { 0, 1300, 0.9f }, { 6, 330, 0.6f }, { 120, 220, 0 } }, { { 0, 1, 0.2f }, { 40, 0.7f, 0.2f }, { 120, 0, 0 } }, { { 0, 1, 0.5f }, { 20, 0.7f, 0.1f }, { 60, 0.25f, 0 }, { 64, 0.7f, 0.6f }, { 160, 0, 0 } }, { { sBody, 0.78f }, { sRatio, 2.76f }, { sTone2, 0.4f }, { sNoise, 0.7f }, { sLP, 17500 }, { sHP, 2400 }, { sWidth, 0.55f }, { sSnapType, 0 }, { sSnapLev, 0.6f }, { sSnapDec, 6 }, { sWires, 0 }, { sDriveType, 2 }, { sDrive, 0.6f }, { sCrack, 0.8f }, { sCrackHz, 2240 }, { sTail, 0.3f }, { sTailLen, 140 } }),
         makeSnare ("Ghost tick", { { 0, 700, 0.8f }, { 6, 260, 0.4f }, { 55, 240, 0 } }, { { 0, 0.8f, 0.5f }, { 55, 0, 0 } }, { { 0, 0.9f, 0.7f }, { 62, 0, 0 } }, { { sBody, 0.55f }, { sNoise, 0.5f }, { sLP, 13000 }, { sHP, 2400 }, { sSnapType, 1 }, { sSnapLev, 0.4f }, { sWires, 0 }, { sDrive, 0.25f }, { sCrack, 0.35f }, { sCrackHz, 1300 }, { sLevel, -4 } }),
-    };
+    }, true);
     return v;
 }
 // a new design: one of the presets, pushed around within musical limits
@@ -432,6 +443,7 @@ inline juce::AudioBuffer<float> renderDesign (const Design& d, const juce::Audio
 // reads the pitch sweep and volume shape off a sample and sets the designer's curves to follow them
 inline Design matchDesign (const Design& from, const juce::AudioBuffer<float>& b, double rate)
 {
+    if (b.getNumSamples() < 512 || b.getNumChannels() == 0 || b.getMagnitude (0, b.getNumSamples()) < 1.0e-4f) return from;      // nothing there to copy
     Design d = from;
     d.name = "Matched";
     const int n = std::min (b.getNumSamples(), (int) (2.0 * rate));

@@ -20,11 +20,12 @@ int main (int argc, char** argv)
         for (auto& l : p.layer) if (l.used()) std::cout << "  | " << l.name << " " << juce::String (l.p[lDelay], 1) << (l.flip ? " flip" : ""); std::cout << "\n";
         if (argc > 1) pkit::writeWav (out.getChildFile (ps[(size_t) i].name + ".wav"), b, kRate);
     }
+    check (pkit::matchDesign (ps[0].make().design, juce::AudioBuffer<float> (1, 9000), 48000).p[0] > 0, "copying silence does nothing");
     std::cout << "slowest preset " << juce::String (slow, 0) << " ms\n";
     for (auto& e : extras()) { const auto a = makeExtra (e.name); check (a != nullptr && sound (*a), juce::String ("built-in ") + e.name); }
 
     // following the keys: an octave up is twice the pitch
-    { auto p = makePreset (kSnare, 0); p.design = kSnare ? pkit::snarePresets()[0] : tomDesigns()[1]; for (auto& l : p.layer) l.clear(); const float a = feltDesign (p, 0).tailHz(), b = feltDesign (p, 12).tailHz(); check (std::abs (b / a - 2) < 0.01f, "an octave up"); if (! kSnare) { auto m = std::make_shared<juce::AudioBuffer<float>> (renderPatch (p, 7).mix); const float hz = pitchOf (m, kRate, false); check (std::abs (12 * std::log2 (hz / (a * std::exp2 (7.0f / 12)))) < 0.7f, "the tom is in tune: " + juce::String (hz)); } }
+    { auto p = makePreset (kSnare, 0); p.designOn = true; p.design = kSnare ? pkit::snarePresets()[0] : tomDesigns()[1]; for (auto& l : p.layer) l.clear(); const float a = feltDesign (p, 0).tailHz(), b = feltDesign (p, 12).tailHz(); check (std::abs (b / a - 2) < 0.01f, "an octave up"); if (! kSnare) { auto m = std::make_shared<juce::AudioBuffer<float>> (renderPatch (p, 7).mix); const float hz = pitchOf (m, kRate, false); check (std::abs (12 * std::log2 (hz / (a * std::exp2 (7.0f / 12)))) < 0.7f, "the tom is in tune: " + juce::String (hz)); } }
 
     // a sample laid over its own opposite: Line up must find the flip, or the shift
     { Patch p (kSnare); p.design = (kSnare ? pkit::snarePresets()[3] : pkit::kickPresets()[1]); auto a = std::make_shared<juce::AudioBuffer<float>> (renderPatch (p).mix); juce::AudioBuffer<float> c (2, a->getNumSamples() + 120); c.clear(); for (int k = 0; k < 2; ++k) c.addFrom (k, 120, *a, k, 0, a->getNumSamples(), -1.0f); p.layer[0].setAudio (std::make_shared<juce::AudioBuffer<float>> (c), kRate, "x", "x", false); const float before = loud (renderPatch (p).mix); lineUp (p, 0); const float after = loud (renderPatch (p).mix); check (after > before - 0.01f && std::abs (p.layer[0].p[lDelay] + 2.5f) < 0.4f && p.layer[0].flip, "line up: " + juce::String (before) + " to " + juce::String (after) + ", " + juce::String (p.layer[0].p[lDelay]) + (p.layer[0].flip ? " flipped" : "")); }

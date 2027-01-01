@@ -1,25 +1,28 @@
 // Crate Kick and Crate Snare - layers that come with the plug-in. Each is worked out from scratch, so no samples ship with it.
 #pragma once
-#include "Design.h"
+#include "Produced.h"
 
 namespace drum
 {
 using Audio = std::shared_ptr<const juce::AudioBuffer<float>>;
 constexpr double kRate = pkit::kDesignRate;
 
-struct Extra { const char* name; bool kick, snare; };
+struct Extra { juce::String name; bool kick, snare; int flavour = 0, seed = 0; };      // flavour: a whole studio drum from Produced.h
 inline const std::vector<Extra>& extras()
 {
-    static const std::vector<Extra> v = {
+    static const std::vector<Extra> v = [] { std::vector<Extra> e = {
         { "Felt beater", true, false }, { "Plastic beater", true, false }, { "Wood knock", true, true }, { "Box thump", true, false }, { "Tape crunch", true, true },
         { "Sub drop", true, false }, { "Room thud", true, false }, { "Rumble tail", true, false }, { "Skin slap", true, true }, { "Air burst", true, true },
         { "Stick crack", false, true }, { "Rimshot", true, true }, { "Hand claps", false, true }, { "Shell ring", false, true }, { "Wire buzz", false, true },
         { "Steel plate", true, true }, { "Glass tick", false, true }, { "Gated room", false, true }, { "Paper tear", false, true }, { "Pressure hiss", false, true } };
+        for (int f = 1; f < pkit::kNumFlavours; ++f) for (int k = 1; k <= 6; ++k) { e.push_back ({ juce::String (pkit::flavourName (f)) + " kick " + juce::String (k), true, false, f, k }); e.push_back ({ juce::String (pkit::flavourName (f)) + " snare " + juce::String (k), false, true, f, k }); }
+        return e; }();
     return v;
 }
 
 inline Audio makeExtra (const juce::String& name)
 {
+    for (auto& e : extras()) if (e.flavour > 0 && e.name == name) return std::make_shared<juce::AudioBuffer<float>> (pkit::producedHit (e.flavour, e.kick ? pk::Kick : pk::Snare, (juce::uint64) e.seed));
     const float sr = (float) kRate;
     struct Part { float t0, atk, dec, lo, hi, gain, hz, hz2, sweep; };      // noise between lo and hi (hz 0), or a tone that slides from hz to hz2
     std::vector<Part> ps; float len = 0.3f, drive = 0, room = 0; bool wide = false;

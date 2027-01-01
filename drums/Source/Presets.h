@@ -16,6 +16,8 @@ inline Patch stack (bool snare, const char* name, const Design& d, std::vector<P
 }
 inline const Design& named (bool snare, const char* n) { const auto& v = snare ? pkit::snarePresets() : pkit::kickPresets(); for (auto& d : v) if (d.name == n) return d; return v[0]; }
 
+inline Design under (int db, Design d) { d.p[SNARE_PLUGIN ? (int) pkit::sLevel : (int) pkit::kLevel] += (float) db; return d; }      // turned down, beneath a studio drum
+
 inline const std::vector<Design>& tomDesigns()
 {
     using namespace pkit;
@@ -38,31 +40,32 @@ inline const std::vector<Preset>& presets (bool snare)
 {
     auto build = [] (bool s) {
         std::vector<Preset> v; using namespace pkit;
+        for (auto& e : extras()) if (e.flavour > 0 && e.seed <= 5 && (s ? e.snare : e.kick)) v.push_back ({ "Studio", e.name, [s, &e] { Patch p (s); p.name = e.name; p.designOn = false; auto& l = p.layer[0]; l.setAudio (makeExtra (e.name), kRate, e.name, "builtin:" + e.name, false); l.p[lLevel] = 0; p.fin[fMono] = 0; return p; } });
         if (! s)
         {
-            v.push_back ({ "Stacks", "Front line", [] { return stack (false, "Front line", named (false, "Neuro punch"), { { "Plastic beater", -8, 1800, 20000, 2, 0 }, { "Steel plate", -19, 2400, 14000, 0, 0 } }, { { fClip, 0.35f }, { fPunch, 0.2f } }); } });
-            v.push_back ({ "Stacks", "Skull cracker", [] { return stack (false, "Skull cracker", named (false, "Ram"), { { "Tape crunch", -11, 700, 9000, 0, 0 }, { "Wood knock", -13, 600, 20000, -2, 0 } }, { { fClip, 0.5f }, { fMid, -2 }, { fMidHz, 320 } }); } });
-            v.push_back ({ "Stacks", "Warehouse", [] { return stack (false, "Warehouse", named (false, "Techno thump"), { { "Felt beater", -9, 300, 20000, 0, 0 }, { "Rumble tail", -8, 20, 400, 0, 20 } }, { { fGlue, 0.35f }, { fClip, 0.25f } }); } });
-            v.push_back ({ "Stacks", "Late garage", [] { return stack (false, "Late garage", named (false, "Punchy house"), { { "Wood knock", -12, 500, 20000, -4, 0 }, { "Air burst", -22, 7000, 20000, 0, 0 } }, { { fPunch, 0.25f } }); } });
-            v.push_back ({ "Stacks", "Live room", [] { return stack (false, "Live room", named (false, "Acoustic"), { { "Plastic beater", -10, 1200, 16000, 0, 0 }, { "Room thud", -12, 60, 9000, 0, 2 }, { "Skin slap", -16, 400, 20000, -3, 0 } }, { { fGlue, 0.3f } }); } });
-            v.push_back ({ "Stacks", "Box of dirt", [] { return stack (false, "Box of dirt", named (false, "Dusty boom bap"), { { "Box thump", -9, 90, 4000, -2, 0 }, { "Tape crunch", -14, 900, 7000, 0, 0 } }, { { fGlue, 0.4f }, { fHigh, -2 } }); } });
-            v.push_back ({ "Stacks", "Floor drop", [] { return stack (false, "Floor drop", named (false, "Trap knock"), { { "Sub drop", -6, 20, 200, 0, 15 }, { "Plastic beater", -12, 2000, 20000, 0, 0 } }, { { fClip, 0.3f } }); } });
-            v.push_back ({ "Stacks", "Halftime weight", [] { return stack (false, "Halftime weight", named (false, "Iron lung"), { { "Steel plate", -15, 1500, 20000, -5, 0 }, { "Sub drop", -9, 20, 160, 2, 20 } }, { { fClip, 0.4f }, { fLow, 1.5f } }); } });
+            v.push_back ({ "Stacks", "Front line", [] { return stack (false, "Front line", under (-7, named (false, "Neuro punch")), { { "Neuro kick 1", -5, 20, 20000, 0, 0 }, { "Plastic beater", -8, 1800, 20000, 2, 0 }, { "Steel plate", -19, 2400, 14000, 0, 0 } }, { { fClip, 0.35f }, { fPunch, 0.2f } }); } });
+            v.push_back ({ "Stacks", "Skull cracker", [] { return stack (false, "Skull cracker", under (-7, named (false, "Ram")), { { "Neuro kick 2", -5, 20, 20000, 0, 0 }, { "Tape crunch", -11, 700, 9000, 0, 0 }, { "Wood knock", -13, 600, 20000, -2, 0 } }, { { fClip, 0.5f }, { fMid, -2 }, { fMidHz, 320 } }); } });
+            v.push_back ({ "Stacks", "Warehouse", [] { return stack (false, "Warehouse", under (-4, named (false, "Techno thump")), { { "EDM kick 1", -5, 20, 20000, 0, 0 }, { "Felt beater", -9, 300, 20000, 0, 0 }, { "Rumble tail", -8, 20, 400, 0, 20 } }, { { fGlue, 0.35f }, { fClip, 0.25f } }); } });
+            v.push_back ({ "Stacks", "Late garage", [] { return stack (false, "Late garage", under (-4, named (false, "Punchy house")), { { "EDM kick 2", -5, 20, 20000, 0, 0 }, { "Wood knock", -12, 500, 20000, -4, 0 }, { "Air burst", -22, 7000, 20000, 0, 0 } }, { { fPunch, 0.25f } }); } });
+            v.push_back ({ "Stacks", "Live room", [] { return stack (false, "Live room", under (-14, named (false, "Acoustic")), { { "Acoustic kick 1", -5, 20, 20000, 0, 0 }, { "Plastic beater", -10, 1200, 16000, 0, 0 }, { "Room thud", -12, 60, 9000, 0, 2 }, { "Skin slap", -16, 400, 20000, -3, 0 } }, { { fGlue, 0.3f } }); } });
+            v.push_back ({ "Stacks", "Box of dirt", [] { return stack (false, "Box of dirt", under (-10, named (false, "Dusty boom bap")), { { "Rock kick 1", -5, 20, 20000, 0, 0 }, { "Box thump", -9, 90, 4000, -2, 0 }, { "Tape crunch", -14, 900, 7000, 0, 0 } }, { { fGlue, 0.4f }, { fHigh, -2 } }); } });
+            v.push_back ({ "Stacks", "Floor drop", [] { return stack (false, "Floor drop", under (-5, named (false, "Trap knock")), { { "Dubstep kick 1", -5, 20, 20000, 0, 0 }, { "Sub drop", -6, 20, 200, 0, 15 }, { "Plastic beater", -12, 2000, 20000, 0, 0 } }, { { fClip, 0.3f } }); } });
+            v.push_back ({ "Stacks", "Halftime weight", [] { return stack (false, "Halftime weight", under (-6, named (false, "Iron lung")), { { "Dubstep kick 2", -5, 20, 20000, 0, 0 }, { "Steel plate", -15, 1500, 20000, -5, 0 }, { "Sub drop", -9, 20, 160, 2, 20 } }, { { fClip, 0.4f }, { fLow, 1.5f } }); } });
             for (auto& d : kickPresets()) v.push_back ({ "Designed kicks", d.name, [&d] { Patch p (false); p.design = d; p.name = d.name; return p; } });
             for (auto& d : tomDesigns()) v.push_back ({ "Toms (follow the keys)", d.name, [&d] { Patch p (false); p.design = d; p.name = d.name; p.follow = true; p.fin[fMidHz] = 600; return p; } });
             v.push_back ({ "Toms (follow the keys)", "Studio toms", [] { Patch p = stack (false, "Studio toms", tomDesigns()[1], { { "Skin slap", -10, 300, 20000, -3, 0 }, { "Room thud", -14, 100, 9000, 3, 2 } }, { { fGlue, 0.2f } }); p.follow = true; return p; } });
         }
         else
         {
-            v.push_back ({ "Stacks", "Plated", [] { return stack (true, "Plated", named (true, "Steel door"), { { "Stick crack", -8, 1500, 20000, 0, 0 }, { "Steel plate", -12, 900, 16000, -1, 0 } }, { { fClip, 0.45f } }); } });
-            v.push_back ({ "Stacks", "Shut that door", [] { return stack (true, "Shut that door", named (true, "Piston"), { { "Rimshot", -9, 400, 20000, 0, 0 }, { "Gated room", -10, 500, 12000, 0, 3 } }, { { fClip, 0.5f }, { fGlue, 0.2f } }); } });
-            v.push_back ({ "Stacks", "Broken glass", [] { return stack (true, "Broken glass", named (true, "Alloy snap"), { { "Glass tick", -14, 3000, 20000, 0, 0 }, { "Paper tear", -12, 2000, 20000, 0, 0 } }, { { fClip, 0.35f }, { fPunch, 0.2f } }); } });
-            v.push_back ({ "Stacks", "Compressor", [] { return stack (true, "Compressor", named (true, "Hydraulic"), { { "Pressure hiss", -11, 3500, 20000, 0, 4 }, { "Stick crack", -11, 2000, 20000, -3, 0 } }, { { fClip, 0.5f } }); } });
-            v.push_back ({ "Stacks", "Wide slab", [] { return stack (true, "Wide slab", named (true, "Halftime slab"), { { "Gated room", -9, 400, 14000, -2, 2 }, { "Hand claps", -15, 1200, 20000, 0, 0 }, { "Rimshot", -13, 600, 20000, -2, 0 } }, { { fClip, 0.35f }, { fGlue, 0.3f } }); } });
-            v.push_back ({ "Stacks", "Two-step crack", [] { return stack (true, "Two-step crack", named (true, "DnB smack"), { { "Skin slap", -9, 500, 20000, 2, 0 }, { "Air burst", -15, 6000, 20000, 0, 0 } }, { { fPunch, 0.3f }, { fClip, 0.25f } }); } });
-            v.push_back ({ "Stacks", "Live kit", [] { return stack (true, "Live kit", named (true, "Acoustic wires"), { { "Wire buzz", -11, 2500, 20000, 0, 1 }, { "Shell ring", -20, 300, 20000, -1, 0 }, { "Stick crack", -12, 1500, 20000, 0, 0 } }, { { fGlue, 0.25f } }); } });
-            v.push_back ({ "Stacks", "Club clap", [] { return stack (true, "Club clap", named (true, "House clap-snare"), { { "Hand claps", -5, 800, 20000, 0, 0 }, { "Wood knock", -17, 500, 20000, 0, 0 } }, { { fGlue, 0.2f } }); } });
-            v.push_back ({ "Stacks", "Basement tape", [] { return stack (true, "Basement tape", named (true, "Fat boom bap"), { { "Tape crunch", -10, 800, 8000, 3, 0 }, { "Wire buzz", -15, 2000, 9000, -3, 2 } }, { { fGlue, 0.4f }, { fHigh, -1.5f } }); } });
+            v.push_back ({ "Stacks", "Plated", [] { return stack (true, "Plated", under (-11, named (true, "Steel door")), { { "Neuro snare 1", -5, 20, 20000, 0, 0 }, { "Stick crack", -8, 1500, 20000, 0, 0 }, { "Steel plate", -21, 900, 16000, -1, 0 } }, { { fClip, 0.45f } }); } });
+            v.push_back ({ "Stacks", "Shut that door", [] { return stack (true, "Shut that door", under (-11, named (true, "Piston")), { { "Neuro snare 2", -5, 20, 20000, 0, 0 }, { "Rimshot", -9, 400, 20000, 0, 0 }, { "Gated room", -10, 500, 12000, 0, 3 } }, { { fClip, 0.5f }, { fGlue, 0.2f } }); } });
+            v.push_back ({ "Stacks", "Broken glass", [] { return stack (true, "Broken glass", under (-12, named (true, "Alloy snap")), { { "Drum & bass snare 1", -5, 20, 20000, 0, 0 }, { "Glass tick", -14, 3000, 20000, 0, 0 }, { "Paper tear", -12, 2000, 20000, 0, 0 } }, { { fClip, 0.35f }, { fPunch, 0.2f } }); } });
+            v.push_back ({ "Stacks", "Compressor", [] { return stack (true, "Compressor", under (-11, named (true, "Hydraulic")), { { "Neuro snare 3", -5, 20, 20000, 0, 0 }, { "Pressure hiss", -11, 3500, 20000, 0, 4 }, { "Stick crack", -11, 2000, 20000, -3, 0 } }, { { fClip, 0.5f } }); } });
+            v.push_back ({ "Stacks", "Wide slab", [] { return stack (true, "Wide slab", under (-10, named (true, "Halftime slab")), { { "Dubstep snare 1", -5, 20, 20000, 0, 0 }, { "Gated room", -9, 400, 14000, -2, 2 }, { "Hand claps", -15, 1200, 20000, 0, 0 }, { "Rimshot", -13, 600, 20000, -2, 0 } }, { { fClip, 0.35f }, { fGlue, 0.3f } }); } });
+            v.push_back ({ "Stacks", "Two-step crack", [] { return stack (true, "Two-step crack", under (-12, named (true, "DnB smack")), { { "Drum & bass snare 2", -5, 20, 20000, 0, 0 }, { "Skin slap", -9, 500, 20000, 2, 0 }, { "Air burst", -15, 6000, 20000, 0, 0 } }, { { fPunch, 0.3f }, { fClip, 0.25f } }); } });
+            v.push_back ({ "Stacks", "Live kit", [] { return stack (true, "Live kit", under (-16, named (true, "Acoustic wires")), { { "Acoustic snare 1", -5, 20, 20000, 0, 0 }, { "Wire buzz", -11, 2500, 20000, 0, 1 }, { "Shell ring", -20, 300, 20000, -1, 0 }, { "Stick crack", -12, 1500, 20000, 0, 0 } }, { { fGlue, 0.25f } }); } });
+            v.push_back ({ "Stacks", "Club clap", [] { return stack (true, "Club clap", under (-12, named (true, "House clap-snare")), { { "EDM snare 1", -5, 20, 20000, 0, 0 }, { "Hand claps", -5, 800, 20000, 0, 0 }, { "Wood knock", -17, 500, 20000, 0, 0 } }, { { fGlue, 0.2f } }); } });
+            v.push_back ({ "Stacks", "Basement tape", [] { return stack (true, "Basement tape", under (-12, named (true, "Fat boom bap")), { { "Rock snare 1", -5, 20, 20000, 0, 0 }, { "Tape crunch", -10, 800, 8000, 3, 0 }, { "Wire buzz", -15, 2000, 9000, -3, 2 } }, { { fGlue, 0.4f }, { fHigh, -1.5f } }); } });
             for (auto& d : snarePresets()) v.push_back ({ "Designed snares", d.name, [&d] { Patch p (true); p.design = d; p.name = d.name; return p; } });
         }
         return v;
@@ -92,9 +95,13 @@ inline void fresh (Patch& p, juce::Random& r)
 {
     const bool tom = ! p.snare && p.follow; for (auto& l : p.layer) if (l.path.startsWith ("builtin:")) l.clear();
     if (tom) { p.design = tomDesigns()[(size_t) r.nextInt ((int) tomDesigns().size())]; Patch q (p); vary (q, r); vary (q, r); p.design = q.design; }
-    else p.design = pkit::randomDesign (p.snare, r);
-    std::vector<const char*> tops; for (auto& e : extras()) if ((p.snare ? e.snare : e.kick) && juce::String (e.name) != "Sub drop" && juce::String (e.name) != "Rumble tail") tops.push_back (e.name);
-    for (int n = r.nextInt (3); n > 0; --n) for (auto& l : p.layer) if (! l.used()) { const auto* e = tops[(size_t) r.nextInt ((int) tops.size())]; l.setAudio (makeExtra (e), kRate, e, juce::String ("builtin:") + e, false); l.p[lLow] = p.snare ? 900.0f : 700.0f; l.p[lLevel] = -8.0f - r.nextFloat() * 8; l.p[lPitch] = (float) (r.nextInt (9) - 4); break; }
+    else
+    {
+        p.design = pkit::randomDesign (p.snare, r);
+        for (auto& l : p.layer) if (! l.used()) { std::vector<juce::String> w; for (auto& e : extras()) if (e.flavour > 0 && (p.snare ? e.snare : e.kick)) w.push_back (e.name); const auto n = w[(size_t) r.nextInt ((int) w.size())]; l.setAudio (makeExtra (n), kRate, n, "builtin:" + n, false); l.p[lLevel] = 0; l.p[lPitch] = (float) (r.nextInt (7) - 3); p.design.p[p.snare ? (int) pkit::sLevel : (int) pkit::kLevel] = p.snare ? -12.0f : -6.0f; break; }
+    }
+    std::vector<juce::String> tops; for (auto& e : extras()) if (e.flavour == 0 && (p.snare ? e.snare : e.kick) && juce::String (e.name) != "Sub drop" && juce::String (e.name) != "Rumble tail") tops.push_back (e.name);
+    for (int n = r.nextInt (3); n > 0; --n) for (auto& l : p.layer) if (! l.used()) { const auto e = tops[(size_t) r.nextInt ((int) tops.size())]; l.setAudio (makeExtra (e), kRate, e, "builtin:" + e, false); l.p[lLow] = p.snare ? 900.0f : 700.0f; l.p[lLevel] = -8.0f - r.nextFloat() * 8; l.p[lPitch] = (float) (r.nextInt (9) - 4); break; }
     p.name = p.design.name = "New"; for (auto& f : p.feel) f = 0;
 }
 } // namespace drum

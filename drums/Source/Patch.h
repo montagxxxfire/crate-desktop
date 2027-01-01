@@ -131,7 +131,7 @@ struct Rendered { juce::AudioBuffer<float> mix, part[kLayers + 1]; };      // th
 // shapes a whole buffer at 4x the rate, so the added grit doesn't fold back into the sound
 template <typename F> inline void shape4x (juce::AudioBuffer<float>& b, F&& fn)
 {
-    juce::dsp::Oversampling<float> os ((size_t) b.getNumChannels(), 2, juce::dsp::Oversampling<float>::filterHalfBandFIREquiripple, true, true);
+    juce::dsp::Oversampling<float> os ((size_t) b.getNumChannels(), 2, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, true);
     const int lat = 64, n = b.getNumSamples(); juce::AudioBuffer<float> x (b.getNumChannels(), n + lat); x.clear(); for (int c = 0; c < b.getNumChannels(); ++c) x.copyFrom (c, 0, b, c, 0, n);
     os.initProcessing ((size_t) x.getNumSamples()); os.reset(); juce::dsp::AudioBlock<float> bl (x); auto up = os.processSamplesUp (bl);
     for (size_t c = 0; c < up.getNumChannels(); ++c) { float* d = up.getChannelPointer (c); for (size_t i = 0; i < up.getNumSamples(); ++i) d[i] = fn (d[i]); }

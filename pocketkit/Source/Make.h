@@ -233,11 +233,13 @@ inline Design breed (const Style& st, bool snare, pk::Rng& r)
 }
 
 struct MadeSound { juce::AudioBuffer<float> audio; juce::String what; };      // what: "Kick", "Conga open"...
+constexpr int fvMachine = 0; int flavourOf (const Style&); juce::AudioBuffer<float> producedHit (int fv, int pad, juce::uint64 seed, float tuneHz = 0);      // Produced.h
 // a brand-new sound for a pad, to suit the style
 inline MadeSound makeSample (const Style& st, int pad, juce::uint64 seed)
 {
     pk::Rng r (seed * 0x9E3779B97F4A7C15ull + (juce::uint64) pad * 977 + 3); const bool machine = st.hat <= 1;
     MadeSound m;
+    if (const int fv = flavourOf (st); fv != fvMachine) { static const char* n[8] = { "Kick", "Snare", "Clap", "Closed Hat", "Open Hat", "Tom", "Rim", "Perc" }; m.what = n[pad & 7]; m.audio = producedHit (fv, pad, seed); return m; }
     switch (pad)
     {
         case pk::Kick:  m.what = "Kick"; m.audio = dress (renderDesign (breed (st, false, r)), st, r, 0.35f, true); break;
