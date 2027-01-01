@@ -102,15 +102,16 @@ inline Shape shapeOf (const Move& m, int u, const Line& N)
 }
 
 // ---- what a voice plays with ----------------------------------------------------------------------------------------
-enum Kind { kLow, kSol, kSample, kHost };
+enum Kind { kLow, kSol, kSample, kHost, kHigh };      // the numbers are saved with a project, so new ones go on the end
+inline bool isSynth (int kind) { return kind == kLow || kind == kSol || kind == kHigh; }
 struct Source
 {
-    int kind = kLow; String name, ident, mine;      // ident: a sample's file, or what the DAW calls a plug-in. mine: a Solstice sound you saved, as its own file holds it
+    int kind = kLow; String name, ident, mine;      // ident: a sample's file, or what the DAW calls a plug-in. mine: a synth sound you saved, as its own file holds it
     float macro[8] = {}; int shift = 0;              // shift: half steps, so a lead doesn't play where a bass does
     juce::MemoryBlock state; String sound;           // a hosted plug-in's own state, and the Crate Instrument sound it's on
     int rootNote = 36; bool hold = true; float tune = 0, fade = 0.02f, start = 0;      // the sampler
 };
-struct Voice { Source src; juce::uint32 seed = 1; bool lock = false; int oct = 0; float level = 0.8f, pan = 0; std::map<String, float> fx; };
+struct Voice { Source src; juce::uint32 seed = 1; bool lock = false; int oct = 0; float level = 0.8f, pan = 0; bool mute = false, solo = false; std::map<String, float> fx; };
 
 static const char* const kDrum[8] = { "Kick", "Snare", "Clap", "Closed hat", "Open hat", "Tom", "Rim", "Perc" };
 static const int kDrumNote[8] = { 36, 38, 39, 42, 46, 45, 37, 56 };
@@ -124,6 +125,7 @@ struct Drop
 {
     String g = "neuro", form = "trade", seq = "ABAbABAF"; int len = 8, u = 1, key = 5; bool major = false, clearSnare = true, drums = true; float en = 0.6f, sp = 0.4f, mx = 0.5f, sw = -1;
     juce::uint32 ds = 1, ms = 1; Voice v[4]; std::map<String, Line> own; std::map<int, Line> cell; std::map<int, std::vector<Move>> mv; std::map<String, float> kfx;
+    float sub = 0.6f, duck = 0.65f, drumPush = 0.5f; bool mix = true, drumMute = false, drumSolo = false;      // the mix: see Rack.h
     float drumLevel = 1, rowLevel[8] = { 1, 1, 1, 1, 1, 1, 1, 1 }; StringArray beat; String kit, hit[8];   // beat and hit: empty until you choose. hit: "3/0/7" for a studio drum, or a file
 
     int cells() const { return juce::jmax (1, len / juce::jmax (1, u)); }
@@ -144,6 +146,8 @@ struct Drop
     }
     String hitId (int row) const { if (hit[row].isNotEmpty()) return hit[row]; Rng r (ds ^ (juce::uint32) (row * 7919)); return String (flavour()) + "/" + String (row) + "/" + String (1 + r.n (kTakes)); }
 
+    // which lanes are heard: one bit each, with the drums last
+    int heard() const { int mute = drumMute ? 16 : 0, solo = drumSolo ? 16 : 0; for (int i = 0; i < 4; ++i) { mute |= v[i].mute ? 1 << i : 0; solo |= v[i].solo ? 1 << i : 0; } return solo ? solo : 31 & ~mute; }
     String shape() const { String f = forms().front().seq; for (auto& x : forms()) if (x.id == form) f = x.seq; String s; const int n = cells(); for (int i = 0; i < n; ++i) { const int k = i % 8; s << String::charToString (i == n - 1 && n > 2 ? f[7] : k == 7 ? (juce::juce_wchar) 'b' : f[k]); } return s; }
 
     // one phrase, worked out from the voice's own dice
@@ -208,6 +212,26 @@ struct Drop
             mineM.insert (mineM.end(), out.begin(), out.end()); if (! mineM.empty()) mv[i] = mineM;
         }
     }
+    // ---- writing from nothing
+    // phrases laid out and waiting, with no notes, no effects and no drums written for you beyond a plain beat
+    void blank()
+    {
+        seq = shape().toUpperCase().replaceCharacter ('F', 'B'); own.clear(); cell.clear(); mv.clear(); kfx.clear(); mx = 0; clearSnare = false; for (auto* l : { "A", "B", "C", "D" }) own[l] = {}; for (auto& x : v) x.fx.clear();
+    }
+    StringArray rhythms (int i) const { const int L = voiceOf (at (i)); auto b = strings (tables()["R"][juce::Identifier (style (g).rhythm)][L == 1 || L == 3 ? 1 : 0]); const auto F = strings (tables()["FILL"]); for (int k = 0; b.size() < 8 && k < F.size(); ++k) b.add (F[k]); while (b.size() > 8) b.remove (b.size() - 1); return b; }
+    Line withRhythm (int i, const String& r) const { const auto was = line (i); Line N; size_t k = 0; const int n = u * 16; for (int s = 0; s < n; ++s) { if (r[s % 16] != 'x') continue; int l = 1; while (s % 16 + l < 16 && r[s % 16 + l] == '-') ++l; N.push_back ({ (double) s, (double) l, was.empty() ? 0 : was[k % was.size()].p, s % 4 ? 104 : 118 }); ++k; } return N; }
+    struct Tune { const char* name; std::vector<int> p; bool dark; };
+    static const std::vector<Tune>& tunes() { static const std::vector<Tune> t { { "Root", { 0 }, false }, { "Octaves", { 0, 12, 0, 0 }, false }, { "Creep", { 0, 0, 1, 0 }, true }, { "Climb", { 0, 3, 5, 7 }, false }, { "Fall", { 7, 5, 3, 0 }, false }, { "Tease", { 0, 0, 0, 7 }, false }, { "Hook", { 0, 10, 7, 12 }, false }, { "Dark", { 0, -2, 3, 1 }, true } }; return t; }
+    Line withTune (int i, int t) const { auto N = line (i); if (N.empty()) N = withRhythm (i, rhythms (i)[0]); const auto& T = tunes()[(size_t) t]; for (size_t k = 0; k < N.size(); ++k) { N[k].p = T.p[k % T.p.size()]; if (! T.dark && ! inScale (N[k].p)) N[k].p = stepScale (N[k].p, -1); } return N; }
+    // an answer to a phrase: it speaks where the call left room, and turns the tune round. Returns the phrase it was written in, or -1
+    int answer (int i)
+    {
+        const auto N = line (i); const int n = u * 16, me = voiceOf (at (i)); if (N.empty() || me < 0 || cells() < 2) return -1; const int to = (i + 1) % cells(); auto ch = at (to); if (voiceOf (ch) == me || ch == '.' || ch == 'F') ch = (juce::juce_wchar) (me == 0 ? 'B' : me == 2 ? 'D' : 'A');
+        auto covered = [&] (int s) { for (auto& x : N) if (x.s <= s && s < x.s + x.l) return true; return false; }; int best = 0, off = n / 2; for (int s = 0; s < n; ++s) { if (covered (s)) continue; int w = 0; for (int q = s; q < std::min (n, s + n / 2); ++q) w += ! covered (q); if (w > best) { best = w; off = s; } }
+        Line A; for (auto x : N) { x.s = std::fmod (x.s + off, n); x.l = std::min (x.l, n - x.s); A.push_back (x); } std::sort (A.begin(), A.end(), [] (auto& a, auto& b) { return a.s < b.s; }); const size_t c = N.size(); for (size_t k = 0; k < A.size(); ++k) { const int p = N[c - 1 - k % c].p; A[k].p = k + 1 == A.size() ? 0 : juce::jlimit (-12, 12, p == 0 && k % 3 == 1 ? stepScale (0, 1) : p); } tidy (A, n);
+        while (seq.length() < cells()) seq << "."; seq = seq.substring (0, to) + letter (ch) + seq.substring (to + 1); cell.erase (to); own[letter (ch)] = A; return to;
+    }
+    void copyPhrase (int from, int to) { if (from == to || from < 0 || to < 0 || from >= cells() || to >= cells()) return; while (seq.length() < cells()) seq << "."; seq = seq.substring (0, to) + letter (at (from)) + seq.substring (to + 1); auto c = cell.find (from); if (c != cell.end()) cell[to] = Line (c->second); else cell.erase (to); auto f = mv.find (from); if (f != mv.end()) mv[to] = std::vector<Move> (f->second); else mv.erase (to); }
     void colour (int L) { const auto c = tables()["COL"][juce::Identifier (g)][L & 1].toString(); v[L].fx.clear(); if (c.isNotEmpty() && mx > 0) v[L].fx[c] = 0.25f + 0.35f * mx; }
     Move& give (int i, const String& id, bool k) { Move m; m.m = id; m.k = k; m.me = true; if (auto* d = moveDef (id)) m.o = d->def; auto& V = mv[i]; V.erase (std::remove_if (V.begin(), V.end(), [&] (auto& z) { return z.k == k && holdOf (z) == holdOf (m); }), V.end()); V.push_back (m); return V.back(); }
     void newBeat()
@@ -224,12 +248,12 @@ struct Drop
     static std::map<String, float> fxFrom (const var& x) { std::map<String, float> m; if (auto* o = x.getDynamicObject()) for (auto& p : o->getProperties()) m[p.name.toString()] = juce::jlimit (0.0f, 1.0f, (float) p.value); return m; }
     var toVar() const
     {
-        auto* o = new juce::DynamicObject(); const var keepO (o); auto S = [&] (const char* k, const var& x) { o->setProperty (k, x); }; S ("g", g); S ("form", form); S ("seq", seq); S ("len", len); S ("u", u); S ("key", key); S ("major", major); S ("clear", clearSnare); S ("drums", drums); S ("en", en); S ("sp", sp); S ("mx", mx); S ("sw", sw); S ("ds", (juce::int64) ds); S ("ms", (juce::int64) ms); S ("kit", kit); S ("dl", drumLevel); S ("beat", beat.joinIntoString ("|")); S ("kfx", fxVar (kfx));
+        auto* o = new juce::DynamicObject(); const var keepO (o); auto S = [&] (const char* k, const var& x) { o->setProperty (k, x); }; S ("g", g); S ("form", form); S ("seq", seq); S ("len", len); S ("u", u); S ("key", key); S ("major", major); S ("clear", clearSnare); S ("drums", drums); S ("en", en); S ("sp", sp); S ("mx", mx); S ("sw", sw); S ("ds", (juce::int64) ds); S ("ms", (juce::int64) ms); S ("kit", kit); S ("dl", drumLevel); S ("beat", beat.joinIntoString ("|")); S ("kfx", fxVar (kfx)); S ("sub", sub); S ("duck", duck); S ("push", drumPush); S ("mix", mix); S ("kmute", drumMute); S ("ksolo", drumSolo);
         juce::Array<var> h, rl, V, M; for (int i = 0; i < 8; ++i) { h.add (hit[i]); rl.add (rowLevel[i]); } S ("hit", h); S ("rl", rl);
         for (auto& x : v)
         {
             auto* q = new juce::DynamicObject(); auto P = [q] (const char* k, const var& y) { q->setProperty (k, y); }; auto& s = x.src; P ("kind", s.kind); P ("name", s.name); P ("ident", s.ident); P ("mine", s.mine); P ("shift", s.shift); P ("sound", s.sound); if (s.state.getSize() > 0) P ("state", s.state.toBase64Encoding()); P ("root", s.rootNote); P ("hold", s.hold); P ("tune", s.tune); P ("fade", s.fade); P ("start", s.start);
-            juce::Array<var> m; for (float y : s.macro) m.add (y); P ("macro", m); P ("seed", (juce::int64) x.seed); P ("lock", x.lock); P ("oct", x.oct); P ("level", x.level); P ("pan", x.pan); P ("fx", fxVar (x.fx)); V.add (var (q));
+            juce::Array<var> m; for (float y : s.macro) m.add (y); P ("macro", m); P ("seed", (juce::int64) x.seed); P ("lock", x.lock); P ("oct", x.oct); P ("level", x.level); P ("pan", x.pan); P ("mute", x.mute); P ("solo", x.solo); P ("fx", fxVar (x.fx)); V.add (var (q));
         }
         S ("v", V); auto* ow = new juce::DynamicObject(); for (auto& x : own) ow->setProperty ("n" + String::toHexString ((int) x.first[0]), lineVar (x.second)); S ("own", var (ow)); auto* ce = new juce::DynamicObject(); for (auto& x : cell) ce->setProperty ("c" + String (x.first), lineVar (x.second)); S ("cell", var (ce));
         for (auto& x : mv) for (auto& m : x.second) { auto* q = new juce::DynamicObject(); q->setProperty ("i", x.first); q->setProperty ("m", m.m); q->setProperty ("a", m.a); q->setProperty ("k", m.k); q->setProperty ("me", m.me); q->setProperty ("o", m.o); q->setProperty ("y", m.why); q->setProperty ("p", m.param); if (! m.draw.empty()) { juce::Array<var> d; for (float y : m.draw) d.add (y); q->setProperty ("d", d); } M.add (var (q)); } S ("mv", M);
@@ -238,12 +262,12 @@ struct Drop
     static Drop fromVar (const var& x)
     {
         Drop d; if (! x.isObject()) return d; d.g = style (x["g"].toString()).id; d.form = x["form"]; d.len = juce::jlimit (1, 32, (int) x["len"]); d.u = juce::jlimit (1, 2, (int) x["u"]); d.seq = x["seq"].toString().retainCharacters ("AaBbCcDdF.").paddedRight ('.', d.cells()).substring (0, d.cells()); d.key = juce::jlimit (0, 11, (int) x["key"]); d.major = x["major"]; d.clearSnare = x["clear"]; d.drums = x["drums"];
-        auto f = [&] (const char* k, float lo, float hi) { return juce::jlimit (lo, hi, (float) x[k]); }; d.en = f ("en", 0, 1); d.sp = f ("sp", 0, 1); d.mx = f ("mx", 0, 1); d.sw = f ("sw", -1, 0.6f); d.ds = (juce::uint32) (juce::int64) x["ds"]; d.ms = (juce::uint32) (juce::int64) x["ms"]; d.kit = x["kit"]; d.drumLevel = f ("dl", 0, 2); d.kfx = fxFrom (x["kfx"]);
+        auto f = [&] (const char* k, float lo, float hi) { return juce::jlimit (lo, hi, (float) x[k]); }; d.en = f ("en", 0, 1); d.sp = f ("sp", 0, 1); d.mx = f ("mx", 0, 1); d.sw = f ("sw", -1, 0.6f); d.ds = (juce::uint32) (juce::int64) x["ds"]; d.ms = (juce::uint32) (juce::int64) x["ms"]; d.kit = x["kit"]; d.drumLevel = f ("dl", 0, 2); d.kfx = fxFrom (x["kfx"]); if (x.hasProperty ("sub")) { d.sub = f ("sub", 0, 1); d.duck = f ("duck", 0, 1); d.drumPush = f ("push", 0, 1); d.mix = x["mix"]; d.drumMute = x["kmute"]; d.drumSolo = x["ksolo"]; }
         d.beat = StringArray::fromTokens (x["beat"].toString(), "|", ""); if (d.beat.size() != 8) d.beat.clear(); for (auto& b : d.beat) b = b.retainCharacters ("x.").paddedRight ('.', 16).substring (0, 16); for (int i = 0; i < 8; ++i) { d.hit[i] = x["hit"][i].toString(); if (x["rl"].size() == 8) d.rowLevel[i] = juce::jlimit (0.0f, 2.0f, (float) x["rl"][i]); }
         for (int i = 0; i < 4 && i < x["v"].size(); ++i)
         {
-            const var q = x["v"][i]; auto& V = d.v[i]; auto& s = V.src; s.kind = juce::jlimit (0, 3, (int) q["kind"]); s.name = q["name"]; s.ident = q["ident"]; s.mine = q["mine"]; s.sound = q["sound"]; s.shift = juce::jlimit (-48, 48, (int) q["shift"]); if (q["state"].toString().isNotEmpty()) s.state.fromBase64Encoding (q["state"].toString()); s.rootNote = juce::jlimit (0, 127, (int) q["root"]); s.hold = q["hold"]; s.tune = juce::jlimit (-24.0f, 24.0f, (float) q["tune"]); s.fade = juce::jlimit (0.0f, 2.0f, (float) q["fade"]); s.start = juce::jlimit (0.0f, 0.99f, (float) q["start"]);
-            for (int k = 0; k < 8 && k < q["macro"].size(); ++k) s.macro[k] = juce::jlimit (0.0f, 1.0f, (float) q["macro"][k]); V.seed = (juce::uint32) (juce::int64) q["seed"]; V.lock = q["lock"]; V.oct = juce::jlimit (-3, 3, (int) q["oct"]); V.level = juce::jlimit (0.0f, 1.5f, (float) q["level"]); V.pan = juce::jlimit (-1.0f, 1.0f, (float) q["pan"]); V.fx = fxFrom (q["fx"]);
+            const var q = x["v"][i]; auto& V = d.v[i]; auto& s = V.src; s.kind = juce::jlimit (0, 4, (int) q["kind"]); s.name = q["name"]; s.ident = q["ident"]; s.mine = q["mine"]; s.sound = q["sound"]; s.shift = juce::jlimit (-48, 48, (int) q["shift"]); if (q["state"].toString().isNotEmpty()) s.state.fromBase64Encoding (q["state"].toString()); s.rootNote = juce::jlimit (0, 127, (int) q["root"]); s.hold = q["hold"]; s.tune = juce::jlimit (-24.0f, 24.0f, (float) q["tune"]); s.fade = juce::jlimit (0.0f, 2.0f, (float) q["fade"]); s.start = juce::jlimit (0.0f, 0.99f, (float) q["start"]);
+            for (int k = 0; k < 8 && k < q["macro"].size(); ++k) s.macro[k] = juce::jlimit (0.0f, 1.0f, (float) q["macro"][k]); V.seed = (juce::uint32) (juce::int64) q["seed"]; V.lock = q["lock"]; V.oct = juce::jlimit (-3, 3, (int) q["oct"]); V.level = juce::jlimit (0.0f, 1.5f, (float) q["level"]); V.pan = juce::jlimit (-1.0f, 1.0f, (float) q["pan"]); V.mute = q["mute"]; V.solo = q["solo"]; V.fx = fxFrom (q["fx"]);
         }
         if (auto* o = x["own"].getDynamicObject()) for (auto& p : o->getProperties()) d.own[letter ((juce::juce_wchar) p.name.toString().substring (1).getHexValue32())] = lineFrom (p.value); if (auto* o = x["cell"].getDynamicObject()) for (auto& p : o->getProperties()) d.cell[p.name.toString().substring (1).getIntValue()] = lineFrom (p.value);
         if (auto* A = x["mv"].getArray()) for (auto& q : *A) { Move m; m.m = q["m"]; if (m.m != "draw" && moveDef (m.m) == nullptr) continue; m.a = juce::jlimit (0.0f, 1.0f, (float) q["a"]); m.k = q["k"]; m.me = q["me"]; m.o = q["o"]; m.why = q["y"]; m.param = juce::jlimit (0, (int) kParams - 1, (int) q["p"]); if (auto* D = q["d"].getArray()) for (auto& y : *D) m.draw.push_back (juce::jlimit (0.0f, 1.0f, (float) y)); d.mv[(int) q["i"]].push_back (std::move (m)); }
@@ -254,7 +278,9 @@ struct Drop
 // ---- everything one lane plays, worked out ahead so the audio side only reads it -------------------------------------
 struct Ev { double at, len; int note, vel; };               // in beats
 struct Lane { std::vector<Ev> ev; std::vector<std::pair<double, float>> au[kParams]; std::vector<Win> wins; float col[7] = {}; bool used = false; };   // curves and windows in beats
-struct Program { double beats = 32, phrase = 4; Lane lane[5]; float level[5] = {}, pan[4] = {}, row[8] = {}; };
+// how each lane is brought to the same loudness. hi and lo: gains above and below 105 Hz. sine: how loud a clean sub plays under a sound that hasn't got one of its own
+struct Trim { float hi = 1, lo = 1, sine = 0; };
+struct Program { double beats = 32, phrase = 4; Lane lane[5]; float level[5] = {}, pan[4] = {}, row[8] = {}; bool mix = false; float duck = 0; Trim trim[5]; int heard = 31; std::vector<std::pair<double, float>> hits; };
 
 inline Lane laneOf (const Drop& d, int w)
 {
@@ -279,6 +305,7 @@ inline Lane laneOf (const Drop& d, int w)
 }
 inline std::shared_ptr<const Program> programOf (const Drop& d)
 {
-    auto p = std::make_shared<Program>(); p->beats = d.len * 4; p->phrase = d.u * 4; for (int i = 0; i < 5; ++i) { p->lane[i] = laneOf (d, i); p->level[i] = i < 4 ? d.v[i].level : d.drumLevel; if (i < 4) p->pan[i] = d.v[i].pan; } for (int i = 0; i < 8; ++i) p->row[i] = kDrumLevel[i] * d.rowLevel[i]; return p;
+    auto p = std::make_shared<Program>(); p->beats = d.len * 4; p->phrase = d.u * 4; for (int i = 0; i < 5; ++i) { p->lane[i] = laneOf (d, i); p->level[i] = i < 4 ? d.v[i].level : d.drumLevel; if (i < 4) p->pan[i] = d.v[i].pan; } for (int i = 0; i < 8; ++i) p->row[i] = kDrumLevel[i] * d.rowLevel[i]; p->mix = d.mix; p->duck = d.duck; p->heard = d.heard();
+    if (p->heard & 16) for (auto& e : p->lane[4].ev) if (e.note == kDrumNote[0] || ((e.note == kDrumNote[1] || e.note == kDrumNote[2]) && e.vel > 100)) p->hits.push_back ({ e.at, e.note == kDrumNote[0] ? 1.0f : 0.5f }); return p;
 }
 } // namespace drp

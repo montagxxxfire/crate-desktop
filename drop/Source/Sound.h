@@ -1,5 +1,5 @@
-// Crate Drop - what makes the sound: Lowlife's and Solstice's own engines and presets, a sampler, other plug-ins, studio drums, and the effects.
-// Lowlife and Solstice are read straight from their folders, so a preset added there is here too the next time this is built.
+// Crate Drop - what makes the sound: Lowlife's, Solstice's and Highlife's own engines and presets, a sampler, other plug-ins, studio drums, and the effects.
+// Lowlife, Solstice and Highlife are read straight from their folders, so a preset added there is here too the next time this is built.
 #pragma once
 #include "Model.h"
 #include "Produced.h"
@@ -10,6 +10,9 @@
 #include "../../solstice/Source/Engine.h"
 #include "../../solstice/Source/Presets.h"
 #include "../../solstice/Source/Macros.h"
+#include "../../highlife/Source/Engine.h"
+#include "../../highlife/Source/Presets.h"
+#include <thread>
 
 namespace drp
 {
@@ -20,22 +23,41 @@ inline const std::vector<Synth>& presetsOf (int kind)
     // Lowlife has two kinds of sound: its Reese basses, and the stabs that came from Gunfinger. A name both use says which one it is
     static const std::vector<Synth> g = [] { std::vector<Synth> o; std::map<String, int> seen; for (int i = low::NumPresets; i < low::NumSounds; ++i) ++seen[u8 (low::soundNameOf (i))]; for (int i = 0; i < low::NumSounds; ++i) { const int q = low::soundGroupOf (i); String n = u8 (low::soundNameOf (i)); if (i < low::NumPresets && seen.count (n)) n << " Bass"; Synth s { n, u8 (low::soundHintOf (i)), u8 (low::groupName (q)), low::groupShift (q), {} }; for (int m = 0; m < 8; ++m) { auto* t = low::macroNameOf (i, m); s.macros.add (t == nullptr ? String() : u8 (t)); } o.push_back (s); } return o; }();
     static const std::vector<Synth> v = [] { std::vector<Synth> o; for (int i = 0; i < sol::NumPresets; ++i) { auto& p = sol::kPresets[i]; auto& q = sol::kPresetGroups[p.group]; Synth s { u8 (p.name), u8 (p.hint), u8 (q.name), q.demoShift, {} }; for (auto& m : p.macro) s.macros.add (m.name == nullptr ? String() : u8 (m.name)); o.push_back (s); } return o; }();
-    return kind == kSol ? v : g;
+    // Highlife's sounds are wide and slow, so they play well above the basses
+    static const std::vector<Synth> h = [] { std::vector<Synth> o; for (int i = 0; i < high::NumPresets; ++i) { auto& p = high::kPresets[i]; auto& q = high::kGroups[p.group]; Synth s { u8 (p.name), u8 (p.hint), u8 (q.name), 24 + q.shift, {} }; for (int m = 0; m < high::NumMacros; ++m) s.macros.add (p.macro[m].name == nullptr ? String() : u8 (p.macro[m].name)); o.push_back (s); } return o; }();
+    return kind == kSol ? v : kind == kHigh ? h : g;
 }
+inline const char* synthName (int kind) { return kind == kSol ? "Solstice" : kind == kHigh ? "Highlife" : "Lowlife"; }
+inline const char* synthCode (int kind) { return kind == kSol ? "Slst" : kind == kHigh ? "Hilf" : "Lowl"; }
+// where each synth keeps the sounds you saved in it
+inline juce::File soundFolder (int kind)
+{
+   #if JUCE_MAC
+    const char* app = "Application Support/Crate";
+   #else
+    const char* app = "Crate";
+   #endif
+    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile (app).getChildFile (String (synthName (kind)) + " sounds");
+}
+inline juce::Array<juce::File> savedSounds (int kind) { auto f = soundFolder (kind).findChildFiles (juce::File::findFiles, false, "*." + String (synthName (kind)).toLowerCase()); f.sort(); return f; }
 inline int presetIndex (int kind, const String& name) { auto& P = presetsOf (kind); for (size_t i = 0; i < P.size(); ++i) if (P[i].name == name) return (int) i; return -1; }
 
+// Highlife sounds that speak soon enough to answer somebody
+inline bool quick (int i) { float v[high::NumParams]; high::loadPreset (i, v); return v[high::P_Atk] < 450; }
 // what a synth voice is set to: every control, with the macros added in. Also what the real plug-in gets when a voice is dragged out
 struct Settings { std::vector<float> v, eff; std::vector<std::pair<int, float>> macro[8]; StringArray names; float amount[8] = {}; std::vector<sol::Engine::Mod> mods; juce::ValueTree saved; juce::MemoryBlock drawn; int index = 0; };
 template <class NS> struct Of;
 struct LowNS { static constexpr int N = low::NumParams; static const String& id (int p) { static const std::vector<String> v = [] { std::vector<String> o; for (int i = 0; i < N; ++i) o.push_back ((i >= low::P_Gun ? "g_" : "") + String (low::kParams[i].id)); return o; }(); return v[(size_t) p]; } static float norm (int p, float v) { return low::toNorm (p, v); } static float value (int p, float n) { return low::fromNorm (p, juce::jlimit (0.0f, 1.0f, n)); } static const char* type() { return "Lowlife"; } static void load (int i, float* v) { low::loadPreset (i, v); } static float def (int p) { return low::kParams[p].def; } };
 struct SolNS { static constexpr int N = sol::NumParams; static const char* id (int p) { return sol::kParams[p].id; } static float norm (int p, float v) { return sol::toNorm (p, v); } static float value (int p, float n) { return sol::fromNorm (p, n); } static const char* type() { return "Solstice"; } static void load (int i, float* v) { sol::loadPreset (i, v); } static float def (int p) { return sol::kParams[p].def; } };
+struct HighNS { static constexpr int N = high::NumParams; static const char* id (int p) { return high::kParams[p].id; } static float norm (int p, float v) { return high::toNorm (p, v); } static float value (int p, float n) { return high::fromNorm (p, juce::jlimit (0.0f, 1.0f, n)); } static const char* type() { return "Highlife"; } static void load (int i, float* v) { high::loadPreset (i, v); } static float def (int p) { return high::kParams[p].def; } };
+template <class NS> constexpr int kindOf = std::is_same<NS, SolNS>::value ? kSol : std::is_same<NS, HighNS>::value ? kHigh : kLow;
 template <class NS> int paramNamed (const String& id) { for (int p = 0; p < NS::N; ++p) if (id == NS::id (p)) return p; return -1; }
 template <class NS> Settings settingsOf (const Source& s)
 {
-    Settings o; o.v.resize ((size_t) NS::N); const int kind = std::is_same<NS, SolNS>::value ? kSol : kLow; o.index = juce::jmax (0, presetIndex (kind, s.name)); NS::load (o.index, o.v.data());
+    Settings o; o.v.resize ((size_t) NS::N); const int kind = kindOf<NS>; o.index = juce::jmax (0, presetIndex (kind, s.name)); NS::load (o.index, o.v.data());
     auto map = [] (const String& t, auto add) { for (auto& item : StringArray::fromTokens (t, ",", "")) { const int p = paramNamed<NS> (item.upToFirstOccurrenceOf (":", false, false)); if (p >= 0) add (p, item.fromFirstOccurrenceOf (":", false, false).getFloatValue()); } };
     std::unique_ptr<juce::XmlElement> x; if (s.mine.isNotEmpty()) x = juce::parseXML (s.mine);
-    if constexpr (std::is_same<NS, LowNS>::value)
+    if constexpr (! std::is_same<NS, SolNS>::value)
     {
         if (x != nullptr && x->hasTagName (NS::type()))
         {
@@ -43,7 +65,7 @@ template <class NS> Settings settingsOf (const Source& s)
             int m = 0; for (auto* q : x->getChildWithTagNameIterator ("macro")) { if (m >= 8) break; o.names.add (q->getStringAttribute ("name")); for (auto* t : q->getChildWithTagNameIterator ("moves")) { const int p = paramNamed<NS> (t->getStringAttribute ("control")); if (p >= 0) o.macro[m].push_back ({ p, (float) t->getDoubleAttribute ("by") }); } ++m; } while (o.names.size() < 8) o.names.add ({});
             if (auto* t = x->getChildByName ("drawn")) o.drawn.fromBase64Encoding (t->getAllSubText().trim());
         }
-        else { o.names = presetsOf (kLow)[(size_t) o.index].macros; for (int m = 0; m < 8; ++m) { int to[6]; float by[6]; const int n = low::macroOf (o.index, m, to, by); for (int k = 0; k < n; ++k) o.macro[m].push_back ({ to[k], by[k] }); } }
+        else { o.names = presetsOf (kind)[(size_t) o.index].macros; for (int m = 0; m < 8; ++m) { int to[6]; float by[6]; const int n = [&] { if constexpr (std::is_same<NS, LowNS>::value) return low::macroOf (o.index, m, to, by); else return high::macroOf (o.index, m, to, by); }(); for (int k = 0; k < n; ++k) o.macro[m].push_back ({ to[k], by[k] }); } }
     }
     else if (x != nullptr && x->hasTagName (NS::type()))
     {
@@ -53,14 +75,14 @@ template <class NS> Settings settingsOf (const Source& s)
     else { o.names = presetsOf (kSol)[(size_t) o.index].macros; for (int m = 0; m < 8; ++m) for (auto* t = sol::kPresets[o.index].macro[m].to; t->p >= 0; ++t) o.macro[m].push_back ({ t->p, t->v }); }
     std::vector<float> add ((size_t) NS::N, 0.0f); for (int m = 0; m < 8; ++m) { o.amount[m] = s.macro[m]; for (auto& t : o.macro[m]) add[(size_t) t.first] += t.second * s.macro[m]; } o.eff = o.v; for (int p = 0; p < NS::N; ++p) if (std::abs (add[(size_t) p]) > 1e-6f) o.eff[(size_t) p] = NS::value (p, NS::norm (p, o.v[(size_t) p]) + add[(size_t) p]); return o;
 }
-inline StringArray macroNames (const Source& s) { if (s.kind == kLow) return settingsOf<LowNS> (s).names; if (s.kind == kSol) return settingsOf<SolNS> (s).names; return {}; }
+inline StringArray macroNames (const Source& s) { if (s.kind == kLow) return settingsOf<LowNS> (s).names; if (s.kind == kSol) return settingsOf<SolNS> (s).names; if (s.kind == kHigh) return settingsOf<HighNS> (s).names; return {}; }
 // the real plug-in's own project format
 template <class NS> juce::MemoryBlock synthState (const Source& s)
 {
     const auto q = settingsOf<NS> (s);
-    if constexpr (std::is_same<NS, LowNS>::value)
+    if constexpr (! std::is_same<NS, SolNS>::value)
     {
-        juce::XmlElement x ("Lowlife"); x.setAttribute ("version", 1); x.setAttribute ("zoom", 1); x.setAttribute ("sound", s.mine.isEmpty() ? u8 (low::soundNameOf (q.index)) : s.name); x.setAttribute ("mine", s.mine.isNotEmpty());
+        juce::XmlElement x (NS::type()); x.setAttribute ("version", 1); x.setAttribute ("zoom", 1); x.setAttribute ("sound", s.mine.isEmpty() ? (kindOf<NS> == kLow ? u8 (low::soundNameOf (q.index)) : s.name) : s.name); x.setAttribute ("mine", s.mine.isNotEmpty());
         auto* c = x.createNewChildElement ("controls"); for (int p = 0; p < NS::N; ++p) c->setAttribute (NS::id (p), q.v[(size_t) p]);
         for (int m = 0; m < 8; ++m) { auto* k = x.createNewChildElement ("macro"); k->setAttribute ("name", q.names[m]); k->setAttribute ("value", q.amount[m]); int n = 0; for (auto& z : q.macro[m]) if (n++ < 6) { auto* t = k->createNewChildElement ("moves"); t->setAttribute ("control", NS::id (z.first)); t->setAttribute ("by", z.second); } }
         if (q.drawn.getSize() > 0) x.createNewChildElement ("drawn")->addTextElement (q.drawn.toBase64Encoding()); juce::MemoryBlock m; juce::AudioProcessor::copyXmlToBinary (x, m); return m;
@@ -111,6 +133,26 @@ struct LowPlayer : Player
     }
 };
 using SolPlayer = SynthPlayer<sol::Engine, true>;
+// Highlife. The tables behind a sound take a fifth of a second to work out, so a thread of its own makes them, unless it's for a file, when it waits
+struct HighPlayer : Player
+{
+    std::unique_ptr<high::Engine> e = std::make_unique<high::Engine>(); std::vector<std::atomic<float>> to; std::vector<std::unique_ptr<high::Bank>> banks; std::thread maker; std::atomic<bool> done { false }; bool making = false, sleeping = true, wait; high::Recipe made; int held = 0, calm = 0; double rate = 0;
+    HighPlayer (const Settings& s, bool waits) : to (s.eff.size()), wait (waits) { put (s); } ~HighPlayer() override { if (maker.joinable()) maker.join(); }
+    void put (const Settings& s) { for (size_t i = 0; i < to.size(); ++i) to[i].store (s.eff[i], std::memory_order_relaxed); } void set (const Settings& s) { put (s); if (rate > 0) tick(); }
+    high::Recipe recipe() const { high::Recipe r; auto v = [this] (int p) { return to[(size_t) p].load(); }; r.a = (int) v (high::P_MatA); r.b = (int) v (high::P_MatB); r.blur = (float) (int) (v (high::P_Blur) * 50 + 0.5f) / 50; r.stretch = (float) (int) ((v (high::P_Strch) + 1) * 50 + 0.5f) / 50 - 1; return r; }
+    void make (const high::Recipe& r) { banks.push_back (std::make_unique<high::Bank>()); auto* b = banks.back().get(); b->start (r, (float) rate); made = r; done = false; making = true; if (wait) { b->makeAll(); done = true; } else { if (maker.joinable()) maker.join(); maker = std::thread ([this, b] { b->makeAll(); done = true; }); } }
+    // on the window's thread, now and then: hand over finished tables, and start on the next ones if the sound has moved on
+    void tick() { if (making) { if (! done.load()) return; making = false; e->offer (banks.back().get()); } else if (banks.size() > 2 && e->settled()) banks.erase (banks.begin()); if (! (recipe() == made)) make (recipe()); }
+    void prepare (double sr, int) override { if (maker.joinable()) maker.join(); making = false; const bool again = rate == sr && ! banks.empty() && recipe() == made; rate = sr; e = std::make_unique<high::Engine>(); e->prepare ((float) sr); params(); if (! again) { banks.clear(); make (recipe()); } if (! making || wait) { making = false; e->bank = banks.back().get(); } e->snap(); sleeping = true; held = 0; }
+    void params() { for (size_t p = 0; p < to.size(); ++p) e->setParam ((int) p, to[p].load (std::memory_order_relaxed)); }
+    void quiet() override { e->allOff(); held = 0; } bool idle() const override { return sleeping; }
+    void render (Buffer& o, juce::MidiBuffer& midi, int n, double bpm) override
+    {
+        params(); e->setTempo ((float) bpm); if (sleeping && midi.isEmpty()) { o.clear (0, n); return; } sleeping = false; float *l = o.getWritePointer (0), *r = o.getWritePointer (1); int at = 0; auto run = [&] (int end) { end = juce::jlimit (at, n, end); if (end > at) e->process (l + at, r + at, end - at); at = end; };
+        for (const auto q : midi) { run (q.samplePosition); const auto m = q.getMessage(); if (m.isNoteOn()) { e->noteOn (m.getNoteNumber(), m.getFloatVelocity()); ++held; } else if (m.isNoteOff()) { e->noteOff (m.getNoteNumber()); held = std::max (0, held - 1); } else if (m.isPitchWheel()) e->setBend (wheelSemis (m) / std::max (1.0f, e->val[high::P_Bend])); else if (m.isAllNotesOff() || m.isAllSoundOff()) quiet(); } run (n);
+        if (held == 0 && o.getMagnitude (0, n) < 1e-4f) { calm += n; if (calm > rate * 1.5) { sleeping = true; calm = 0; } } else calm = 0;
+    }
+};
 
 struct Sample { Buffer audio; double rate = 44100; String name; juce::File file; };
 using SamplePtr = std::shared_ptr<const Sample>;
