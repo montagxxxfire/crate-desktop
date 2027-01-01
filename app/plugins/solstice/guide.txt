@@ -1,4 +1,8 @@
-SOLSTICE 1.0
+SOLSTICE 2.0
+
+- The window has four pages. Play: the mouth and the eight macros. Sound: Voice, Mouth, Filter, Dirt, Output, left to right.
+  Move: wobble, bite and volume. Matrix: what moves what. Colors switches between five palettes.
+- New sound asks three questions and makes one. Save keeps a sound in My sounds, in every project.
 
 - Start with First Drop or Yoi Yoi, notes C1 to G2, 140 BPM.
 - There are 293 presets in 14 categories: Growls, Talking, Foghorns, Metal, Screeches, Fills and Stutters,
@@ -6,7 +10,7 @@ SOLSTICE 1.0
   on the sidechain) and Building Blocks. They are matched in loudness.
 - Every preset has eight macros. At zero they change nothing. They are the plugin's first eight automatable
   controls, so controllers that map a plugin's first eight pick them up.
-  - Press Map on a macro, then drag any control to set how far the macro moves it. Double-click unmaps it.
+  - Press Map on a macro, then drag any control on any page to set how far the macro moves it. Double-click unmaps it.
     A macro can move six controls. Double-click a macro's name to rename it.
   - Right-click a macro knob to learn a MIDI controller. Learned controllers carry over to new instances.
   - Dice throws the macros somewhere new, Reset puts them back to zero.

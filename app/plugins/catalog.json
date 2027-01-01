@@ -129,7 +129,7 @@
    "id": "solstice",
    "name": "Solstice",
    "kind": "VST3 and Audio Unit instrument, and runs inside Crate",
-   "about": "FM growl synth with a built-in vocoder for talking basses: 293 presets, each with eight macros. It’s also an instrument in Crate: choose Solstice in any Sound menu.",
+   "about": "FM growl synth with a mouth, for talking dubstep basses: Play, Sound, Move and Matrix pages, 293 presets, eight macros, and your own saved sounds. It’s also an instrument in Crate: choose Solstice in any Sound menu.",
    "artifact": "https://claude.ai/artifact/KReXwt8X2Utwu7UrPPmcBV",
    "manual": "solstice/guide.txt",
    "prefs": "plug"
