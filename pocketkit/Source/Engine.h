@@ -60,7 +60,7 @@ struct Controls
     pk::VoiceParams pad[kPads];
     bool audible[kPads] { true, true, true, true, true, true, true, true };
     float swing = 0, drive = 0, outDb = 0, room = 0, breakLevel = 0.75f, loopLevel = 0.7f;
-    float ghostLevel = 0.6f; bool ghostOn = true, breakOn = false, loopOn = false, separate = false;      // separate: each pad on its own output instead of the main one
+    float ghostLevel = 0.6f; bool ghostOn = true, padsOn = true, breakOn = false, loopOn = false, separate = false;      // separate: each pad on its own output instead of the main one
     float brTune = 0, brLen = 1, brLow = 20, brHigh = 20000, brDrive = 0, brCrush = 0, brPunch = 0.5f, brGroove = 1;
 };
 struct Transport { bool playing = false; double ppq = 0, bpm = 120; };
@@ -241,7 +241,7 @@ public:
                 const double sw = (k & 1) ? c.swing : 0.0; const int i = (int) (((k % len) + len) % len), s = i % kSteps;
                 for (int v = 0; v < kPads; ++v)
                 {
-                    const float vel = pattern.steps[i / kSteps][v][s].load (std::memory_order_relaxed); if (vel <= 0) continue;
+                    const float vel = pattern.steps[i / kSteps][v][s].load (std::memory_order_relaxed); if (vel <= 0 || ! c.padsOn) continue;
                     const double at = ((double) k + sw) * 0.25, nd = pattern.nudge[v].load (std::memory_order_relaxed) * msBeat;
                     const int rl = pattern.rolls[i / kSteps][v][s].load (std::memory_order_relaxed), reps = rl == kFlam ? 1 : juce::jlimit (1, 8, rl); const float tn = pattern.tune[i / kSteps][v][s].load (std::memory_order_relaxed);
                     if (rl == kFlam && (at >= ppq - 1.0e-9 || at + nd >= ppq)) place (at + nd - 27.0 * msBeat, v, vel * 0.4f, 0, tn);

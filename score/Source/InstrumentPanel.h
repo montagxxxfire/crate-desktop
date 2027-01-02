@@ -20,7 +20,7 @@ public:
         arts.pick = [this] (int i) { snap(); pick (sounds().withArt (id, i), true); }; down.onClick = [this] { octave = jlimit (12, 84, first() - 12); keys.repaint(); }; up.onClick = [this] { octave = jlimit (12, 84, first() + 12); keys.repaint(); };
     }
     void open (int n, const String& where_) { where = where_; und.clear(); octave = -1; find.setText ({}, false); id = n; build(); setVisible (true); toFront (true); grabKeyboardFocus(); startTimerHz (40); warm(); }
-    void close() { riff = false; phrase.setButtonText ("Play a phrase"); lift(); stopTimer(); setVisible (false); if (closed) closed(); }
+    void close() { riff = false; phrase.setButtonText ("Play a phrase"); lift(); keysUp (true); stopTimer(); setVisible (false); if (closed) closed(); }
     void paint (Graphics& g) override
     {
         if (! whole) { g.fillAll (Colour (0xb0000000)); const auto r = box.toFloat(); g.setColour (look::bg); g.fillRoundedRectangle (r, 16); g.setColour (look::line2); g.drawRoundedRectangle (r, 16, 1); } g.setColour (look::ink); if (! whole) { g.setFont (ed.lookNFeel.titleFont (19)); g.drawText ("Instruments", box.getX() + 18, box.getY() + 14, 150, 28, Justification::centredLeft); g.setColour (look::muted); g.setFont (font (13)); g.drawText (where.isEmpty() ? String ("pick one and play it") : "on " + where, box.getX() + 150, box.getY() + 16, 300, 26, Justification::centredLeft); }
@@ -33,8 +33,13 @@ public:
         t = r.removeFromTop (40); for (Btn* b : { &save, &reset, &vary, &undo }) { b->setBounds (t.removeFromRight (b->ideal()).withSizeKeepingCentre (b->ideal(), 30)); t.removeFromRight (6); } head = t; r.removeFromTop (6); auto k = r.removeFromBottom (88); auto s = r.removeFromBottom (36).withTrimmedTop (4); phrase.setBounds (s.removeFromLeft (120).withHeight (28)); s.removeFromLeft (10); down.setBounds (s.removeFromLeft (28).withHeight (28)); s.removeFromLeft (4); up.setBounds (s.removeFromLeft (28).withHeight (28)); keys.setBounds (k); r.removeFromBottom (4);
         const int n = bars.size(), rows = (n + 4) / 5; knobsAt = r.removeFromBottom (jmax (1, rows) * 46 + 12); r.removeFromBottom (8); if (arts.isVisible()) { arts.setBounds (r.removeFromBottom (30).withWidth (jmin (r.getWidth(), arts.ideal()))); r.removeFromBottom (6); } tip = r.removeFromBottom (20); art.setBounds (r); const int w = (knobsAt.getWidth() - 24) / 5; for (int i = 0; i < n; ++i) bars[i]->setBounds (knobsAt.getX() + 12 + (i % 5) * w, knobsAt.getY() + 21 + (i / 5) * 46, w - 14, 26);
     }
-    bool keyPressed (const KeyPress& k) override { if (k == KeyPress::escapeKey) { if (whole) return false; close(); return true; } const int i = String ("awsedftgyhujkolp;").indexOfChar ((juce_wchar) CharacterFunctions::toLowerCase (k.getTextCharacter())); if (i >= 0 && ! k.getModifiers().isCommandDown()) { hit (first() + i, 0.8f); return true; } if (k == KeyPress::spaceKey) { phrase.triggerClick(); return true; } return false; }
+    bool keyPressed (const KeyPress& k) override { if (k == KeyPress::escapeKey) { if (whole) return false; close(); return true; } const int i = String ("awsedftgyhujkolp;").indexOfChar ((juce_wchar) CharacterFunctions::toLowerCase (k.getTextCharacter())); if (i >= 0 && ! k.getModifiers().isCommandDown()) { if (typed.count (k.getKeyCode()) == 0) typed[k.getKeyCode()] = hit (first() + i, 0.8f, true); return true; } if (k == KeyPress::spaceKey) { phrase.triggerClick(); return true; } return false; }
+    // a typed note lasts as long as its key is down. The computer sends a held key again and again, and only the first one counts
+    bool keyStateChanged (bool) override { const bool any = ! typed.empty(); keysUp (false); return any; }
+    void focusLost (FocusChangeType) override { if (! hasKeyboardFocus (true)) keysUp (true); }
+    void keysUp (bool all) { for (auto i = typed.begin(); i != typed.end();) if (all || ! KeyPress::isKeyCurrentlyDown (i->first)) { let (i->second); i = typed.erase (i); } else ++i; }
 private:
+    std::map<int, int> typed;      // key, and the note it started
     struct Knob : public Bar { Knob (InstrumentPanel& p, int k) : Bar (sounds().pars[k].lo, sounds().pars[k].hi, 0.01), par (k) { setColour (Slider::trackColourId, look::gold); setValue (sounds().patch (p.id).v[k], dontSendNotification); setTitle (sounds().pars[k].name); onDragStart = [&p] { p.snap(); }; onValueChange = [this, &p] { p.set (par, (float) getValue()); }; onDragEnd = [&p] { p.hit (p.mid(), 0.8f); }; } int par; };
     const InsDef& def() const { return sounds().defs[(size_t) (id & 255)]; } const float* V() const { return sounds().patch (id).v; }
     void snap() { if (und.empty() || und.back() != id) und.push_back (id); if (und.size() > 80) und.erase (und.begin()); }
@@ -51,7 +56,7 @@ private:
     /* hearing it */
     struct Seen { int note = 0, tag = 0; float v = 0; double t = 0; bool on = false; }; std::vector<Seen> seen;
     static double now() { return Time::getMillisecondCounterHiRes(); }
-    int hit (int note, float v, bool hold = false) { const int tag = ++tags; ed.proc.touch ({ 1, id, note, tag, v, hold ? 8.0 : 0.55 }); seen.push_back ({ note, tag, v, now(), hold }); if (seen.size() > 24) seen.erase (seen.begin()); return tag; }
+    int hit (int note, float v, bool hold = false) { const int tag = ++tags; ed.proc.touch ({ 1, id, note, tag, v, hold ? 120.0 : 0.55 }); seen.push_back ({ note, tag, v, now(), hold }); if (seen.size() > 24) seen.erase (seen.begin()); return tag; }
     void let (int tag) { if (tag == 0) return; const float rl = V()[pRl]; ed.proc.touch ({ 2, id, 0, tag, 0, def().ring ? 3.0 * (0.1 + rl) : 0.12 + rl * rl * 3 }); for (auto& s : seen) if (s.tag == tag) { s.on = false; s.t = now(); } }
     void lift() { let (held); held = 0; }
     float energy (int note = -1) const { float e = 0; for (auto& s : seen) if (note < 0 || s.note == note) e = jmax (e, s.on ? s.v : s.v * (float) std::exp (-(now() - s.t) / 420)); return e; }

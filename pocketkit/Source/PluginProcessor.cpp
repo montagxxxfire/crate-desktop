@@ -52,6 +52,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout Processor::layout()
     l.add (std::make_unique<F> (juce::ParameterID ("break_groove", 2), "Break Groove", R (0, 1), 1.0f, pct()));
     l.add (std::make_unique<B> (juce::ParameterID ("separate", 2), "Separate outputs", false));
     l.add (std::make_unique<B> (juce::ParameterID ("midi_out", 3), "Send the beat as MIDI", false));
+    l.add (std::make_unique<B> (juce::ParameterID ("pads_on", 4), "Pads", true));
     l.add (std::make_unique<B> (juce::ParameterID ("sync", 1), "Beat plays with host", true));
     l.add (std::make_unique<F> (juce::ParameterID ("tempo", 1), "Tempo (without a host)", R (50, 200, 0.1f), 120.0f, unit (" BPM", 1)));
     return l;
@@ -68,7 +69,7 @@ Processor::Processor() : AudioProcessor (buses()), apvts (*this, nullptr, "PARAM
 {
     for (int v = 0; v < kPads; ++v) for (int k = 0; k < 9; ++k) raw[v][k] = apvts.getRawParameterValue (padId (v, kPadParam[k]));
     rSwing = apvts.getRawParameterValue ("swing"); rDrive = apvts.getRawParameterValue ("drive"); rOut = apvts.getRawParameterValue ("output"); rRoom = apvts.getRawParameterValue ("room");
-    rGhost = apvts.getRawParameterValue ("ghost_on"); rGhostLev = apvts.getRawParameterValue ("ghost_level");
+    rPads = apvts.getRawParameterValue ("pads_on"); rGhost = apvts.getRawParameterValue ("ghost_on"); rGhostLev = apvts.getRawParameterValue ("ghost_level");
     rBreak = apvts.getRawParameterValue ("break_on"); rBreakLev = apvts.getRawParameterValue ("break_level"); rLoop = apvts.getRawParameterValue ("loop_on"); rLoopLev = apvts.getRawParameterValue ("loop_level");
     rSync = apvts.getRawParameterValue ("sync"); rTempo = apvts.getRawParameterValue ("tempo");
     { int k = 0; for (auto* id : { "break_tune", "break_len", "break_low", "break_high", "break_drive", "break_crush", "break_punch", "break_groove" }) rBr[k++] = apvts.getRawParameterValue (id); }
@@ -108,10 +109,13 @@ Controls Processor::controls() const
         c.pad[v] = padParams (v);
         c.audible[v] = raw[v][7]->load() < 0.5f && (! anySolo || raw[v][8]->load() > 0.5f);
     }
+    // in the DAW everything that's on plays. From this window, Play can be just the page you're on
+    const int only = wasFree && justPage ? pagePart.load() : -1;
+    const bool padsToo = only < 0 ? rPads->load() > 0.5f : only == 0; c.padsOn = padsToo;
     c.swing = rSwing->load(); c.drive = rDrive->load(); c.outDb = rOut->load(); c.room = rRoom->load();
-    c.ghostOn = rGhost->load() > 0.5f; c.ghostLevel = rGhostLev->load();
-    c.breakOn = rBreak->load() > 0.5f && ! anySolo; c.breakLevel = rBreakLev->load();
-    c.loopOn = rLoop->load() > 0.5f && ! anySolo; c.loopLevel = rLoopLev->load();
+    c.ghostOn = rGhost->load() > 0.5f && padsToo; c.ghostLevel = rGhostLev->load();
+    c.breakOn = only < 0 ? rBreak->load() > 0.5f && ! anySolo : only == 1; c.breakLevel = rBreakLev->load();
+    c.loopOn = only < 0 ? rLoop->load() > 0.5f && ! anySolo : only == 2; c.loopLevel = rLoopLev->load();
     c.brTune = rBr[0]->load(); c.brLen = rBr[1]->load(); c.brLow = rBr[2]->load(); c.brHigh = rBr[3]->load(); c.brDrive = rBr[4]->load(); c.brCrush = rBr[5]->load(); c.brPunch = rBr[6]->load(); c.brGroove = rBr[7]->load();
     c.separate = rSeparate->load() > 0.5f;
     return c;
@@ -722,6 +726,22 @@ void Processor::chop (float amount)
         else s.len = 0.35f + 0.3f * random.nextFloat();
     }
 }
+// 0 pads, 1 ghosts, 2 break, 3 perc loop
+static const char* partId (int i) { static const char* id[] = { "pads_on", "ghost_on", "break_on", "loop_on" }; return id[i & 3]; }
+bool Processor::partOn (int i) const { return get (partId (i)) > 0.5f; }
+void Processor::setPart (int i, bool on) { set (partId (i), on ? 1.0f : 0.0f); }
+// A fast break often looks like half its tempo. Counted that way its snares land on the off-beats of every half bar instead of on 2 and 4
+static bool snaresSayDouble (const juce::AudioBuffer<float>& a, double rate, double bpm)
+{
+    const int H = 256, n = std::min (a.getNumSamples(), (int) (rate * 30)), nf = n / H; if (nf < 16) return false;
+    std::vector<float> e ((size_t) nf), o ((size_t) nf); const float k = 1 - std::exp (-2 * juce::MathConstants<float>::pi * 900 / (float) rate); float y = 0;
+    for (int f = 0; f < nf; ++f) { float m = 0; for (int i = f * H; i < (f + 1) * H; ++i) { float v = 0; for (int c = 0; c < a.getNumChannels(); ++c) v += a.getSample (c, i); y += k * (v - y); m += (v - y) * (v - y); } e[(size_t) f] = std::sqrt (m / H); }
+    for (int f = 1; f < nf; ++f) o[(size_t) f] = std::max (0.0f, e[(size_t) f] - std::max (e[(size_t) f - 1], f > 1 ? e[(size_t) f - 2] : 0.0f) * 0.9f);
+    double A[32] {}, C[32] {}; const double st = 60 / bpm / 8 * rate / H, w = std::max (1.0, st * 0.3);
+    for (int i = 0; i * st < nf - 1; ++i) { float m = 0; for (int f = std::max (0, (int) std::round (i * st - w)); f <= i * st + w && f < nf; ++f) m = std::max (m, o[(size_t) f]); A[i % 32] += m; C[i % 32] += 1; }
+    double mx = 1e-9; for (int i = 0; i < 32; ++i) { A[i] /= std::max (1.0, C[i]); mx = std::max (mx, A[i]); } for (auto& v : A) v /= mx;
+    const double two = (A[8] + A[24]) / 2, off = std::min ((A[4] + A[20]) / 2, (A[12] + A[28]) / 2); return two < 0.7 && off >= 0.24 && off > two * 0.6;
+}
 bool Processor::addBreak (const juce::File& f)
 {
     auto d = readSound (f, 45.0); if (d == nullptr) return false;
@@ -730,7 +750,8 @@ bool Processor::addBreak (const juce::File& f)
     const double secs = d->audio.getNumSamples() / d->rate;
     if (t > 0 && std::abs (secs * t / 60.0 - loopBeats (secs, t)) > 0.35) t = 0;       // that number wasn't its tempo
     if (t > 0) brk.beats = loopBeats (secs, t);
-    else { double best = 1e9; for (double b : { 2.0, 4.0, 8.0, 16.0, 32.0 }) { const double q = b * 60.0 / secs, far = std::abs (std::log2 (q / 110.0)); if (far < best) { best = far; brk.beats = b; } } }
+    else { double best = 1e9; for (double b : { 2.0, 4.0, 8.0, 16.0, 32.0 }) { const double q = b * 60.0 / secs, far = std::abs (std::log2 (q / 110.0)); if (far < best) { best = far; brk.beats = b; } }
+        const double q = brk.beats * 60.0 / secs; if (q >= 64 && q <= 104 && brk.beats >= 3.9 && brk.beats <= 16 && snaresSayDouble (d->audio, d->rate, q)) brk.beats *= 2; }
     brk.cuts = findHits (d->audio, d->rate, brk.sense);
     if (brk.cuts.size() < 4) brk.cuts = evenCuts ((int) std::min (32.0, brk.beats * 4));
     refreshBreak(); breakOriginal(); set ("break_on", 1); changedKit(); return true;

@@ -1,4 +1,4 @@
-// PocketKit - the Jungle page: write a break or load one, see it cut into slices, and rebuild it over one to four bars.
+// PocketKit - the Break Chop page: write a break or load one, see it cut into slices, and rebuild it over one to four bars.
 // It edits the same break as the Break page, so everything there (lanes, filters, crush) works on this too.
 #pragma once
 #include "FacesView.h"
@@ -48,6 +48,11 @@ private:
         auto s = std::make_unique<juce::ComboBox>(); auto* sb = s.get(); s->addItem ("Write my own", 6); for (int i = 0; i < 4; ++i) s->addItem (juce::String (pk::breakName (i)) + " (synth)", i + 1); s->addItem ("Acoustic drummer", 5); s->addItem ("Load a break...", 9); if (proc.brk.builtin == -1) s->addItem (proc.brk.name, 8);
         s->setSelectedId (proc.drummerOn() ? 5 : proc.brk.builtin == 4 ? 6 : proc.brk.builtin >= 0 ? proc.brk.builtin + 1 : 8, juce::dontSendNotification); s->setTooltip ("The break to cut up. You can also drop a loop on the picture");
         s->onChange = [this, sb] { const int id = sb->getSelectedId(); juce::Component::SafePointer<JungleView> me (this); juce::MessageManager::callAsync ([me, id] { if (me) me->source (id); }); }; ctl.add (std::move (s), -1); ctl.newLine();
+        if (proc.brk.builtin == -1)
+        {
+            const double t = breakBpm(); auto len = [this] (double k) { return [this, k] { const double b = proc.brk.beats * k; if (b < 1 || b > 64) return; proc.mark(); proc.brk.beats = b; proc.breakChanged(); proc.breakOriginal(); bar = 0; step = -1; done(); }; };
+            ctl.label ("Its tempo"); ctl.button ("/2", "The break is really half this fast", len (0.5)); ctl.label (juce::String (t, 1), look::ink, true); ctl.button ("x2", "The break is really twice this fast", len (2)); ctl.newLine();
+        }
         ctl.label ("Bars"); for (int n : { 1, 2, 3, 4 }) ctl.button (juce::String (n), "Bars of edit", go ([this, n] { proc.breakBars (n); }), bars == n);
         ctl.newLine(); auto c = std::make_unique<juce::ComboBox>(); auto* cb = c.get(); for (int i = 0; i < 8; ++i) c->addItem (pk::cuts()[(size_t) i].name, i + 1); c->setTextWhenNothingSelected ("Cut bar " + juce::String (b + 1) + " as");
         c->onChange = [this, cb, b] { const int i = cb->getSelectedId() - 1; juce::Component::SafePointer<JungleView> me (this); juce::MessageManager::callAsync ([me, i, b] { if (me && i >= 0) { me->proc.mark(); me->proc.breakCut (b, i); if (! me->proc.hostPlaying) me->proc.playButton = true; } }); }; ctl.add (std::move (c), 128);
@@ -68,6 +73,7 @@ private:
         ctl.newLine(); ctl.button (rec ? "Recording" : "Play it in", "Play slices with the keys 1234 QWER ASDF ZXCV; they land on the nearest step", [this] { rec = ! rec; if (rec) { proc.mark(); proc.set ("break_on", 1); if (! proc.hostPlaying) proc.playButton = true; if (auto* p = getParentComponent()) p->grabKeyboardFocus(); } sync(); }, rec); ctl.button ("Fine-tune", "Open this edit on the Break page: every step's level, pan, length and slide, and the break's filters and crush", [this] { if (onEdit) onEdit(); });
         ctl.resized();
     }
+    double breakBpm() const { const auto a = proc.breakAudio(); return a == nullptr || a->rate <= 0 || a->audio.getNumSamples() < 1 ? 0 : proc.brk.beats * 60.0 * a->rate / a->audio.getNumSamples(); }
     void source (int id)
     {
         if (id == 8) return; if (id == 9)

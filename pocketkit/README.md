@@ -23,8 +23,8 @@ the Mac. It doesn't need Crate running or installed.
 * **Perc loop:** loops of up to eight players, woven from rhythms that belong
   to the style. Change instruments, redraw parts, or use your own samples.
 
-* **More ways to write a beat:** Rings, Genre map, Bounce, Words, Jungle and Tap,
-  in the second row of buttons. **Jungle** cuts a break you write or load into 16
+* **More ways to write a beat:** Rings, Genre map, Bounce, Words, Break Chop and Tap,
+  in the second row of buttons. **Break Chop** cuts a break you write or load into 16
   slices and rebuilds it across bars.
 * **Grow and Find library samples:** breed new versions of any drum, or fill the
   kit from the folders on the sound map.
@@ -93,7 +93,7 @@ Kits, designs, generated samples, loops, breaks and exports are saved in
 | `Make.h` | Makes samples, percussion loops and breaks |
 | `AcousticKit.h` | The modelled drums, cymbals, mics, room, tape and sampler |
 | `Drummer.h` | Ways of playing, kits and recordings; plays a part |
-| `Faces.h`, `FacesView.h`, `JungleView.h` | The other ways to write a beat, and Jungle |
+| `Faces.h`, `FacesView.h`, `JungleView.h` | The other ways to write a beat, and Break Chop |
 | `Slices.h` | Finds hits; changes a loop's tempo without its pitch |
 | `Analysis.h`, `SoundTypes.h` | What a sound is like, and what kind of drum it is |
 | `MapLayout.h` | Neighbours and the 2-D layout |

@@ -13,7 +13,7 @@ struct View : public juce::Component { explicit View (Editor& e) : ed (e) {} vir
 class Editor : public juce::AudioProcessorEditor, public juce::DragAndDropContainer, private juce::ChangeListener, private juce::Timer
 {
 public:
-    explicit Editor (Processor&); ~Editor() override; void paint (juce::Graphics&) override; void resized() override; bool keyPressed (const juce::KeyPress&) override;
+    explicit Editor (Processor&); ~Editor() override; void paint (juce::Graphics&) override; void resized() override; bool keyPressed (const juce::KeyPress&) override; bool keyStateChanged (bool) override;
     void instrument (int n, const juce::String& where, std::function<void (int)> apply);   // opens the instrument page on a sound
     void show (int v); perf::Ui* performUi(); PartDesk& partDesk(); void say (const juce::String&); void changed (bool sound = true); Model& m() { return *proc.model; }
     // every change to the music goes through here, so saving a song at the same moment is safe

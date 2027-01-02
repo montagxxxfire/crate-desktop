@@ -180,6 +180,8 @@ public:
 
     // ---- transport ----
     std::atomic<bool> hostPlaying { false }, playButton { false };
+    // the window's own Play can play one part alone: 0 pads and ghosts, 1 the break, 2 the perc loop, -1 everything that is on
+    std::atomic<bool> justPage { true }; std::atomic<int> pagePart { 0 }; bool partOn (int) const; void setPart (int, bool);
     std::atomic<double> hostBpm { 0 };
     double bpm() const { const double h = hostBpm; return h > 0 ? h : (double) get ("tempo"); }
     void changedKit() { sendChangeMessage(); }
@@ -210,7 +212,7 @@ private:
     struct Off { int in, note; } offs[128]; int numOffs = 0;
     std::map<juce::String, Mono> layerCache; StrikeCache strikes;
     double freePpq = 0;
-    bool wasFree = false;
+    std::atomic<bool> wasFree { false }; std::atomic<float>* rPads = nullptr;
     float fillBackup[kPads][kSteps] {};
     int fillRolls[kPads][kSteps] {}, fillGhostPad[kSteps] {}; float fillTune[kPads][kSteps] {}, fillGhosts[kSteps] {};
     juce::uint32 fillSeed = 1;

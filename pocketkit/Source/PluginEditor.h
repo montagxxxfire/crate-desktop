@@ -47,8 +47,8 @@ private:
                      fillB { "Fill" }, noFill { "No fill" }, clear { "Clear" }, exportB { "Export" }, folders { "Folders" }, srcSynthB { "Synth" }, srcSampleB { "Sample" }, srcDesignB { "Design" }, srcAcousticB { "Acoustic" }, roll { "Roll" };
     DragButton dragM, dragA, dragR;
     DragFilesButton dragL;
-    juce::OwnedArray<Chip> pages, types, barChips;
-    juce::ToggleButton swap { "Swap as I browse" }, hover { "Play on hover" }, sync { "Beat follows host" };
+    juce::OwnedArray<Chip> pages, types, barChips, parts;
+    juce::ToggleButton swap { "Swap as I browse" }, hover { "Play on hover" }, just { "Just this page" }, sync { "Beat follows host" };
     juce::TextEditor search;
     juce::OwnedArray<Knob> padKnobs, busKnobs;
     using SA = juce::AudioProcessorValueTreeState::SliderAttachment; using BA = juce::AudioProcessorValueTreeState::ButtonAttachment;
@@ -56,7 +56,7 @@ private:
     std::unique_ptr<BA> syncAtt;
     int attached = -1, stylesFor = -1;
     const void* lastSet = nullptr;
-    juce::Rectangle<int> mainArea, padArea, tempoArea, statusArea, sideArea, headArea;
+    juce::Rectangle<int> mainArea, padArea, tempoArea, statusArea, sideArea, headArea, partArea;
     juce::String message; juce::uint32 messageAt = 0;
     double shownBpm = 0;
     std::unique_ptr<juce::FileChooser> chooser;

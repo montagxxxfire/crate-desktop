@@ -25,6 +25,9 @@ Editor::Editor (Processor& p)
     undoB.onClick = [this] { proc.undo(); };
     play.setColour (juce::TextButton::buttonColourId, look::accent.darker (0.25f)); play.setColour (juce::TextButton::buttonOnColourId, look::accent);
     play.onClick = [this] { proc.playButton = ! proc.playButton; };
+    { static const char* n[] = { "Pads", "Ghosts", "Break", "Perc loop" }; static const char* h[] = { "The pads you write on the grid, Rings, Genre map, Bounce, Words and Tap", "The quiet notes between the hits", "The break: the recording, the drummer's take or your chop of it", "The percussion loop" }; static const juce::uint32 pc[] = { 0xffff5a4e, 0xffb58cff, 0xff7ddc6a, 0xffff9f43 };
+      for (int i = 0; i < 4; ++i) { auto* c = parts.add (new Chip (n[i], juce::Colour (pc[i]))); c->setTooltip (juce::String (h[i]) + ". Lit: it plays in your song. Click to switch it on or off"); c->onClick = [this, i] { proc.mark(); proc.setPart (i, ! proc.partOn (i)); }; addAndMakeVisible (c); } }
+    just.setClickingTogglesState (true); just.setToggleState (proc.justPage, juce::dontSendNotification); just.setTooltip ("On: Play in this window plays only the page you're on. Off: everything that's lit. Your DAW always plays everything that's lit"); just.onClick = [this] { proc.justPage = just.getToggleState(); repaint (partArea); }; addAndMakeVisible (just);
     folders.onClick = [this] { foldersMenu(); };
 
     const char* fn[pk::kNumFaces]; for (int i = 0; i < pk::kNumFaces; ++i) fn[i] = pk::faceName (i);
@@ -105,6 +108,7 @@ void Editor::showPage (int i)
     kick.setVisible (i == 1); snare.setVisible (i == 2);
     breaks.setVisible (i == 3); loops.setVisible (i == 4); drums.setVisible (i == 5); if (i == 5) drums.sync(); if (i == 3) breaks.sync(); if (i == 4) loops.sync();
     const bool jg = i == 6 + pk::JungleFace; facesV.setVisible (tall && ! jg); jungle.setVisible (jg); if (tall) { proc.face = i - 6; if (jg) jungle.sync(); else facesV.show (i - 6); }
+    proc.pagePart = i == 3 || i == 5 || jg ? 1 : i == 4 ? 2 : 0;
     if (tall != wasTall) resized();
     if (i == 1 || i == 2) { proc.selected = Processor::designPad (i - 1); (i == 1 ? kick : snare).refresh(); syncPad(); }
     repaint();
@@ -141,6 +145,7 @@ void Editor::timerCallback()
 {
     rows.tick(); if (page == 3) breaks.tick(); if (page == 4) loops.tick(); if (page == 5) drums.tick(); if (page >= 6) { if (jungle.isVisible()) jungle.tick(); else facesV.tick(); }
     const bool on = proc.playButton;
+    for (int i = 0; i < 4; ++i) { const bool k = proc.partOn (i); if (parts[i]->getToggleState() != k) parts[i]->setToggleState (k, juce::dontSendNotification); }
     if (play.getToggleState() != on) { play.setToggleState (on, juce::dontSendNotification); play.setButtonText (on ? "Stop" : "Play"); }
     if (proc.hostPlaying && on) proc.playButton = false;
     const double b = proc.bpm(); if (std::abs (b - shownBpm) > 0.01) { shownBpm = b; repaint (tempoArea); }
@@ -289,6 +294,8 @@ void Editor::paint (juce::Graphics& g)
     g.drawText (juce::String (b, std::abs (b - std::round (b)) < 0.01 ? 0 : 1) + " BPM", tempoArea.withTrimmedBottom (tempoArea.getHeight() / 2 - 2), juce::Justification::centredRight, false);
     g.setFont (font (11)); g.drawText (juce::String ("Suits ") + juce::String (juce::roundToInt (proc.genreBpm)), tempoArea.withTrimmedTop (tempoArea.getHeight() / 2 + 1), juce::Justification::centredRight, false);
 
+    g.setColour (look::muted); g.setFont (font (12)); g.drawText ("In the kit", partArea, juce::Justification::centredRight, false);
+
     // the selected pad
     const int v = proc.selected; const auto l = rows.label (v);
     auto r = padArea; g.setColour (look::deep); g.fillRoundedRectangle (r.toFloat(), 10);
@@ -307,7 +314,7 @@ void Editor::paint (juce::Graphics& g)
         else if (page == 0) t = juce::String (map.numShown()) + " sounds. Click to hear, double-click to put on the pad, sweep to audition, scroll to zoom, right-drag to move.";
         else if (page == 3) t = "Drag the lines to move cuts, double-click to add or remove one. Draw in the steps below; right-click a step for silence or hold.";
         else if (page == 5) t = "Click a drum to hear and change it. New take plays it again differently. Notes shows every stroke.";
-        else if (page == 6 + pk::JungleFace) t = "The same break as on the Break page. Drop a loop of yours here to cut it up.";
+        else if (page == 6 + pk::JungleFace) t = "The same break as on the Break page, cut into slices. Drop a loop of yours here. If its tempo is counted wrong, press /2 or x2.";
         else if (page >= 6) t = faceTip (page - 6) + ". It writes the steps below" + (proc.engine.pattern.bars > 1 && ! proc.allBars ? ", on bar " + juce::String (rows.bar + 1) : juce::String()) + ".";
         else if (page == 4) t = "Click a name to change the instrument, draw the hits, right-drag for velocity. Drop a sample of yours on any layer.";
         else t = juce::String (page == 1 ? "Plays from the Kick pad." : "Plays from the Snare pad.") + " Drag points or bend the lines. Double-click adds or removes a point. Shift while dragging pitch lands on notes.";
@@ -360,6 +367,7 @@ void Editor::resized()
     folders.setBounds (tabs.removeFromRight (74)); tabs.removeFromRight (10);
     hover.setBounds (tabs.removeFromRight (124)); swap.setBounds (tabs.removeFromRight (148));
     r.removeFromTop (5); auto tabs2 = r.removeFromTop (26); for (int i = 6; i < kPages; ++i) put (tabs2, *pages[i], pages[i]->idealWidth() + 8);
+    partArea = tabs2; putR (tabs2, just, 128, 12); for (int i = 3; i >= 0; --i) putR (tabs2, *parts[i], parts[i]->idealWidth() + 6, 4); partArea = tabs2.removeFromRight (std::min (74, tabs2.getWidth()));
     r.removeFromTop (6);
     statusArea = r.removeFromBottom (18); r.removeFromBottom (4);
     kick.setBounds (r); snare.setBounds (r); breaks.setBounds (r); loops.setBounds (r); drums.setBounds (r); facesV.setBounds (r); jungle.setBounds (r);

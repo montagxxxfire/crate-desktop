@@ -2,7 +2,12 @@
 #pragma once
 #include "Live.h"
 #if JUCE_MAC
+ // Apple's headers have a Point and a Component of their own, which clash with JUCE's. Renamed while they're read, the way JUCE does it
+ #define Point AppleOldPoint
+ #define Component AppleOldComponent
  #include <CoreFoundation/CoreFoundation.h>
+ #undef Point
+ #undef Component
 #endif
 
 namespace drp

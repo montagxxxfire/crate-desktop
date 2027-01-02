@@ -71,6 +71,13 @@ static void faces (const juce::File& out)
     p.pads[1].locked = true; p.setBars (2); auto snare = [&] { juce::String s; for (int k = 0; k < 16; ++k) s << (p.engine.pattern.steps[0][1][k] > 0 ? "x" : "."); return s; }; const auto sn = snare(); for (int i = 0; i < 40; ++i) { p.face = i % 6 == 4 ? 0 : i % 6; p.inspire (0); } check (snare() == sn, "a locked pad never changes");
     p.pads[1].locked = false; p.allBars = false; p.engine.pattern.clear(); p.pull (1); p.faces.set (0, pk::even (5)); p.push (1); int n0 = 0, n1 = 0; for (int k = 0; k < 16; ++k) { n0 += p.engine.pattern.steps[0][0][k] > 0; n1 += p.engine.pattern.steps[1][0][k] > 0; } check (n0 == 0 && n1 == 5, "one bar only means one bar only"); p.allBars = true;
     p.engine.pattern.steps[0][0][0] = 0.4f; p.pull (0); auto r = p.faces.row[0]; r[0] = true; r[8] = true; p.faces.row[0] = r; p.push (0); check (std::abs (p.engine.pattern.steps[0][0][0] - 0.4f) < 1e-6f, "hits you keep stay as loud as they were");
+    // parts: what plays, in the DAW and from this window
+    {
+        Processor q; Head hh; q.setPlayHead (&hh); q.prepareToPlay (48000, 256); q.newKit (0); q.set ("ghost_on", 0); q.set ("loop_on", 0); q.set ("break_on", 0); hh.ppq = 0;
+        auto loud = [&] { hh.ppq = 0; q.prepareToPlay (48000, 256); const auto b = play (q, hh, 48000, 2.0, 256); return b.getMagnitude (0, 2000, b.getNumSamples() - 2000); };
+        check (loud() > 0.01f, "the pads play"); q.setPart (0, false); check (loud() < 0.001f, "Pads off is silent"); q.setBuiltinBreak (0); check (q.partOn (2) && loud() > 0.01f, "the break plays without the pads");
+        q.setPart (2, false); hh.playing = false; q.playButton = true; q.pagePart = 1; loud(); check (loud() > 0.01f, "Just this page plays a break that is switched off"); q.pagePart = 0; check (loud() > 0.01f, "Just this page plays the pads"); q.justPage = false; loud(); check (loud() < 0.001f, "with it off, nothing that is switched off plays"); q.playButton = false; q.setPlayHead (nullptr);
+    }
     // jungle
     p.setOwnBreak(); check (p.brk.cuts.size() == 16 && p.sliceKinds()[4] == 1 && p.sliceKinds()[0] == 0, "a break you write is cut into 16, kick first, snare on 5");
     const auto a1 = p.breakAudio(); p.brk.own[0][6] = 'x'; p.ownChanged(); check (p.breakAudio() != a1 && p.sliceKinds()[6] == 0, "editing its steps plays them");

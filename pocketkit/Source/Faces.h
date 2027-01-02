@@ -224,7 +224,7 @@ inline const char* moveHelp (int m)
                                "Quiet snares tucked between the hits", "Silence just before the next bar", "The first kick repeats" };
     return n[m];
 }
-inline const char* faceName (int f) { static const char* n[] = { "Rings", "Genre map", "Bounce", "Words", "Jungle", "Tap" }; return n[f]; }
+inline const char* faceName (int f) { static const char* n[] = { "Rings", "Genre map", "Bounce", "Words", "Break Chop", "Tap" }; return n[f]; }
 inline const std::array<const char*, 8>& sayings()
 {
     static const std::array<const char*, 8> s { "Boots and cats and boots and cats and", "Tick tock, big clock", "Pick up the pocket kit", "Bring the bass back, bring it back",
