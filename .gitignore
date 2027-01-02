@@ -30,3 +30,4 @@ android/app/.cxx/
 *.jks
 crate-android-key.txt
 highlife/Web/out/
+pocketkit/Web/out/
