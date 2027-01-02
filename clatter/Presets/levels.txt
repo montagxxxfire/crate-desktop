@@ -1,0 +1,167 @@
+Low conga	1.494
+High conga	1.632
+Conga slap	0.453
+Muted conga	1.889
+Bongo high	1.539
+Bongo low	1.504
+Djembe bass	1.043
+Djembe tone	1.127
+Talking drum	1.196
+Frame drum	1.375
+Tabla na	1.301
+Tabla ge	1.112
+Timbale	1.048
+Paper drum	1.555
+Hand on a table	2.081
+Claves	2.128
+Woodblock	2.487
+Low woodblock	2.330
+Temple block	2.070
+Log drum	1.730
+Marimba note	1.037
+Dry twig	1.758
+Rim on wood	1.320
+Knock at the door	2.057
+Cajon bass	1.445
+Cajon slap	1.301
+Creaking board	1.356
+Bamboo	2.388
+Pencil	2.218
+Cowbell	1.464
+Agogo high	1.251
+Agogo low	1.097
+Triangle	0.564
+Triangle shut	1.334
+Anvil	0.719
+Brake drum	0.992
+Pipe	0.573
+Tin can	1.269
+Spanner	0.780
+Sheet metal	0.989
+Steel pan	0.943
+Gong	1.069
+Railings	0.767
+Chain	0.467
+Wine glass	0.602
+Bottle	0.915
+Bottle blown	0.161
+Jam jar	1.330
+Shards	0.626
+Ice	1.207
+Light bulb	1.566
+Window tap	1.767
+Water drop	1.087
+Marble	0.836
+Egg shaker	0.267
+Maraca	0.417
+Cabasa	0.898
+Rainstick	0.726
+Tambourine	0.799
+Jingle	0.078
+Sandpaper	2.434
+Matchbox	0.273
+Rice in a tin	0.336
+Snake	0.196
+Keys	1.616
+Broom	1.448
+Dry clap	5.020
+Crowd clap	1.855
+Flamenco	2.972
+Finger snap	2.890
+Wide snap	3.713
+Slap	1.071
+Book shut	1.097
+Whip	1.347
+Cloth flap	1.615
+Digital clap	1.099
+Stamp	2.732
+Vibraphone bar	0.623
+Glockenspiel	0.636
+Church bell	0.546
+Hand bell	0.724
+Singing bowl	0.353
+Small bowl	0.418
+Kalimba	1.242
+Music box	0.600
+Wind chime	1.148
+Gamelan	0.466
+Dulcimer	0.972
+Prepared piano	1.155
+Toy piano	0.789
+Clock	3.108
+Click	0.977
+Soft tick	5.206
+Typewriter	1.809
+Camera	1.306
+Ratchet	2.075
+Needle	0.431
+Relay	2.165
+Tongue	2.369
+Cork	2.610
+Geiger	0.955
+Zap	0.958
+Long zap	0.922
+Blip	1.850
+Bubble	1.080
+Electric tom	0.624
+Analog conga	0.701
+Sonar	0.408
+Robot tap	1.006
+Glitch	1.002
+Laser harp	0.858
+Rubber band	0.370
+Old phone	0.810
+Laser bounce	1.416
+Oil drum	1.396
+Fridge	1.298
+Spring	0.708
+Ruler	1.150
+Hollow moon	1.346
+Radiator	1.470
+Umbrella	1.680
+Coin	0.646
+Breath	1.281
+Drain	0.857
+Plastic bucket	0.907
+Bones	2.806
+Ghost note	5.960
+kit Courtyard	1.727
+kit Night market	1.565
+kit Six by eight	0.889
+kit Tabla circle	1.213
+kit Kitchen table	2.268
+kit Campfire	1.753
+kit Seed and bead	1.659
+kit Tops for anything	2.464
+kit Five against four	1.798
+kit Rain on the roof	3.692
+kit Warehouse one	1.555
+kit Two step	2.539
+kit Sunday disco	1.413
+kit Basement	2.499
+kit Sliding doors	1.518
+kit Corner store	1.988
+kit Ice cold	1.838
+kit Block party	1.608
+kit Halftime ghosts	1.964
+kit Amen in the attic	1.410
+kit Jungle floor	0.888
+kit Battle feet	0.985
+kit Broken stairs	1.656
+kit Footprints	1.464
+kit Night shift	1.196
+kit Scrapyard	1.139
+kit Server room	1.271
+kit Clockmaker	3.635
+kit Steam	1.236
+kit Cave	0.650
+kit Slow weather	2.060
+kit Through the wall	1.226
+kit Insect choir	1.986
+kit Inside the piano	1.737
+kit Gamelan hour	1.729
+kit Thumb piano	2.263
+kit Steel sunrise	1.620
+kit Glass garden	3.264
+kit Log line	1.274
+kit Blank table	1.000
