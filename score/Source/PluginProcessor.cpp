@@ -83,20 +83,53 @@ void Processor::performBlock (juce::MidiBuffer& midi, int N, bool roll, bool was
     run (N); beat = e.pos;
 }
 
+// ---- Classics under your hands ------------------------------------------------------------------------------------------------
+void Processor::key (int n, float v) { int a, b, c, d; keyFifo.prepareToWrite (1, a, b, c, d); if (b > 0) { keyIn[(size_t) a] = n | (juce::roundToInt (juce::jlimit (0.0f, 1.0f, v) * 127) << 8); keyFifo.finishedWrite (1); } }
+void Processor::answer (int i) { if (answers.empty()) return; answerAt = ((i % (int) answers.size()) + (int) answers.size()) % (int) answers.size(); push(); goAnswer = true; changed.sendChangeMessage(); }
+bool Processor::keepPlayed()
+{
+    const int n = juce::jmin (64, model->mix.bars * 4); int last = -1; for (int i = 0; i < n && last < 0; ++i) last = kp.beats[i].load(); if (last < 0) return false; juce::String s; for (int i = 0; i < n; ++i) { const int b = kp.beats[i].load(); if (b >= 0) last = b; const int d = ((last % 12 - model->key) % 12 + 12) % 12; s << juce::String::charToString ((juce::juce_wchar) (d < 10 ? '0' + d : 'A' + d - 10)) << juce::String::charToString ("MmDd"[last / 12 & 3]); }
+    { const juce::ScopedLock ml (modelLock); model->mix.mine = s; model->mix.from = 'k'; } push(); changed.sendChangeMessage(); return true;
+}
+void Processor::keysTimer()
+{
+    if (model->view != 1) return; const int a = kp.asked.exchange (0);
+    if (a & 1) { const unsigned r = kp.roles.load(); { const juce::ScopedLock ml (modelLock); for (int i = 0; i < 4; ++i) model->mix.s[i].off = ! ((r >> i) & 1); } push(); changed.sendChangeMessage(); }
+    if (a & 6) { { const juce::ScopedLock ml (modelLock); model->surpriseMix ({}, a & 4 ? -1 : 0); } push(); changed.sendChangeMessage(); }
+    if (kp.ready.load())
+    {
+        { const juce::SpinLock::ScopedLockType l (kp.recLock); lastPlayed.assign (kp.rec, kp.rec + kp.recN); } kp.ready = false; answers = matcher.find (shared->lib, lastPlayed); answer (0);
+    }
+}
+void Processor::keysBlock (juce::MidiBuffer& midi, int N, bool roll, double ppq, double bpm)
+{
+    struct Live : KeySink { Processor& p; double bpm = 120; int n = 0; float lift = 1; explicit Live (Processor& q) : p (q) {} void start (const KEv& e, int note, double secs, float v, float g, float pan, int tag, int w) override { p.ens.start (e.ins, note, secs, v, g * lift, pan, e.ch & 63, false, w, bpm, tag); if (e.ch < 60) p.hit (e.ch, v, secs, w); auto& l = p.lits[p.litN.fetch_add (1) & 127]; l.p = note; l.role = e.ch == 62 ? 4 : e.role; l.len = std::min (secs, 4.0); l.at = ((double) p.samples + w) / p.ens.sr; if (p.par ("midi") > 0.5f) p.sendAt (p.out, e.ch == 62 ? 0 : e.ch, note, v, w, std::min (secs, 8.0), w < n); } void cut (int tag, double secs) override { p.ens.releaseTag (tag, secs); } } o (*this);
+    o.bpm = bpm; o.n = N; o.lift = 0.35f + 0.93f * dynNow.load(); auto& k = kp; k.rolling = roll; if (k.K->mode == kAnswer) { if (goAnswer.exchange (false)) { k.quiet (o, 0.2); k.pos = 0; k.going = true; k.answering = true; } bpm = k.K->bpm > 0 ? k.K->bpm : bpm; }
+    const bool tied = roll && k.K->mode == kFollow; if (tied && ! k.stut) { const double at = ppq * k.speed(); if (std::abs (at - k.pos) > 0.01) { k.quiet (o, 0.12); k.pos = at; } k.going = k.root >= 0 && (k.nHeld > 0 || par ("latch") > 0.5f); } if (tied) k.pos = std::max (0.0, k.pos);
+    int at = 0; auto run = [&] (int to) { if (to <= at) return; if (tied && ! k.going) k.pos += (to - at) * bpm / 60 / ens.sr * k.speed(); else k.run (o, to - at, bpm, at); at = to; };
+    for (const auto meta : midi)
+    {
+        const int pos = juce::jlimit (0, N - 1, meta.samplePosition); run (pos); const auto m = meta.getMessage(); if (m.isNoteOn()) k.noteOn (m.getNoteNumber(), m.getFloatVelocity(), o, bpm, pos); else if (m.isNoteOff()) k.noteOff (m.getNoteNumber(), o, par ("latch") > 0.5f); else if (m.isController() && m.getControllerNumber() == 1) { dynNow = (float) m.getControllerValue() / 127.0f; dynFromWheel = true; } else if (m.isAllNotesOff() || m.isAllSoundOff()) for (int i = 0; i < 128; ++i) k.noteOff (i, o, false);
+    }
+    run (N); k.tick (N); beat = k.pos;
+}
+
 void Processor::push()
 {
     const juce::ScopedLock ml (modelLock); auto& m = *model; m.setKey ((int) par ("key"), par ("mode") > 0.5f); m.bpm = tempo(); Program n; { const juce::SpinLock::ScopedLockType l (perfLock); perfE.s.key = m.key; perfE.s.major = m.maj; } if (m.view != 3) stripOn = false;
     n.live = std::make_shared<LiveSet>(); n.live->parts = m.parts(); n.live->line = m.line (m.prog); n.live->pads = m.pads(); n.live->col = m.col; n.live->key = m.key; n.live->maj = m.maj; n.live->write = m.write;
     const int pv = previewing.load();
     if (pv >= 0 && pv < (int) m.lib.pass.size()) { const auto& x = m.lib.pass[(size_t) pv]; n.tl = makeTimeline (m.original (x), x.b * x.q, false, 1); n.tl->ownBpm = x.bpm; }
-    else if (m.view == 1) n.tl = makeTimeline (m.mixNotes (m.mix, m.mix.bars), m.mix.bars * 4, true, 2);
+    else if (m.view == 1) { n.tl = makeTimeline (m.mixNotes (m.mix, m.mix.bars), m.mix.bars * 4, true, 2); if (m.keys == kAnswer) n.keys = makeAnswer (m, answers.empty() ? Answer() : answers[(size_t) juce::jlimit (0, (int) answers.size() - 1, answerAt)], m.keyAfter, m.keyStep); else if (m.keys > 0) n.keys = makeKeys (m, m.keys, m.keyStep, m.keyWait); if (n.keys != nullptr) kp.roles = n.keys->on; }
     else if (m.view == 2) n.tl = makePiece (m);
+    keySet = n.keys;
     if (m.view == 3 && pv < 0) { n.perform = true; n.live = nullptr; if (stripOn) n.tl = performTimeline(); }
     { const juce::SpinLock::ScopedLockType sl (progLock); std::swap (prog, n); } warm();
 }   // what was playing is freed here, on this thread
 void Processor::warm()
 {
-    const double sp = 60 / juce::jmax (30.0, tempo()); if (prog.tl != nullptr) for (auto& e : prog.tl->ev) { if (e.ch >= 0) sounds().ask (e.ins, (float) e.p, e.d * sp, e.v); }
+    const double sp = 60 / juce::jmax (30.0, tempo()); if (prog.keys != nullptr) { for (auto& e : prog.keys->ev) for (int d : { 0, -3, 3 }) if (d == 0 || (prog.keys->mode == kFollow && ! e.perc)) sounds().ask (e.ins, (float) (e.p + d), e.d * sp, e.v); if (prog.keys->mode == kAnswer) for (int p = 48; p <= 86; p += 3) for (float v : { 0.5f, 0.8f }) sounds().ask (prog.keys->melIns, (float) p, 2, v); }
+    if (prog.tl != nullptr) for (auto& e : prog.tl->ev) { if (e.ch >= 0) sounds().ask (e.ins, (float) e.p, e.d * sp, e.v); }
     else if (prog.live != nullptr) for (auto& p : prog.live->parts) { if (p.off) continue; bool brief = false; for (auto& s : p.pat) for (size_t i = 0; i < s.size(); ++i) brief = brief || (s[i] != '-' && s[i] != '.' && (i + 1 >= s.size() || s[i + 1] != '-')); for (int k = 0; k <= 24; k += 3) for (float v : { 0.5f, 0.75f, 0.95f }) { sounds().ask (p.ins, (float) (p.lo + k), 2, v); if (brief) sounds().ask (p.ins, (float) (p.lo + k), 0.12, v); } }
 }
 void Processor::touch (const Touch& t) { if (t.kind == 1) sounds().ask (t.ins, (float) t.note, t.secs, t.vel); int a, b, c, d; touchFifo.prepareToWrite (1, a, b, c, d); if (b > 0) { touches[(size_t) a] = t; touchFifo.finishedWrite (1); } }
@@ -115,7 +148,7 @@ void Processor::prepareToPlay (double rate, int block)
 
 void Processor::timerCallback()
 {
-    if (dirty.exchange (false)) { push(); changed.sendChangeMessage(); }
+    keysTimer(); if (dirty.exchange (false)) { push(); changed.sendChangeMessage(); }
     if (dynFromWheel.exchange (false)) setParam ("dyn", dynNow.load());
     if (srWas > 0 && roomNow != (int) par ("room")) { const int r = (int) par ("room"); auto ir = ens.makeRoom (r); const juce::SpinLock::ScopedLockType sl (progLock); ens.takeRoom (ir, room (r).send); roomNow = r; }
     if (learnReady.exchange (false))
@@ -211,6 +244,7 @@ void Processor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer&
     hostBpm = hb; const bool own = T != nullptr && T->ownBpm > 0, roll = hostPlay && par ("follow") > 0.5f && ! own; rolling = roll; const double bpm = own ? T->ownBpm : juce::jlimit (20.0, 400.0, tempo());
     for (int i = 0; L != nullptr && i < (int) L->parts.size() && i < 64; ++i) ens.setPart (i, partGain (L->parts[(size_t) i], dynNow.load()));
     auto quiet = [&] { ens.releaseAll(); flushOffs (out, 0, N, true); };
+    auto* K = prog.keys.get(); { struct Cut : KeySink { Ensemble& e; explicit Cut (Ensemble& q) : e (q) {} void start (const KEv&, int, double, float, float, float, int, int) override {} void cut (int t, double s) override { e.releaseTag (t, s); } } cut (ens); kp.swapTo (K, ens.sr, cut); if (K == nullptr && (kp.going || kp.nHeld > 0)) { kp.halt (cut); kp.drop (cut); } const int c = cmd.load(); if (c == 1 || c == 2) { kp.halt (cut); kp.drop (cut); kp.m = -1; } }
     switch (cmd.exchange (0)) { case 1: { quiet(); internal = true; const double s = seekTo.exchange (-1); beat = s >= 0 ? s : 0; lastStep = -1; curSec = (int) par ("sec"); if (! haveChord && L != nullptr && ! L->pads.empty()) { chord = L->pads[0]; haveChord = true; chordFromMidi = false; } break; } case 2: quiet(); internal = false; if (chordFromMidi) haveChord = false; break; default: break; }
     if (roll && ! wasRolling) { quiet(); internal = false; beat = ppq; lastStep = -1; curSec = (int) par ("sec"); if (chordFromMidi && nHeld == 0) haveChord = false; }
     if (! roll && wasRolling) { quiet(); internal = false; }
@@ -219,6 +253,16 @@ void Processor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer&
     { const juce::SpinLock::ScopedTryLockType pl (padLock); if (pl.isLocked() && padNew) { padNew = false; chordFromMidi = false; if (T == nullptr) setChord (padWait, 0); } }
     if (isNonRealtime() && sounds().pending() > 0) sounds().finish (4000);
     { int a, b, c, d; const int n = touchFifo.getNumReady(); touchFifo.prepareToRead (n, a, b, c, d); for (int i = 0; i < b + d; ++i) { const auto& t = touches[(size_t) (i < b ? a + i : c + i - b)]; if (t.kind == 1) ens.start (t.ins, t.note, t.secs, t.vel, 1.1f, 0, 63, false, 0, bpm, t.tag); else if (t.kind == 2) ens.releaseTag (t.tag, t.secs); else ens.releaseAll (0.15); } touchFifo.finishedRead (b + d); }
+    if (K != nullptr)
+    {
+        { int a, b, c, d; const int n = keyFifo.getNumReady(); keyFifo.prepareToRead (n, a, b, c, d); for (int i = 0; i < b + d; ++i) { const int q = keyIn[(size_t) (i < b ? a + i : c + i - b)]; midi.addEvent ((q >> 8) > 0 ? juce::MidiMessage::noteOn (1, q & 255, (juce::uint8) (q >> 8)) : juce::MidiMessage::noteOff (1, q & 255), 0); } keyFifo.finishedRead (b + d); }
+        bool on = false; for (const auto meta : midi) on = on || (meta.numBytes > 2 && (meta.data[0] & 0xf0) == 0x90 && meta.data[2] > 0);
+        if (on && internal) { if (kp.K->mode == kFollow) kp.pos = beat; quiet(); internal = false; }   // your hands take over from Play
+        if (! internal && (! roll || K->wait || K->mode != kFollow || on || kp.root >= 0))
+        {
+            keysBlock (midi, N, roll, ppq, bpm); flushOffs (out, 0, N, false); ens.process (audio.getWritePointer (0), audio.getWritePointer (1), N); const float v = par ("vol") * 1.25f; audio.applyGainRamp (0, N, volNow, v); volNow = v; midi.clear(); if (! out.isEmpty()) midi.addEvents (out, 0, N, 0); samples += N; clock = (double) samples / ens.sr; beatNow = beat; runningNow = kp.going || roll; return;
+        }
+    }
     if (prog.perform && T == nullptr)
     {
         performBlock (midi, N, roll, perfRoll, ppq, bpm); perfRoll = roll; flushOffs (out, 0, N, false); ens.process (audio.getWritePointer (0), audio.getWritePointer (1), N); const float v = par ("vol") * 1.25f; audio.applyGainRamp (0, N, volNow, v); volNow = v; midi.clear(); if (! out.isEmpty()) midi.addEvents (out, 0, N, 0); samples += N; clock = (double) samples / ens.sr; beatNow = beat; runningNow = perfE.playing || roll; return;
@@ -271,7 +315,7 @@ void Processor::saveShared()
 /* ---------- files ---------- */
 std::shared_ptr<Timeline> Processor::currentTimeline() const
 {
-    if (model->view == 3) return performTimeline(); const juce::ScopedLock ml (modelLock); auto& m = *model; if (m.view == 1) return makeTimeline (m.mixNotes (m.mix, m.mix.bars), m.mix.bars * 4, true, 2); if (m.view == 2) { auto t = makePiece (m); t->loop = false; return t; }
+    if (model->view == 3) return performTimeline(); const juce::ScopedLock ml (modelLock); auto& m = *model; if (m.view == 1 && m.keys == kAnswer && keySet != nullptr && ! keySet->ev.empty()) { std::vector<PartEv> P (keySet->g.size()); int n[4] = {}; for (size_t i = 0; i < P.size(); ++i) { P[i].i = (int) i; P[i].g = keySet->g[i]; P[i].pan = keySet->pan[i]; } for (auto& e : keySet->ev) { auto& p = P[(size_t) e.ch]; if (p.ev.empty()) { p.ins = e.ins; p.perc = e.perc; p.key = juce::String::charToString (kRoles[e.role]) + juce::String (n[e.role]); p.nm = juce::String (roleName (e.role)) + (n[e.role]++ ? " " + juce::String (n[e.role]) : juce::String()); } p.ev.push_back ({ e.t, e.d, e.p, juce::roundToInt (e.v * 127) }); } P.erase (std::remove_if (P.begin(), P.end(), [] (auto& p) { return p.ev.empty(); }), P.end()); return makeTimeline (std::move (P), std::ceil (keySet->len / 4) * 4, true, 2); } if (m.view == 1) return makeTimeline (m.mixNotes (m.mix, m.mix.bars), m.mix.bars * 4, true, 2); if (m.view == 2) { auto t = makePiece (m); t->loop = false; return t; }
     const int bars = m.loopBars ((int) par ("sec")); const double d = dynNow.load(); return makeTimeline (m.scNotes ((int) par ("sec"), m.prog, bars, d, d, m.col, m.parts()), bars * 4, true, 0);
 }
 std::shared_ptr<Timeline> Processor::exportTimeline() const { bool whole = false; { const juce::SpinLock::ScopedLockType l (perfLock); whole = model->view == 3 && perfE.s.split; } if (whole) { auto t = performTimeline(); std::vector<PartEv> P; for (auto& p : t->parts) if (! p.ev.empty()) P.push_back (p); return makeTimeline (std::move (P), t->len, true, 2); } std::vector<std::vector<int>> f; return asShown (*currentTimeline(), f); }   // what drags out: one track for each part in the window

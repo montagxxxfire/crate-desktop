@@ -8,7 +8,8 @@ namespace cs
 struct LiveSet { std::vector<Part> parts; std::vector<Chord> line; std::vector<Chord> pads; int col = 0, key = 0; bool maj = false, write = false; };
 struct TEv { double t; float d; int ch, ins, p; float v; };
 struct Timeline { std::vector<TEv> ev; std::vector<PartEv> parts; std::vector<float> g, pan; double len = 0, ownBpm = 0; bool loop = true; int tag = 0; };
-struct Program { std::shared_ptr<LiveSet> live; std::shared_ptr<Timeline> tl; bool perform = false; };
+struct KeySet;
+struct Program { std::shared_ptr<KeySet> keys; std::shared_ptr<LiveSet> live; std::shared_ptr<Timeline> tl; bool perform = false; };
 
 // a list of parts as one line of events
 inline std::shared_ptr<Timeline> makeTimeline (std::vector<PartEv> P, double beats, bool loop, int tag)

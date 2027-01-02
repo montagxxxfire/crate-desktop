@@ -1,5 +1,6 @@
 #pragma once
 #include "Engine.h"
+#include "Keys.h"
 #include "Parts.h"
 #include "../Perform/PerformUi.h"
 
@@ -35,11 +36,14 @@ public:
     std::shared_ptr<Timeline> exportTimeline() const; juce::File exportDir() const; juce::File audioFile(); juce::StringArray stemFiles(); juce::File midiFile(); juce::File liveFile(); PartList partList (const Timeline&) const; static bool hasInstrument(); juce::String fileName() const; std::pair<juce::File, juce::String> lastBounce;
     // ---- Perform: packs of players with phrases on the keys. The engine is shared with Crate's own page. Hold perfLock to touch it
     perf::Engine perfE; mutable juce::SpinLock perfLock; void performChanged(); void performPress (const perf::Chord&); void performLift(); void performRecord (bool); void performUseChords(); void performStop() { stripOn = false; push(); stop(); const juce::SpinLock::ScopedLockType l (perfLock); perfPadAsk = 4; } void performHold() { const juce::SpinLock::ScopedLockType l (perfLock); perfPad = perfE.chord.n > 0 ? perfE.chord : perf::triad (perfE.s, perfE.s.key); perfPadAsk = 1; } int takeSlot() { return perfSlotAsked.exchange (-1); } void performPlayStrip (bool); bool stripPlays() const { return stripOn; } void performLive (perf::Live&) const; std::shared_ptr<Timeline> performTimeline() const; juce::String performText() const; void performLoad (const juce::String&);
+    // ---- Classics under your hands: see Keys.h
+    KeyPlay kp; std::shared_ptr<KeySet> keySet; std::vector<Answer> answers; int answerAt = 0; std::vector<Played> lastPlayed; void key (int note, float vel); void answer (int i); bool keepPlayed(); void keysTop() { key (KeyPlay::kLow + cTop, 1); } struct Lit { std::atomic<int> p { 0 }, role { 0 }; std::atomic<double> at { -100 }, len { 0 }; }; std::array<Lit, 128> lits; std::atomic<unsigned> litN { 0 };
     void saveShared(); void loadShared();
     // for the stage and the playheads
     std::array<std::atomic<double>, 64> hitAt; std::array<std::atomic<float>, 64> hitV, hitL; std::atomic<double> clock { 0 }, beatNow { 0 }; std::atomic<int> secNow { 1 }, chordNow { -1 }; std::atomic<float> dynNow { 0.7f };
     std::vector<Chord> learned;   // chords played in while writing, taken by the editor or the timer
 private:
+    void keysTimer(); void keysBlock (juce::MidiBuffer&, int n, bool roll, double ppq, double bpm); juce::AbstractFifo keyFifo { 128 }; std::array<int, 128> keyIn; std::atomic<bool> goAnswer { false }; Matcher matcher;
     void performBlock (juce::MidiBuffer&, int n, bool roll, bool wasRoll, double ppq, double bpm); int perfIns[perf::MaxP][3] = {}; bool stripOn = false; std::atomic<int> perfSlotAsked { -1 }; bool padHeld = false; perf::Chord perfPad; int perfPadAsk = 0; bool perfRoll = false;
     void timerCallback() override; void parameterChanged (const juce::String&, float) override;
     void hold (int note, bool on); void applyHeld(); void setChord (const Chord&, int wait); void step (LiveSet&, int k, int wait, double bpm, bool redo); void send (juce::MidiBuffer&, int ch, int note, float vel, int at, double secs); void flushOffs (juce::MidiBuffer&, int from, int n, bool all);
