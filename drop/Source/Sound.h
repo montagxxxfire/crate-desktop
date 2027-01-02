@@ -10,8 +10,8 @@
 #include "../../solstice/Source/Engine.h"
 #include "../../solstice/Source/Presets.h"
 #include "../../solstice/Source/Macros.h"
-#include "../../highlife/Source/Engine.h"
-#include "../../highlife/Source/Presets.h"
+#include "../../longlight/Source/Engine.h"
+#include "../../longlight/Source/Presets.h"
 #include <thread>
 
 namespace drp

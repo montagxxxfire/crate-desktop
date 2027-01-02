@@ -1,4 +1,4 @@
-// Highlife's sound sources. Each of thirty materials is a spectrum: how loud every partial is, where it sits, and how blurred it is.
+// Longlight's sound sources. Each of thirty materials is a spectrum: how loud every partial is, where it sits, and how blurred it is.
 // Going from one to another moves the spectrum itself, so halfway is a new sound and not a mix of two. The result is turned into
 // long tables (a cloud of sine waves round every partial), which play back cheaply and never repeat audibly.
 #pragma once

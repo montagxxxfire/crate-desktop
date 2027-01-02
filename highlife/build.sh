@@ -23,6 +23,10 @@ if [ -d "$V" ] || [ -d "$A" ]; then
   K="$HOME/Music/Crate/Plug-in backups/$(date +%Y-%m-%d_%H%M%S)"; mkdir -p "$K"
   for p in "$V" "$A"; do if [ -d "$p" ]; then ditto "$p" "$K/$(basename "$p")"; fi; done
 fi
+# the older pad synth was called Highlife until January 2027, and is Longlight now. It goes to the backups, never away
+for p in "$HOME/Library/Audio/Plug-Ins/VST3/Highlife.vst3" "$HOME/Library/Audio/Plug-Ins/Components/Highlife.component"; do
+  if [ -d "$p" ] && grep -q "com.crate.highlife<" "$p/Contents/Info.plist" 2>/dev/null; then O="$HOME/Music/Crate/Plug-in backups/$(date +%Y-%m-%d_%H%M%S)"; mkdir -p "$O"; mv "$p" "$O/"; fi
+done
 echo "STEP Installing"
 mkdir -p "$(dirname "$V")" "$(dirname "$A")"
 ditto "$NV" "$V"; ditto "$NA" "$A"

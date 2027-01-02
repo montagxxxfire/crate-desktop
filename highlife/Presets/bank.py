@@ -1,223 +1,245 @@
-# Highlife's sounds. a/b: where the sound starts and where it goes. j: the journey's eight points. m: what moves what
-GROUPS=[('Wide skies',0),('Shapeshifters',0),('Voices',0),('Glass and metal',12),('Dark and deep',-12),('Alive',0),('Strange',0),('Plain and simple',0),('Keys',0),('Synths',0),('Leads',0),('Plucks and bells',12),('Basses',-12)]
-W=dict
-P=[
-# ---- Wide skies
-('First Light','Strings opening into a choir',0,0,W(a='Strings',b='Choir ah',blur=.4,atk=1800,rel=4500,cut=5200,hall=.5,hals=.75,ens=.35,j=[0,.1,.3,.6,.9,1,.7,.3],jlen=2)),
-('Above the Weather','Huge, slow and bright',0,0,W(a='Aurora',b='Strings',blur=.5,lay=3,sprd=16,atk=2600,rel=6000,cut=7000,hall=.6,hals=.9,shim=.35,locu=90,j=[.2,.5,.8,1,.7,.4,.2,0],jlen=1)),
-('Mile High','One wide chord-shaped cloud',0,0,W(a='Saw',b='Aurora',blur=.55,lay=4,sprd=22,atk=1500,rel=4200,cut=3200,res=.1,ens=.4,hall=.5,hals=.7,m=[('Wander','Cutoff',.12)])),
-('Slow Sun','Warms up over eight bars',0,0,W(a='Triangle',b='Brass',blur=.35,atk=3500,rel=5000,cut=1800,hall=.45,hals=.7,sub=.3,tape=.3,j=[0,.1,.2,.35,.55,.75,.9,1],jlen=2,jmod=0,m=[('Journey','Cutoff',.25)])),
-('Contrail','A thin line that widens behind you',0,0,W(a='Flute',b='Strings',blur=.3,lay=3,sprd=12,atk=900,rel=7000,cut=6000,hall=.65,hals=.95,shim=.25,echo=.2)),
-('Blue Hour','Soft and a little sad',0,0,W(a='Hollow pipe',b='Choir oo',blur=.42,atk=1600,rel=3800,cut=2600,hall=.5,hals=.65,tape=.35,sub=.25,l1hz=.08,m=[('LFO 1','Cutoff',.1)])),
-('Endless Field','Breath over warm strings',0,0,W(a='Strings',b='Harmonium',blur=.45,atk=2200,rel=5200,cut=4200,air='Wind',airl=.3,airc=.45,hall=.5,hals=.8)),
-('Silver Lining','Bright edge, soft middle',0,0,W(a='Glass',b='Strings',blur=.3,atk=1100,rel=4600,cut=8500,hall=.55,hals=.75,shim=.45,locu=140,ens=.3)),
-('Altitude','Thin air and a long hall',0,0,W(a='Choir oo',b='Aurora',blur=.6,lay=3,sprd=14,atk=2800,rel=8000,cut=9000,locu=180,air='Breath',airl=.25,hall=.7,hals=1,shim=.3)),
-('Wide Open','The big one. Play two notes',0,0,W(a='Saw',b='Strings',blur=.5,lay=4,sprd=28,wid=1,atk=700,rel=3600,cut=5200,ens=.5,hall=.5,hals=.8,sub=.35)),
-('Horizon Line','A fifth hanging under every note',0,0,W(a='Cathedral',b='Strings',blur=.42,atk=2000,rel=5200,cut=3600,str=.35,strc2='Fifths',strd=.7,hall=.5,hals=.8)),
-('Day Breaks','Shimmering swell for a build',0,0,W(a='Choir oo',b='Brass',blur=.4,lay=3,atk=4000,rel=3000,cut=1500,fenv=.5,hall=.5,hals=.7,shim=.5,j=[0,0,.1,.3,.5,.7,.9,1],jlen=2,jmod=0)),
-# ---- Shapeshifters
-('Chrysalis','Saw to glass and back',1,0,W(a='Saw',b='Glass',blur=.2,jmod=2,jlen=3,j=[0,.15,.3,.5,.65,.8,.95,1],jamt=1,atk=500,rel=2600,cut=7000,hall=.4,ens=.2)),
-('Becoming','A bell that turns into a voice',1,0,W(a='Bell',b='Choir ah',blur=.25,j=[0,0,.2,.5,.8,1,1,1],jmod=0,jlen=4,jamt=1,atk=20,rel=3500,cut=9000,hall=.45,hals=.7)),
-('Second Skin','Brass with another sound underneath',1,0,W(a='Brass',b='Swarm',blur=.35,l1hz=.07,m=[('LFO 1','Morph',.35)],jamt=.3,atk=800,rel=2600,cut=3200,hall=.4)),
-('Mercury','Never quite the same metal',1,0,W(a='Bowed metal',b='Wine glass',blur=.3,wrat=.6,m=[('Wander','Morph',.5),('Wander','Pan',0)],jamt=0,mrph=.5,atk=1200,rel=4000,cut=6500,hall=.5,hals=.7)),
-('Tide Tables','Eight bars out, eight bars in',1,0,W(a='Deep sea',b='Aurora',blur=.5,jlen=2,jmod=2,jamt=1,atk=1800,rel=5200,cut=5000,hall=.5,hals=.8,air='Undertow',airl=.3)),
-('Two Minds','Steps between two sounds in time',1,0,W(a='Square',b='Choir ah',blur=.18,jamt=0,l1sh='Steps',l1sy='1/4',m=[('LFO 1','Morph',1)],mrph=.5,atk=200,rel=1600,cut=5000,echo=.3,echt='1/8D',hall=.35)),
-('Slow Reveal','Starts as air, ends as an organ',1,0,W(a='Whisper',b='Organ',blur=.15,j=[0,.05,.15,.3,.5,.7,.9,1],jmod=0,jlen=3,jamt=1,atk=900,rel=2400,cut=8000,hall=.4)),
-('Melting Point','Ice, until it isn’t',1,0,W(a='Ice',b='Deep sea',blur=.32,jmod=0,jlen=3,jamt=1,j=[0,0,.1,.3,.6,.85,1,1],atk=60,rel=4000,cut=9000,hall=.5,hals=.75,tape=.4,m=[('Journey','Pitch',-.02)])),
-('Passing Through','A reed walking past a cathedral',1,0,W(a='Reed',b='Cathedral',blur=.3,jmod=1,jlen=3,j=[0,.2,.6,1,1,.6,.2,0],jamt=1,atk=900,rel=3600,cut=4500,hall=.5,hals=.9,m=[('Journey','Hall',.3)])),
-('Half Remembered','A kalimba dissolving',1,0,W(a='Kalimba',b='Dust',blur=.3,jmod=0,jlen=4,jamt=1,j=[0,.1,.35,.6,.8,.9,1,1],atk=5,dec=3000,sus=.5,rel=4000,cut=8000,hall=.55,hals=.8,shim=.25,tape=.45)),
-('Breathing Machine','Opens and shuts like a lung',1,0,W(a='Harmonium',b='Whisper',blur=.28,jmod=2,jlen=4,jamt=.9,m=[('Journey','Cutoff',-.25)],atk=700,rel=2000,cut=6500,hall=.4)),
-('Moth to Flame','Flutters faster as it brightens',1,0,W(a='Flute',b='Rust',blur=.25,l1sh='Sine',l1hz=1.2,m=[('LFO 1','Morph',.2),('Envelope','LFO 1 rate',.35)],jamt=.5,atk=1500,rel=3000,cut=5200,hall=.5)),
-# ---- Voices
-('Small Choir','Eight people in a stone room',2,0,W(a='Choir ah',b='Choir oo',blur=.3,lay=3,sprd=12,atk=500,rel=1800,cut=7500,hall=.5,hals=.7,ens=.2,air='Breath',airl=.18)),
-('Ooh to Ah','Mouths opening slowly',2,0,W(a='Choir oo',b='Choir ah',blur=.25,lay=3,jmod=2,jlen=4,jamt=1,atk=600,rel=2000,cut=8000,hall=.45,hals=.6)),
-('Ghost Mass','Whispers under a choir',2,0,W(a='Choir oo',b='Whisper',blur=.45,atk=1800,rel=5000,cut=6000,air='Ghost choir',airl=.45,hall=.65,hals=.95,tape=.3)),
-('Angel Dust','High voices that shimmer upward',2,0,W(a='Choir ah',b='Aurora',blur=.4,oct=1,atk=1300,rel=5500,cut=9000,locu=200,hall=.6,hals=.85,shim=.65)),
-('Hum','Closed mouths, very close',2,0,W(a='Choir oo',b='Sine',blur=.22,atk=300,rel=900,cut=900,hall=.25,hals=.4,sub=.3,tape=.3)),
-('Vowel Weather','The filter says the words',2,0,W(a='Saw',b='Strings',blur=.38,lay=3,ftyp='Vowel',cut=700,res=.35,wrat=.3,m=[('Wander','Cutoff',.3)],atk=900,rel=2600,hall=.5,hals=.7)),
-('Talking in Sleep','Slow syllables, half time',2,0,W(a='Brass',b='Choir ah',blur=.25,ftyp='Vowel',cut=600,res=.5,l1sh='Drift',l1sy='1/2',m=[('LFO 1','Cutoff',.35)],atk=500,rel=2000,hall=.4,tape=.35)),
-('Chapel Floor','Low voices, long stones',2,0,W(a='Choir oo',b='Cathedral',blur=.35,oct=-1,atk=1600,rel=6000,cut=2400,hall=.7,hals=1,hald=.6,sub=.25)),
-('Radio Choir','Found on a shortwave',2,0,W(a='Radio',b='Choir ah',blur=.35,mrph=.3,air='Radio',airl=.35,tape=.7,locu=260,atk=700,rel=2500,cut=4200,hall=.35)),
-('Mermaid','Voice, water, and something else',2,0,W(a='Choir ah',b='Whale',blur=.4,atk=1400,rel=5000,cut=3600,l1hz=.2,m=[('LFO 1','Pitch',.008)],hall=.6,hals=.85,shim=.35)),
-('Breath First','Inhale, then the note',2,0,W(a='Whisper',b='Choir oo',blur=.3,jmod=0,jlen=5,j=[0,.1,.5,.9,1,1,1,1],jamt=1,atk=250,rel=1600,cut=7000,air='Breath',airl=.35,hall=.45)),
-('Held Applause','A crowd with no words',2,0,W(a='Whisper',b='Dust',blur=.7,lay=4,sprd=40,atk=2500,rel=5000,cut=6500,air='Rain',airl=.25,aird=.8,hall=.6,hals=.9)),
-# ---- Glass and metal
-('Frozen Lake','Ice with light in it',3,0,W(a='Ice',b='Glass',blur=.22,atk=900,rel=6000,cut=9000,hall=.6,hals=.9,shim=.4,air='Sparkle',airl=.3,aird=.35)),
-('Wine and Fingers','Rims of glasses, in tune',3,0,W(a='Wine glass',b='Glass',blur=.12,atk=1400,rel=4500,cut=8000,l1hz=.35,m=[('LFO 1','Volume',.03)],hall=.55,hals=.75)),
-('Temple','One gong, a long way off',3,0,W(a='Gong',b='Bowed metal',blur=.25,atk=30,dec=7000,sus=.35,rel=8000,cut=3000,fenv=.3,hall=.65,hals=.95)),
-('Wind Chimes','They play themselves',3,0,W(a='Bell',b='Wine glass',blur=.15,air='Sparkle',airl=.75,aird=.6,airc=.7,atk=800,rel=5000,cut=7000,hall=.55,hals=.8,vol=-1)),
-('Bowed Rail','Metal under tension',3,0,W(a='Bowed metal',b='Rust',blur=.3,atk=1800,rel=4200,cut=4200,res=.25,wrat=.4,m=[('Wander','Cutoff',.15)],hall=.5,hals=.7)),
-('Star Map','Small bright points, slowly turning',3,0,W(a='Glass',b='Ice',blur=.1,air='Sparkle',airl=.6,aird=.45,airc=.9,atk=1500,rel=6500,cut=11000,locu=250,hall=.65,hals=1,shim=.5,echo=.25,echt='1/4D')),
-('Music Box Fog','Plucked, then smeared',3,0,W(a='Kalimba',b='Bell',blur=.12,mrph=.2,jamt=.4,atk=2,dec=2400,sus=.15,rel=3500,cut=9000,echo=.3,echt='1/8D',hall=.6,hals=.8,tape=.4)),
-('Chandelier','Glass falling upward',3,0,W(a='Glass',b='Bell',blur=.18,lay=3,sprd=10,atk=40,dec=4000,sus=.4,rel=5000,cut=12000,shim=.7,hall=.6,hals=.8,locu=180)),
-('Tin Cathedral','Resonating roof',3,0,W(a='Rust',b='Cathedral',blur=.3,str=.5,strc2='Bell',strd=.75,atk=700,rel=5000,cut=5000,hall=.55,hals=.9)),
-('Cold Spring','Clear water over stones',3,0,W(a='Wine glass',b='Flute',blur=.15,air='Rain',airl=.45,aird=.45,airc=.7,atk=700,rel=3500,cut=9000,hall=.5,hals=.6)),
-('Ringing Ears','After something very loud',3,0,W(a='Sine',b='Ice',blur=.1,lay=3,sprd=5,oct=1,atk=2500,rel=7000,cut=12000,l1hz=.15,m=[('LFO 1','Morph',.2)],hall=.5,hals=1)),
-('Gamelan Moon','Struck bronze, a slow cloud behind',3,0,W(a='Gong',b='Choir oo',blur=.2,jmod=0,jlen=4,jamt=1,j=[0,.1,.3,.6,.8,1,1,1],atk=3,dec=5000,sus=.55,rel=5500,cut=6500,hall=.55,hals=.8)),
-# ---- Dark and deep
-('Trench','Pressure and not much light',4,0,W(a='Deep sea',b='Whale',blur=.5,atk=2500,rel=6000,cut=900,sub=.5,air='Undertow',airl=.5,hall=.5,hals=.9,hald=.7)),
-('Nine Floors Down','A drone for a bad idea',4,0,W(a='Brass',b='Rust',blur=.45,lay=3,sprd=20,atk=2000,rel=4000,cut=700,res=.2,sub=.45,tape=.5,wrat=.2,m=[('Wander','Cutoff',.15)],hall=.45,hald=.7)),
-('Whale Road','Calls from below',4,0,W(a='Whale',b='Deep sea',blur=.4,mode='Legato',glid=1400,atk=900,rel=5000,cut=1800,l1hz=.13,m=[('LFO 1','Pitch',.012)],hall=.65,hals=1,hald=.5)),
-('Black Ice','Cold on top, nothing underneath',4,0,W(a='Deep sea',b='Ice',blur=.4,mrph=.25,atk=2200,rel=6500,cut=5500,hall=.6,hals=.9,hald=.3,locu=45)),
-('The Long Corridor','Something at the far end',4,0,W(a='Hollow pipe',b='Bowed metal',blur=.5,atk=3000,rel=7000,cut=1400,hall=.8,hals=1,hald=.6,air='Wind',airl=.35,airc=.25)),
-('Under Concrete','Sub-heavy bed for drum & bass',4,0,W(a='Saw',b='Deep sea',blur=.5,lay=3,sprd=18,atk=1200,rel=2500,cut=1100,sub=.6,ens=.35,hall=.35,hals=.5,locu=28)),
-('Slow Engine','Turns over every two bars',4,0,W(a='Swarm',b='Brass',blur=.35,l1sh='Sine',l1sy='2 bars',m=[('LFO 1','Cutoff',.22)],atk=900,rel=2500,cut=900,res=.3,sub=.35,tape=.45,hall=.35)),
-('Dread','A cluster that won’t settle',4,0,W(a='Bowed metal',b='Strings',blur=.55,lay=4,sprd=55,str=.45,strc2='Cluster',strd=.7,atk=3500,rel=6000,cut=2200,hall=.55,hals=.9,hald=.5)),
-('Basement Organ','Old, low and out of breath',4,0,W(a='Organ',b='Harmonium',blur=.2,oct=-1,atk=150,rel=1200,cut=1600,tape=.65,sub=.3,hall=.35,hals=.5,hald=.6)),
-('Ash','What’s left afterwards',4,0,W(a='Dust',b='Deep sea',blur=.8,atk=3000,rel=8000,cut=2600,air='Crackle',airl=.4,aird=.3,tape=.5,hall=.6,hals=.95)),
-('Event Horizon','Everything falling in',4,0,W(a='Aurora',b='Deep sea',blur=.6,lay=4,sprd=35,jmod=0,jlen=2,jamt=1,j=[0,.1,.2,.35,.5,.7,.9,1],m=[('Journey','Pitch',-.03),('Journey','Cutoff',-.3)],atk=500,rel=7000,cut=7000,hall=.65,hals=1)),
-('Cellar Door','Dark and oddly beautiful',4,0,W(a='Reed',b='Choir oo',blur=.4,atk=1700,rel=4800,cut=1300,sub=.3,hall=.55,hals=.8,hald=.55,tape=.3)),
-# ---- Alive
-('Beehive','Busy from a distance, busier up close',5,0,W(a='Swarm',b='Insect',blur=.4,lay=4,sprd=40,atk=1200,rel=2500,cut=3800,wrat=1.5,m=[('Wander','Spread',.2),('LFO 1','Volume',.02)],l1hz=7,hall=.4)),
-('Night Garden','Crickets round a warm chord',5,0,W(a='Harmonium',b='Insect',blur=.35,mrph=.1,jamt=.35,air='Sparkle',airl=.35,aird=.8,airc=1,atk=1500,rel=4000,cut=3600,hall=.45,hals=.6)),
-('Rainfall','A chord heard through a window',5,0,W(a='Strings',b='Deep sea',blur=.45,mrph=.3,air='Rain',airl=.6,aird=.75,airc=.6,atk=1800,rel=4200,cut=2200,hall=.5,hals=.6)),
-('Northern Coast','Wind first, then the note',5,0,W(a='Flute',b='Whale',blur=.5,air='Wind',airl=.65,airc=.5,atk=2400,rel=5500,cut=3000,hall=.55,hals=.85)),
-('Jellyfish','Pulses, drifts, glows',5,0,W(a='Choir oo',b='Glass',blur=.35,l1sh='Sine',l1hz=.45,m=[('LFO 1','Volume',.08),('LFO 1','Morph',.25)],atk=900,rel=4500,cut=5000,shim=.4,hall=.6,hals=.8)),
-('Root System','Strings growing under the sound',5,0,W(a='Hollow pipe',b='Strings',blur=.3,str=.6,strc2='Octaves',strd=.85,atk=600,rel=5000,cut=2800,hall=.4,hals=.6)),
-('Flock','Turns all at once',5,0,W(a='Flute',b='Reed',blur=.45,lay=4,sprd=45,l1sh='Drift',l1sy='1 bar',m=[('LFO 1','Spread',-.35),('LFO 1','Cutoff',.12)],atk=1000,rel=3200,cut=4600,hall=.5)),
-('Coral','Bright, crowded, slow',5,0,W(a='Glass',b='Swarm',blur=.35,lay=3,air='Sparkle',airl=.4,aird=.6,wrat=.5,m=[('Wander','Morph',.3)],atk=1300,rel=4200,cut=6000,ens=.4,hall=.5)),
-('Campfire','Close, with sparks',5,0,W(a='Harmonium',b='Reed',blur=.3,air='Crackle',airl=.6,aird=.35,airc=.4,tape=.45,atk=500,rel=1800,cut=2200,hall=.25,hals=.3)),
-('Migration','Long calls, answered',5,0,W(a='Whale',b='Choir ah',blur=.35,echo=.5,echt='1/2',echf=.55,atk=1200,rel=4000,cut=3000,l1hz=.1,m=[('LFO 1','Pitch',.01)],hall=.6,hals=.9)),
-('Moss','Soft all the way through',5,0,W(a='Sine',b='Choir oo',blur=.55,lay=3,sprd=14,atk=1600,rel=3800,cut=1400,tape=.35,hall=.4,hals=.5,sub=.3)),
-('Thaw','Drips, then a flood',5,0,W(a='Ice',b='Strings',blur=.35,jmod=0,jlen=2,jamt=1,j=[0,0,.05,.15,.35,.6,.85,1],air='Rain',airl=.45,aird=.3,atk=400,rel=4500,cut=5500,hall=.5,hals=.7,m=[('Journey','Air density',.5)])),
-# ---- Strange
-('Wrong Room','Nearly in tune',6,0,W(a='Bell',b='Swarm',blur=.3,strc=.25,lay=3,sprd=30,atk=900,rel=3800,cut=4200,hall=.5,tape=.5)),
-('Folded Paper','Stretched until it creaks',6,0,W(a='Square',b='Rust',blur=.2,strc=.6,atk=300,rel=2800,cut=3600,hall=.4,jmod=2,jlen=4,jamt=.8)),
-('Dial Tone Prayer','Shortwave and a broken chord',6,0,W(a='Radio',b='Organ',blur=.25,air='Radio',airl=.55,airc=.4,l1sh='Steps',l1sy='1/8',m=[('LFO 1','Morph',.5),('LFO 1','Air tone',.3)],atk=250,rel=1800,cut=5000,echo=.35,echt='1/8D',hall=.4)),
-('Reverse Gravity','Swells that fall off the top',6,0,W(a='Aurora',b='Insect',blur=.4,l1sh='Rise',l1sy='1 bar',m=[('LFO 1','Volume',.16),('LFO 1','Cutoff',.25)],atk=200,rel=2200,cut=2600,hall=.5,shim=.45)),
-('Glass Stomach','Combs, bells, a bit of illness',6,0,W(a='Glass',b='Whale',blur=.3,str=.8,strc2='Cluster',strd=.55,wrat=.9,m=[('Wander','Pitch',.02)],atk=500,rel=3500,cut=4500,hall=.45)),
-('Machine Dream','Gated in sixteenths, then smeared',6,0,W(a='Rust',b='Choir ah',blur=.25,l1sh='Square',l1sy='1/16',m=[('LFO 1','Volume',.18)],atk=150,rel=1800,cut=5200,echo=.35,echt='1/8D',hall=.5,hals=.7,shim=.3)),
-('Time Lapse','A whole day in four bars',6,0,W(a='Insect',b='Cathedral',blur=.4,jmod=1,jlen=3,jamt=1,j=[1,.6,.2,0,0,.3,.7,1],m=[('Journey','Pitch',.02),('Journey','Shimmer',.5)],atk=800,rel=3500,cut=6000,hall=.55)),
-('Interference','Two sounds fighting for one place',6,0,W(a='Radio',b='Swarm',blur=.15,l1sh='Triangle',l1hz=3.4,l2sh='Sine',l2hz=.21,m=[('LFO 1','Morph',.45),('LFO 2','LFO 1 rate',.25)],jamt=0,mrph=.5,atk=300,rel=1800,cut=5200,hall=.35)),
-('Frost Giant','Slow, tall, cracking',6,0,W(a='Ice',b='Gong',blur=.45,oct=-1,strc=-.3,air='Crackle',airl=.45,aird=.2,atk=1400,rel=7000,cut=6000,hall=.65,hals=1)),
-('Antimatter','The same chord inside out',6,0,W(a='Dust',b='Bell',blur=.5,strc=-.6,atk=1500,rel=5000,cut=500,ftyp='High',hall=.6,hals=.8,shim=.5,vol=2)),
-('Lost Tape','Warped, dropped, kept anyway',6,0,W(a='Strings',b='Radio',blur=.3,mrph=.15,jamt=.2,tape=1,atk=600,rel=2500,cut=2800,air='Crackle',airl=.35,hall=.35,locu=120)),
-('Hive Mind','Everyone says it at a different time',6,0,W(a='Whisper',b='Swarm',blur=.35,echo=.6,echt='1/8T',echf=.7,ftyp='Vowel',cut=900,res=.4,wrat=.8,m=[('Wander','Cutoff',.35)],atk=400,rel=2500,hall=.4)),
-# ---- Plain and simple
-('Warm Pad','The one you reach for first',7,1,W(a='Saw',b='Triangle',blur=.12,jamt=0,lay=3,sprd=10,atk=500,rel=1400,cut=1500,res=.06,ens=.35,hall=.25,hals=.45,tape=.15)),
-('Soft Strings','An ensemble, not a synth',7,1,W(a='Strings',b='Strings',blur=.3,jamt=0,lay=3,sprd=11,atk=350,rel=900,cut=5200,ens=.45,hall=.3,hals=.5)),
-('Slow Brass','Rises with the filter',7,1,W(a='Brass',b='Saw',blur=.1,jamt=0,lay=2,sprd=8,atk=220,dec=2500,sus=.8,rel=600,cut=700,fenv=.45,ens=.15,hall=.25)),
-('Clean Choir','Ah, and nothing else',7,1,W(a='Choir ah',b='Choir oo',blur=.25,jamt=0,lay=3,sprd=9,atk=250,rel=900,cut=8000,hall=.35,hals=.5)),
-('Drawbars','A plain organ',7,1,W(a='Organ',b='Square',blur=0,jamt=0,lay=1,atk=8,rel=120,cut=7000,ens=.35,ensr=1.2,hall=.2,hals=.35)),
-('Glass Keys','Soft electric piano',7,1,W(a='Kalimba',b='Sine',blur=.02,mrph=.35,jamt=0,lay=2,sprd=4,atk=2,dec=2600,sus=0,rel=500,cut=4500,ens=.35,hall=.25,vel=.7)),
-('Bell Tones','Simple, tuned and short',7,1,W(a='Wine glass',b='Bell',blur=.02,mrph=.2,jamt=0,lay=2,sprd=3,atk=2,dec=2800,sus=0,rel=1800,cut=9000,hall=.35,hals=.55,vel=.6)),
-('Pure Sine','Nothing added',7,1,W(a='Sine',b='Triangle',blur=0,jamt=0,lay=1,wid=0,atk=15,rel=250,cut=18000,ens=0,hall=.1,tape=0)),
-('Square Lead','Mono, with a little glide',7,1,W(a='Square',b='Saw',blur=.02,jamt=0,lay=2,sprd=6,mode='Legato',glid=70,atk=6,rel=180,cut=3200,l1hz=5.2,m=[('Mod wheel','Pitch',0),('LFO 1','Pitch',.003)],echo=.2,echt='1/8D',hall=.2)),
-('Round Bass','A bass, because you’ll want one',7,1,W(a='Triangle',b='Saw',blur=.02,jamt=0,mrph=.2,lay=1,wid=0,oct=-1,mode='Legato',glid=30,atk=3,dec=900,sus=.7,rel=120,cut=700,fenv=.15,sub=.5,ens=0,hall=0,locu=24)),
-('Supersaw','Wide and bright',7,1,W(a='Saw',b='Square',blur=.08,jamt=0,lay=4,sprd=26,wid=1,atk=12,rel=350,cut=9000,ens=.2,hall=.25)),
-('Short Pluck','For arpeggios',7,1,W(a='Saw',b='Glass',blur=.04,jamt=0,lay=2,sprd=8,atk=1,dec=420,sus=0,rel=400,cut=1300,fenv=.55,echo=.3,echt='1/8D',hall=.3,vel=.5)),
-# ---- Keys. k: what every one of them starts from
-]
-def k(nm,hint,g,base={},**d):P.append((nm,hint,g,1,{**dict(jamt=0,blur=.03,lay=1,sprd=3,atk=1,tape=0,ens=0,hall=.16,hals=.4),**base,**d}))
-E=lambda x,to='Morph':('Envelope',to,x)
-V=lambda x,to='Cutoff':('Velocity',to,x)
-k('Upright','A piano in a small room',8,a='Guitar',b='Piano',mrph=.55,lay=2,sprd=2.5,dec=5200,sus=0,rel=260,cut=3800,fenv=.12,vel=.65,wid=.5,m=[E(.35),V(.12)])
-k('Grand','Open lid, longer tail',8,a='Piano',b='Harpsichord',mrph=0,lay=2,sprd=2,dec=7500,sus=0,rel=380,cut=6500,fenv=.1,vel=.7,wid=.75,hall=.26,hals=.55,m=[E(.12),V(.14)])
-k('Felt','The soft pedal, close up',8,a='Sine',b='Piano',mrph=.45,lay=2,sprd=3,dec=3800,sus=0,rel=420,cut=1300,fenv=.14,vel=.5,tape=.3,air='Breath',airl=.05,hall=.2)
-k('Tape Piano','Warbles like an old cassette',8,a='Piano',b='Kalimba',mrph=.2,lay=2,sprd=7,dec=4200,sus=0,rel=500,cut=2400,tape=.85,vel=.5,air='Crackle',airl=.12,hall=.3)
-k('House Piano','Bright and percussive',8,a='Piano',b='Harpsichord',mrph=.35,lay=3,sprd=7,dec=1900,sus=0,rel=140,cut=9000,vel=.35,locu=110,hall=.14,ens=.1)
-k('Tines','Electric piano, straight',8,a='Sine',b='Electric piano',mrph=.55,lay=1,dec=3800,sus=0,rel=280,cut=6500,vel=.7,m=[E(.45),V(.1)])
-k('Suitcase','Electric piano with a slow pan',8,a='Sine',b='Electric piano',mrph=.5,lay=2,sprd=5,dec=4200,sus=0,rel=320,cut=5200,vel=.6,ens=.5,ensr=.8,l1hz=4.2,m=[E(.4),('LFO 1','Width',.3)])
-k('Barking Tines','Hit it hard and it growls',8,a='Electric piano',b='Clav',mrph=0,dec=2600,sus=0,rel=200,cut=5600,vel=.75,tape=.25,m=[('Velocity','Morph',.5),E(.15)])
-k('Reed Piano','The smaller, woollier one',8,a='Triangle',b='Reed',mrph=.35,dec=2800,sus=0,rel=200,cut=2600,fenv=.2,vel=.65,ens=.15,ensr=3,m=[E(.3)])
-k('Funk Clav','Short, dry and rude',8,a='Clav',b='Pulse',mrph=.15,dec=900,sus=0,rel=60,cut=3800,res=.35,fenv=.2,vel=.6,hall=.05)
-k('Auto Clav','The filter opens as you dig in',8,a='Clav',b='Saw',mrph=.1,dec=1200,sus=0,rel=70,cut=500,res=.55,fenv=.35,ftyp='Low 12',vel=.5,hall=.06,m=[V(.3)])
-k('Parlour Organ','Reeds and bellows',8,a='Harmonium',b='Organ',mrph=.35,blur=.06,lay=2,sprd=6,atk=45,sus=1,rel=160,cut=4200,hall=.2)
-k('Full Drawbars','All the way out, spinning',8,a='Organ',b='Pulse',mrph=.2,blur=0,atk=3,sus=1,rel=60,cut=8000,ens=.6,ensr=3.4,hall=.16,tape=.15)
-k('Gospel','Organ with a little dirt',8,a='Organ',b='Saw',mrph=.25,blur=.02,lay=2,sprd=3,atk=4,sus=1,rel=90,cut=5200,tape=.35,ens=.45,ensr=1.1,hall=.24)
-k('Combo','Thin, cheap and brilliant',8,a='Square',b='Organ',mrph=.45,blur=0,atk=2,sus=1,rel=40,cut=9000,locu=180,ens=.3,ensr=2.2,hall=.1)
-k('Quill','A plucked keyboard',8,a='Harpsichord',b='Clav',mrph=.15,lay=2,sprd=2,dec=2400,sus=0,rel=110,cut=12000,locu=130,vel=.1,hall=.24)
-k('Toy Box','Tiny keys from a shelf',8,a='Vibraphone',b='Kalimba',mrph=.4,oct=1,dec=900,sus=0,rel=300,cut=7000,tape=.4,vel=.5,hall=.2)
-k('Late Keys','Soft electric piano for 3am',8,a='Sine',b='Electric piano',mrph=.3,lay=2,sprd=5,atk=4,dec=3400,sus=0,rel=600,cut=1500,tape=.4,ens=.4,hall=.3,echo=.15,echt='1/8D')
-k('Digital Ballad','Glassy, wide and a bit 1986',8,a='Electric piano',b='Glass',mrph=.4,lay=3,sprd=9,dec=4200,sus=0,rel=700,cut=11000,ens=.5,hall=.34,hals=.6,vel=.6,m=[E(.25)])
-k('Lo-fi Chords','Dusty, for two chords on a loop',8,a='Kalimba',b='Electric piano',mrph=.5,lay=2,sprd=10,dec=2200,sus=.1,rel=350,cut=1800,tape=.9,air='Crackle',airl=.16,locu=120,hall=.14)
-k('Piano and Strings','Two hands, one patch',8,a='Strings',b='Piano',mrph=0,blur=.1,lay=3,sprd=8,dec=5000,sus=.35,rel=900,cut=4800,ens=.25,hall=.34,hals=.6,m=[E(1)])
-k('Celesta','Small bells under felt hammers',8,a='Vibraphone',b='Sine',mrph=.2,oct=1,lay=2,sprd=2,dec=1700,sus=0,rel=800,cut=12000,hall=.34,vel=.5)
-k('Mallet Keys','Wood, round and quick',8,a='Sine',b='Vibraphone',mrph=.6,dec=620,sus=0,rel=240,cut=5200,vel=.7,hall=.2,m=[E(.4)])
-k('Ambient Piano','A piano that leaves a cloud',8,a='Piano',b='Aurora',mrph=.06,lay=2,sprd=5,dec=5600,sus=0,rel=2600,cut=3000,hall=.6,hals=.95,shim=.25,tape=.25,vel=.5)
-# ---- Synths
-k('Poly Saw','Six voices, one filter, done',9,a='Saw',b='Square',lay=2,sprd=9,dec=900,sus=.65,rel=260,cut=2400,res=.12,fenv=.25,ens=.3,hall=.18)
-k('Brass Section','Synth brass with a proper swell',9,a='Saw',b='Brass',mrph=.3,lay=3,sprd=10,atk=45,dec=900,sus=.75,rel=220,cut=800,fenv=.4,ens=.3,hall=.22)
-k('Jump Brass','Big, loud and shameless',9,a='Saw',b='Brass',mrph=.15,lay=4,sprd=17,atk=8,dec=700,sus=.8,rel=200,cut=3600,fenv=.15,ens=.25,hall=.25)
-k('Stadium','Wall of saws for the chorus',9,a='Saw',b='Saw',lay=4,sprd=32,wid=1,atk=6,sus=1,rel=420,cut=11000,sub=.25,ens=.25,hall=.32,hals=.6)
-k('Trance Gate','Chops in sixteenths',9,a='Saw',b='Square',lay=4,sprd=24,wid=1,atk=3,sus=1,rel=200,cut=7000,l1sh='Square',l1sy='1/16',m=[('LFO 1','Volume',.35)],vol=-3,echo=.2,hall=.3)
-k('Juno Skies','Pulse, chorus and nothing clever',9,a='Pulse',b='Saw',mrph=.4,lay=2,sprd=6,atk=90,sus=.9,rel=700,cut=2800,ens=.75,ensr=.55,sub=.25,hall=.22)
-k('Hoover Chord','Play it low, play it wide',9,a='Pulse',b='Saw',mrph=.5,lay=4,sprd=40,wid=1,atk=10,sus=1,rel=250,cut=6000,ens=.6,sub=.4,glid=90,m=[('LFO 1','Pitch',.004)],l1hz=5.5,hall=.2)
-k('Vapour','Slow chorus and a dull shine',9,a='Electric piano',b='Saw',mrph=.5,lay=3,sprd=13,atk=30,dec=1800,sus=.6,rel=800,cut=1700,tape=.7,ens=.6,hall=.38,hals=.6)
-k('City Pop','Bright stabs with a smile',9,a='Saw',b='Electric piano',mrph=.4,lay=2,sprd=7,dec=700,sus=.35,rel=180,cut=6500,fenv=.2,ens=.4,hall=.2)
-k('Night Drive','Steady, dark and analogue',9,a='Saw',b='Pulse',mrph=.3,lay=2,sprd=8,dec=600,sus=.5,rel=220,cut=900,res=.25,fenv=.35,tape=.25,echo=.22,echt='1/8D',hall=.2)
-k('Chord Stab','House, one finger',9,a='Saw',b='Organ',mrph=.3,lay=3,sprd=12,dec=300,sus=0,rel=160,cut=1700,res=.2,fenv=.4,echo=.35,echt='1/8D',hall=.26)
-k('Dub Stab','Lives in the echo',9,a='Square',b='Saw',mrph=.4,lay=2,sprd=7,dec=220,sus=0,rel=130,cut=950,res=.35,fenv=.4,tape=.5,echo=.65,echt='1/8D',echf=.7,hall=.35,hals=.7)
-k('Rave Organ','Short, hollow and loud',9,a='Organ',b='Square',mrph=.35,blur=0,dec=380,sus=0,rel=70,cut=5200,hall=.14)
-k('Resonant Sweep','The filter does the talking',9,a='Saw',b='Square',mrph=.2,lay=2,sprd=8,atk=6,sus=1,rel=400,cut=900,res=.6,l1sy='2 bars',m=[('LFO 1','Cutoff',.28)],hall=.22)
-k('Sample and Hold','Burbles in eighths',9,a='Saw',b='Pulse',mrph=.3,lay=1,atk=3,sus=1,rel=180,cut=1400,res=.55,l1sh='Steps',l1sy='1/8',m=[('LFO 1','Cutoff',.25)],echo=.25,hall=.15)
-k('Sync Chords','Hard edges that soften',9,a='Saw',b='Sync',mrph=.1,lay=2,sprd=6,dec=900,sus=.45,rel=180,cut=7000,m=[E(.7)],hall=.16)
-k('Soft Square','Hollow and friendly',9,a='Triangle',b='Square',mrph=.5,lay=2,sprd=5,atk=14,sus=.85,rel=320,cut=2000,ens=.25,hall=.22)
-k('Talk Synth','Vowels on a chord',9,a='Saw',b='Pulse',mrph=.2,lay=2,sprd=9,ftyp='Vowel',cut=900,res=.5,l1sy='1 bar',m=[('LFO 1','Cutoff',.3)],atk=6,sus=1,rel=220,hall=.2)
-k('Cassette Poly','Two notes short of in tune',9,a='Pulse',b='Triangle',mrph=.4,lay=3,sprd=19,atk=12,sus=.8,rel=380,cut=1900,tape=1,ens=.35,locu=90,hall=.2)
-k('Synth Strings','The cheap kind, on purpose',9,a='Saw',b='Strings',mrph=.35,blur=.08,lay=3,sprd=13,atk=120,sus=1,rel=480,cut=4800,locu=140,ens=.8,ensr=.9,hall=.24)
-k('Future Chord','Ducks and swells in time',9,a='Saw',b='Pulse',mrph=.25,lay=4,sprd=27,wid=1,atk=4,sus=1,rel=260,cut=6500,l1sh='Rise',l1sy='1/4',m=[('LFO 1','Volume',.28)],vol=-2,hall=.24)
-k('Arcade','Eight bits, if that',9,a='Square',b='Pulse',mrph=.5,blur=0,wid=0,dec=400,sus=.5,rel=40,cut=18000,hall=0,echo=.15,echt='1/16')
-k('Dusty Poly','A bit worn, a bit warm',9,a='Saw',b='Triangle',mrph=.5,lay=2,sprd=11,atk=10,dec=1400,sus=.5,rel=400,cut=1500,res=.1,tape=.75,air='Crackle',airl=.08,hall=.22)
-k('Big Octaves','One note fills the room',9,a='Saw',b='Square',mrph=.3,lay=4,sprd=15,sub=.55,atk=4,dec=1200,sus=.7,rel=260,cut=4200,fenv=.15,ens=.2,hall=.26)
+# Highlife's sounds. a, b: the two waves. k: what strikes it. ph: a phrase, one word a step: 3 is the third note of your chord, 3- holds a step longer,
+# 3~ slides into the next, 3' is hard, 3, is soft and a dot rests. m: what moves what
+GROUPS=[('Plucks',12),('Arps and phrases',0),('Leads',12),('Bells',12),('Keys',0),('Stabs',0),('Mallets and strings',0),('Voices',0),('Brass and winds',0),('Dance',0),('Drum and bass',0),('Hip-hop and trap',12),('Ambient tops',12),('Chip and digital',0),('Plain',0)]
+P=[];W=dict
+def k(nm,hint,g,base={},**d):P.append((nm,hint,g,0,{**base,**d}))
+V=lambda x=.25:('Velocity','Brightness',x)
+# ---- Plucks
+B=W(auni=3,adet=8,buni=2,bdet=6,atk=1,dec=420,sus=0,rel=320,cut=1500,fenv=.4,edec=260,spac=.22,echo=.15)
+k('Glass Parade','Bright, round and quick',0,B,a='Glass',b='Soft saw',blev=.35,k='Mallet',klev=.4,cut=2600,aira=.25)
+k('Paper Cut','Thin and sharp',0,B,a='Thin pulse',blev=0,k='Plectrum',klev=.5,dec=240,cut=2400)
+k('Window Seat','Warm, for a slow intro',0,B,a='Triangle',b='Soft saw',k='Wood',klev=.35,cut=900,dec=700,rel=600,spac=.35)
+k('Saw Pluck','The one from every festival',0,B,a='Bright saw',b='Bright saw',boct=1,blev=.5,auni=7,adet=16,cut=1200,fenv=.5,edec=220)
+k('Nylon Sun','A guitar that never was',0,B,a='Strings',b='Triangle',k='Plectrum',klev=.8,khrd=.4,krng=.5,cut=1700,dec=900)
+k('Fizz','Pops and disappears',0,B,a='Digital',b='Sine',k='Click',klev=.6,dec=160,edec=90,cut=3200,aira=.5)
+k('Deep House Pluck','Dark with a soft knock',0,B,a='Square',b='Sine',k='Wood',klev=.4,cut=520,fenv=.42,dec=360,chor=.25)
+k('Kalimba Sky','Thumb piano, tuned up',0,B,a='Sine',b='Glass',blev=.3,k='Tine',klev=.85,krng=.45,dec=900,cut=5200)
+k('Rubber Band','Bends as it lets go',0,B,a='Soft saw',b='Square',scop=-3,sctm=40,dec=300,cut=1300)
+k('Water Drop','Falls a fifth into the note',0,B,a='Sine',blev=0,k='Coin',klev=.25,scop=7,sctm=30,dec=260,cut=9000,spac=.45)
+k('Harp of Light','Long rings, soft fingers',0,B,a='Strings',b='Glass',blev=.35,k='Plectrum',klev=.5,krng=.6,dec=2200,rel=1600,cut=3200,spac=.4)
+k('Tight Strings','Pizzicato section',0,B,a='Strings',b='Strings',auni=5,adet=14,k='Wood',klev=.5,dec=220,rel=200,cut=2200)
+k('Bamboo','Hollow and woody',0,B,a='Hollow',blev=0,auni=1,k='Wood',klev=.9,khrd=.6,dec=260,cut=2600)
+k('Cloud Pluck','Wide, slow to fade',0,B,a='Soft saw',b='Choir',auni=6,adet=20,dec=900,rel=900,cut=1100,shim=.25,spac=.45)
+k('Night Drive Pluck','Square waves and echoes',0,B,a='Square',b='Thin pulse',echo=.4,echt='1/8D',cut=1000,fenv=.45)
+k('Marbles','Small, hard, everywhere',0,B,a='Ring',blev=0,k='Coin',klev=.5,dec=140,rel=120,cut=7000,echo=.35,echt='1/16')
+k('Muted Keys','Felt over everything',0,B,a='Organ',b='Triangle',k='Hammer',klev=.5,cut=700,dec=300)
+k('Future Pluck','Big and detuned, ducks the kick',0,B,a='Bright saw',b='Square',auni=7,adet=24,buni=5,dec=520,cut=1900,duck=.5)
+k('Lemon','Sour on purpose',0,B,a='Reed',b='Digital',blev=.3,res=.45,dec=260,cut=1500)
+k('Koto Dust','Plucked hard, tuned to nothing',0,B,a='Reed',b='Strings',k='Plectrum',klev=1,khrd=.8,krng=.4,scop=1,sctm=60,dec=900,cut=2600)
+# ---- Arps and phrases: hold a chord
+R=W(**{**B,'glid':40,'mode':'Poly'});R.update(rel=220)
+k('Night Market','A cascade down the chord',1,R,a='Soft saw',b='Glass',blev=.4,ph="1' 3 4, 5 7' 5 4, 3 1' 4 6, 7 8' 6 5, 4",cut=1700,echo=.3)
+k('Paper Kites','Up, over and down',1,R,a='Triangle',b='Glass',k='Mallet',klev=.45,ph="1' 2 3 4 5' 6 7 8 7' 6 5 4 3' 2 3 4",dec=420,cut=2600)
+k('Fast Ferry','Sixteenths that lean on the off beat',1,R,a='Bright saw',b='Square',auni=5,ph="1, 3' 5 3, 4' 1, 5 3' 1, 4' 6 4, 5' 3, 6 4'",cut=1100,fenv=.5)
+k('Stairwell','Two up, one down',1,R,a='Square',blev=0,ph="1' 3 2, 4 3' 5 4, 6 5' 7 6, 8 7' 5 3, 2",cut=1500)
+k('Three Lanterns','Groups of three over four',1,R,a='Glass',b='Sine',k='Tine',klev=.5,ph="1' 3, 5, 2' 4, 6, 3' 5, 7, 4' 6, 8, 5' 3, 4' 2,",cut=4200,dec=600)
+k('Half Asleep','Few notes, long echoes',1,R,a='Triangle',b='Choir',prat='1/8',ph="1'- . 5 . 3- . 7, .",dec=900,echo=.5,echt='1/4D',echf=.55,cut=1500,spac=.45)
+k('Slide Show','Notes that run into each other',1,R,mode='Mono',glid=90,a='Soft saw',b='Square',auni=3,sus=.6,dec=500,ph="1'~ 3 5~ 4 . 7'~ 5 3 1~ 5 8'~ 7 . 5, 4~ 3",cut=1700)
+k('Gallop','Long, short-short',1,R,a='Bright saw',b='Strings',ph="1'. 1, 1 3'. 3, 3 5'. 5, 5 4'. 4, 4".replace("'. ","' . "),cut=1400)
+k('Broken Lift','Skips floors',1,R,a='Digital',b='Glass',k='Click',klev=.4,ph="1' . 6 . . 3 . 8' . 5, . 2' . . 7 4,",cut=2600,echo=.25)
+k('Trance Gate','Sixteen of the same chord note, opening',1,R,a='Bright saw',b='Bright saw',auni=7,adet=18,sus=.7,l1sy='4 bars',l1sh='Rise',ph="1' 1, 3 1, 1' 4, 3 1, 1' 1, 5 1, 4' 3, 1 3,",m=[('LFO 1','Brightness',.3)],cut=1300)
+k('Hang On','Slow eighths, one long',1,R,a='Organ',b='Sine',k='Mallet',klev=.35,prat='1/8',ph="1' 3 5- 4 3, 6'- 5 4, 2' 3 7- 5 3, 4 2,",sus=.4,cut=2200)
+k('Rain Dance','Random enough',1,R,a='Ring',b='Sine',k='Wood',klev=.5,ph="3' . 1, 7 . 5' 2, . 8 . 4' . 1, 6 3' .",cut=3600,dec=200)
+k('Baroque Phone','Ornaments in thirty-seconds',1,R,a='Thin pulse',blev=0,prat='1/32',plen=16,ph="5' 6 5 4 5' . 3 . 4' 5 4 3 4' . 1 .",dec=160,cut=3200)
+k('Low Road','Under the melody',1,R,oct=-1,a='Square',b='Soft saw',ph="1' . 1, . 3' . 1, 5 1' . 4, . 3' 1, 2 .",cut=700,fenv=.45)
+k('Disco Octaves','Root and its octave',1,R,a='Bright saw',b='Strings',ph="1' . 4' . 1' . 4' . 1' . 4' . 1' 1, 4' 4,",pgat=.6,cut=1600)
+k('Call Centre','Two bars of question and answer',1,R,a='Reed',b='Organ',prat='1/8',ph="1' 3 5'- . . 4 6' 5- . 3, 2' 1- . . . .".replace("- ","- "),sus=.3,cut=2400)
+k('Triplet Falls','Falls in threes',1,R,a='Glass',b='Strings',blev=.35,prat='1/8T',ph="7' 5 4 6' 4 3 5' 3 2 4' 2 1",cut=2600,dec=520)
+k('Sparks','High and scattered',1,R,oct=1,a='Sine',b='Ring',blev=.25,k='Coin',klev=.5,ph="5' . . 7, . 3' . . 8 . . 4, 6' . 2, .",dec=180,echo=.4,echt='1/8D',spac=.4)
+k('Strummed Sixteens','Like a guitarist who never tires',1,R,a='Strings',b='Strings',k='Plectrum',klev=.8,ph="1' 3, 4 5, 6' 5, 4 3, 1' 3, 5 6, 7' 6, 4 3,",dec=320,cut=2300)
+k('Slow Cascade','One note a beat',1,R,prat='1/4',plen=8,a='Choir',b='Glass',ph="1' 3 5 7' 6 5 4' 3",dec=1800,rel=1500,cut=2600,spac=.5,shim=.3)
+k('Acid Sky','Slides and squelch, two octaves up',1,R,mode='Mono',glid=70,a='Bright saw',blev=0,auni=1,res=.72,sus=.3,ph="1' 1, 4~ 3 1' 5, 1~ 7 1' 3, 6~ 4 1, 4' 1~ 3",cut=520,fenv=.5,driv=.35)
+k('Clockwork','Every tick the same',1,R,a='Ring',blev=0,k='Click',klev=.7,ph="1 5 3 5 1 6 3 6 1 5 3 5 2 6 4 6",dec=90,rel=70,cut=6000)
 # ---- Leads
-L=dict(mode='Legato',glid=45,rel=140,vel=.25,l1hz=5.4)
-k('Classic Saw Lead','Mono, glide, a touch of echo',10,base=L,a='Saw',b='Square',lay=2,sprd=8,atk=3,sus=1,cut=5200,res=.12,echo=.22,echt='1/8D',m=[('LFO 1','Pitch',.003)])
-k('Super Lead','Seven of everything, near enough',10,base=L,a='Saw',b='Saw',lay=4,sprd=27,wid=.9,atk=3,sus=1,cut=12000,sub=.2,echo=.25,echt='1/8D',hall=.28)
-k('Whistle','West coast, high and sliding',10,base={**L,'glid':120},a='Sine',b='Triangle',mrph=.25,oct=1,atk=8,sus=1,cut=9000,tape=.2,echo=.2,hall=.2,m=[('LFO 1','Pitch',.004)])
-k('G Lead','Thin saw, long slide',10,base={**L,'glid':150},a='Saw',b='Pulse',mrph=.2,oct=1,atk=4,sus=1,cut=4600,locu=200,tape=.2,echo=.15,hall=.15)
-k('Flute Lead','Breath first, then the note',10,base=L,a='Flute',b='Triangle',mrph=.15,atk=35,sus=1,cut=7000,air='Breath',airl=.25,hall=.26,m=[('LFO 1','Pitch',.003)])
-k('Drill Flute','Dark, short and lonely',10,base={**L,'mode':'Poly'},a='Flute',b='Hollow pipe',mrph=.3,atk=12,dec=900,sus=.3,rel=260,cut=3200,air='Breath',airl=.18,tape=.3,hall=.34,echo=.2)
-k('Sync Scream','Opens up as you hold it',10,base=L,a='Saw',b='Sync',mrph=.3,atk=3,sus=1,cut=8500,l2hz=.3,m=[E(.3),('LFO 2','Morph',.3)],echo=.2,hall=.15)
-k('Acid Line','Square, squelch and slide',10,base={**L,'glid':60},a='Saw',b='Square',mrph=.3,blur=0,wid=0,atk=1,dec=260,sus=.1,rel=70,cut=420,res=.82,fenv=.5,echo=.2,hall=.05,m=[V(.2)])
-k('Fifth Lead','Two notes for the price of one',10,base=L,a='Saw',b='Square',mrph=.4,lay=2,sprd=7,atk=3,sus=1,cut=4800,str=.35,strc2='Fifths',strd=.3,echo=.2,hall=.15)
-k('Nasal','Cuts through anything',10,base=L,a='Pulse',b='Reed',mrph=.3,atk=3,sus=1,cut=6000,locu=220,echo=.18,hall=.12,m=[('LFO 1','Pitch',.003)])
-k('Smooth Square','Round, hollow, polite',10,base=L,a='Square',b='Triangle',mrph=.35,blur=0,atk=6,sus=1,cut=2600,hall=.2,echo=.15,m=[('LFO 1','Pitch',.003)])
-k('Theremin','All slide, all wobble',10,base={**L,'glid':260,'rel':300},a='Sine',b='Choir oo',mrph=.35,atk=70,sus=1,cut=5200,hall=.36,hals=.65,m=[('LFO 1','Pitch',.009)])
-k('Vocal Lead','Almost singing',10,base=L,a='Saw',b='Choir ah',mrph=.45,ftyp='Vowel',cut=900,res=.45,atk=18,sus=1,hall=.24,echo=.18,m=[E(.2,'Cutoff'),('LFO 1','Pitch',.004)])
-k('Distant Lead','Three rooms away',10,base=L,a='Triangle',b='Saw',mrph=.3,atk=40,sus=1,cut=1900,hall=.65,hals=.9,echo=.3,echf=.6,tape=.4)
-k('Glass Lead','Clear and breakable',10,base=L,a='Wine glass',b='Glass',mrph=.35,atk=6,sus=1,cut=12000,rel=320,shim=.15,hall=.3,echo=.2)
-k('Trumpet-ish','Brass, one player',10,base=L,a='Brass',b='Saw',mrph=.25,atk=28,dec=300,sus=.8,cut=1600,fenv=.35,hall=.22,m=[('LFO 1','Pitch',.003)])
-k('Synthwave Lead','Red car, long road',10,base=L,a='Saw',b='Pulse',mrph=.35,lay=3,sprd=13,atk=5,sus=1,cut=3800,ens=.45,echo=.35,echt='1/8D',hall=.32)
-k('Hyper','Pitched up and sparkling',10,base={**L,'glid':25},a='Saw',b='Square',mrph=.4,oct=1,lay=4,sprd=18,atk=2,dec=500,sus=.6,cut=14000,locu=300,air='Sparkle',airl=.12,hall=.22)
-k('Bansuri','A bamboo flute by the river',10,base={**L,'glid':90},a='Flute',b='Choir oo',mrph=.2,atk=55,sus=1,cut=4800,air='Breath',airl=.32,airc=.4,hall=.42,hals=.7,m=[('LFO 1','Pitch',.005)])
-k('Guitar Lead','Not fooling anyone, still great',10,base=L,a='Guitar',b='Sync',mrph=.35,atk=2,dec=2600,sus=.6,cut=4200,tape=.55,echo=.3,echt='1/4',hall=.22,m=[E(.15),('LFO 1','Pitch',.003)])
-k('Solo Violin','One bow, close',10,base={**L,'glid':60},a='Strings',b='Saw',mrph=.3,blur=.04,atk=60,sus=1,cut=5200,locu=150,hall=.32,m=[('LFO 1','Pitch',.005)])
-k('Buzz','A wasp with a melody',10,base=L,a='Pulse',b='Clav',mrph=.3,blur=0,wid=0,atk=2,sus=1,cut=7500,locu=250,tape=.3,echo=.15,hall=.08)
-k('Morphing Lead','Turns into something else',10,base=L,a='Square',b='Sync',atk=3,sus=1,cut=6500,l2sy='2 bars',m=[('LFO 2','Morph',.5)],mrph=.5,echo=.25,hall=.2)
-k('Portamento','Long slides, soft edges',10,base={**L,'glid':420},a='Triangle',b='Saw',mrph=.35,lay=2,sprd=7,atk=12,sus=1,cut=2600,ens=.2,hall=.3,echo=.2)
-# ---- Plucks and bells
-k('Muted Guitar','Palm on the strings',11,a='Guitar',b='Clav',mrph=.15,dec=320,sus=0,rel=90,cut=2300,fenv=.2,vel=.6,hall=.14)
-k('Nylon','Fingers and a wooden box',11,a='Guitar',b='Triangle',mrph=.25,dec=1900,sus=0,rel=260,cut=3800,vel=.65,hall=.22,m=[E(-.15)])
-k('Twelve String','Bright, doubled, open',11,a='Guitar',b='Harpsichord',mrph=.35,lay=3,sprd=8,oct=0,dec=2600,sus=0,rel=400,cut=9500,ens=.2,hall=.24)
-k('Dark Pluck','For melodies over 808s',11,a='Guitar',b='Kalimba',mrph=.4,lay=2,sprd=4,dec=800,sus=0,rel=420,cut=1600,tape=.35,echo=.2,hall=.36,hals=.6)
-k('Trap Bells','Cold, high and in tune',11,a='Vibraphone',b='Bell',mrph=.3,dec=1500,sus=0,rel=900,cut=9000,vel=.5,echo=.18,echt='1/8D',hall=.38,hals=.6)
-k('Music Box','Wound up too far',11,a='Kalimba',b='Vibraphone',mrph=.45,dec=1300,sus=0,rel=800,cut=10000,tape=.45,hall=.3)
-k('Vibes','Motor on',11,a='Vibraphone',b='Sine',mrph=.1,dec=3800,sus=0,rel=900,cut=9000,l1hz=5,m=[('LFO 1','Volume',.07)],hall=.28)
-k('Marimba','Rosewood, soft mallets',11,a='Sine',b='Vibraphone',mrph=.5,dec=460,sus=0,rel=200,cut=3800,vel=.7,hall=.22,m=[E(.4)])
-k('Steel Pan','Sun out',11,a='Vibraphone',b='Bell',mrph=.15,dec=900,sus=0,rel=420,cut=6000,vel=.6,strc=.15,ens=.15,hall=.24)
-k('Koto','A long string and a sharp nail',11,a='Guitar',b='Harpsichord',mrph=.55,dec=1700,sus=0,rel=500,cut=6500,hall=.26,m=[E(.3),('Envelope','Pitch',.008)])
-k('Pizzicato','The whole section, plucked',11,a='Strings',b='Guitar',mrph=.55,blur=.06,lay=3,sprd=7,dec=300,sus=0,rel=220,cut=2900,vel=.6,hall=.34,hals=.55)
-k('Harp','Long, soft and rolling',11,a='Guitar',b='Sine',mrph=.4,lay=2,sprd=3,dec=3000,sus=0,rel=1500,cut=5600,vel=.6,hall=.4,hals=.65)
-k('Tubular','A tall brass bell',11,a='Bell',b='Vibraphone',mrph=.2,dec=5200,sus=0,rel=2600,cut=7500,hall=.45,hals=.75)
-k('Crystal Arp','Made for sixteenths',11,a='Glass',b='Vibraphone',mrph=.4,dec=380,sus=0,rel=420,cut=12000,echo=.35,echt='1/8D',shim=.2,hall=.34)
-k('Synth Pluck','Short, bright and everywhere',11,a='Saw',b='Pulse',mrph=.3,lay=3,sprd=14,dec=260,sus=0,rel=200,cut=1500,fenv=.6,vel=.4,echo=.25,echt='1/8D',hall=.26)
-k('Rain Pluck','Drops on a tin roof',11,a='Kalimba',b='Ice',mrph=.35,dec=520,sus=0,rel=600,cut=9000,air='Rain',airl=.12,echo=.3,hall=.42,hals=.7)
-# ---- Basses
-B=dict(mode='Legato',glid=25,wid=0,hall=0,locu=22,vel=.3,rel=90)
-k('Plain Sub','A sine and nothing else',12,base=B,a='Sine',b='Triangle',blur=0,atk=4,sus=1,cut=900)
-k('Finger Bass','Round and woody',12,base=B,a='Guitar',b='Triangle',mrph=.45,dec=1600,sus=.25,cut=900,fenv=.15,sub=.2)
-k('Slap','Thumb and pop',12,base=B,a='Guitar',b='Clav',mrph=.35,dec=1100,sus=.1,cut=3200,fenv=.25,m=[V(.3)])
-k('Synth Bass','Saw, filter, punch',12,base=B,a='Saw',b='Square',mrph=.3,dec=380,sus=.3,cut=420,res=.25,fenv=.45,sub=.35)
-k('House Organ Bass','Short and hollow',12,base=B,a='Organ',b='Sine',mrph=.3,blur=0,dec=260,sus=0,cut=2200,sub=.2)
-k('Rubber','Bends under your fingers',12,base={**B,'glid':110},a='Triangle',b='Square',mrph=.45,dec=700,sus=.45,cut=700,res=.3,fenv=.3,sub=.25)
-k('FM-ish Bass','Hard, metallic attack',12,base=B,a='Sine',b='Electric piano',mrph=.35,dec=600,sus=.35,cut=5200,m=[E(.55)],sub=.2)
-k('Warm Mono','Sits under everything',12,base=B,a='Saw',b='Triangle',mrph=.5,atk=6,sus=1,cut=520,res=.1,sub=.3,tape=.2)
-k('Wide Bass','Mono below, wide above',12,base={**B,'wid':.8},a='Saw',b='Pulse',mrph=.3,lay=3,sprd=14,atk=4,sus=1,cut=1500,sub=.5,ens=.25)
-k('Upright Bass','Strings, wood and air',12,base=B,a='Guitar',b='Hollow pipe',mrph=.35,dec=1200,sus=0,cut=1300,fenv=.12,air='Breath',airl=.05,m=[V(.12)])
-k('Pulse Bass','Eighties, in eighths',12,base=B,a='Pulse',b='Saw',mrph=.2,dec=300,sus=.15,cut=1100,res=.2,fenv=.35,sub=.3)
-k('Growl Mono','Leans in when you hold it',12,base=B,a='Saw',b='Sync',mrph=.3,atk=5,sus=1,cut=900,res=.3,l1sy='1/4',m=[('LFO 1','Morph',.3),('LFO 1','Cutoff',.15)],sub=.45,tape=.25)
+L=W(mode='Legato',glid=60,auni=3,adet=10,blev=.4,atk=3,dec=900,sus=.85,rel=180,cut=3600,fenv=.12,vib=.28,vibd=380,spac=.2,echo=.18,echt='1/8D')
+k('Rooftop Siren','Screams when you lean on it',2,L,a='Bright saw',b='Square',driv=.3,cut=4200,m=[('Mod wheel','Brightness',.3)])
+k('Long Weekend','Smooth and sunny',2,L,a='Soft saw',b='Triangle',cut=2600,vib=.35)
+k('Super Lead','Seven voices wide',2,L,a='Bright saw',b='Bright saw',boct=1,auni=7,buni=5,adet=20,bdet=18,cut=7000,aira=.25)
+k('Laser Pointer','One thin line',2,L,a='Thin pulse',blev=0,auni=1,cut=6500,glid=110)
+k('Theremin Kid','All glide, no edges',2,L,a='Sine',b='Triangle',blev=.25,auni=1,glid=260,vib=.55,vibd=120,cut=5200,spac=.4)
+k('Portamento Queen','Slow slides between far notes',2,L,a='Square',b='Soft saw',glid=340,cut=2600)
+k('G-Funk Whistle','High, sine-ish and sliding',2,L,oct=1,a='Triangle',b='Sine',auni=1,glid=150,vib=.3,cut=4800,spac=.15)
+k('Scooper','Falls up into every note',2,L,a='Soft saw',b='Square',scop=-4,sctm=90,cut=3200)
+k('Hyper Lead','Too much of everything',2,L,a='Bright saw',b='Digital',auni=7,adet=34,driv=.4,cut=9000,aira=.4)
+k('Fifth Avenue','Harmony a fifth up',2,L,a='Bright saw',b='Square',harm='Fifth',cut=3600)
+k('Twin Guitars','A third above, always in key',2,L,a='Strings',b='Bright saw',harm='Third above',driv=.55,cut=3400,vib=.4)
+k('Velvet','Dark, slow, close',2,L,a='Triangle',b='Hollow',auni=2,cut=1100,atk=25,spac=.25)
+k('Sync Scream','Torn open by the wheel',2,L,a='Digital',b='Bright saw',abnd=.4,m=[('Mod wheel','Bend A',.5),('Movement','Bend A',.3)],edec=500,driv=.3,cut=5200)
+k('Retro Runner','Eighties chase scene',2,L,a='Square',b='Bright saw',bsem=7,blev=.3,cut=3000,chor=.5)
+k('Whisper Lead','More air than note',2,L,a='Voice',b='Sine',nois=.3,k='Breath',klev=.5,cut=2800,atk=30,spac=.35)
+k('Electric Violin','Bowed and overdriven',2,L,a='Strings',b='Reed',blev=.25,k='Bow',klev=.5,auni=1,driv=.35,vib=.5,vibd=200,cut=3600,atk=40)
+k('Duck Call','Nasal and proud',2,L,a='Reed',blev=0,auni=1,ftyp='Vowel',cut=900,res=.5,vib=.2)
+k('Talkbox','Vowels from your velocity',2,L,a='Bright saw',b='Thin pulse',ftyp='Vowel',cut=700,res=.55,m=[V(.4),('LFO 1','Brightness',.12)],l1sy='1/8')
+k('Ice Skater','Glassy and gliding',2,L,a='Glass',b='Sine',glid=120,cut=8000,shim=.3,spac=.35)
+k('Octave Jumper','Octaves that follow',2,L,a='Square',b='Square',harm='Octave',cut=2400)
+k('Stadium Lead','Made for the back row',2,L,a='Bright saw',b='Brass',auni=6,adet=16,cut=5200,echo=.35,spac=.35)
+k('Toy Lead','Cheap and cheerful',2,L,a='Square',blev=0,auni=1,crsh=.35,crsr=9000,vib=.35,vibr=7,cut=6000)
+# ---- Bells
+C=W(auni=2,adet=5,buni=1,blev=.35,atk=1,dec=2600,sus=0,rel=1800,cut=9000,fenv=.05,k='Glass',klev=.7,krng=.5,khrd=.5,spac=.38)
+k('Two Coins','Small change',3,C,a='Sine',b='Ring',k='Coin',klev=.8,dec=900)
+k('Cathedral Hour','Heavy, and it means it',3,C,oct=-1,a='Glass',b='Hollow',krng=.8,dec=5200,rel=4000,spac=.55)
+k('Music Box','Wound by hand',3,C,a='Sine',blev=0,k='Tine',klev=.9,krng=.4,dec=1400,oct=1)
+k('Snow Globe','Shaken once',3,C,a='Sine',b='Glass',shim=.5,echo=.3,echt='1/8D',aira=.4)
+k('Trap Bell','Dark and detuned',3,C,a='Glass',b='Triangle',boct=-1,kpit=0,cut=4200,adet=12,dec=1800,spac=.3)
+k('Church Mouse','Tiny, high and far',3,C,oct=1,a='Sine',b='Ring',blev=.2,k='Coin',klev=.4,dec=700,spac=.6)
+k('FM Bell','Nineteen eighty-three',3,C,a='Digital',b='Sine',blev=.6,klev=.5,dec=2400,cut=5600)
+k('Gamelan','Beats against itself',3,C,a='Ring',b='Glass',adet=26,auni=3,kpit=7,krng=.7,dec=3200)
+k('Ice Cream Van','Round the corner, out of tune',3,C,a='Triangle',b='Sine',k='Tine',klev=.8,crsh=.25,vib=.15,vibd=0,dec=1100)
+k('Wine Glass','No strike, only ring',3,C,a='Glass',b='Sine',klev=0,atk=180,dec=3000,sus=.4,vib=.12)
+k('Alarm Clock','Not five more minutes',3,C,a='Ring',blev=0,k='Coin',klev=1,khrd=.9,dec=260,l1sy='1/16',l1sh='Square',m=[('LFO 1','Volume',.1)])
+k('Star Chart','Shimmers upward',3,C,a='Glass',b='Choir',shim=.7,dec=3600,rel=3000,spac=.5)
+k('Bronze','Struck softly',3,C,oct=-1,a='Hollow',b='Ring',k='Mallet',klev=.8,khrd=.25,krng=.8,cut=2600,dec=4200)
+k('Doorbell Choir','Ding, then a voice',3,C,a='Voice',b='Sine',k='Tine',klev=.9,sus=.4,dec=1600,cut=3600)
+# ---- Keys
+K=W(auni=2,adet=4,buni=1,atk=1,dec=2600,sus=.12,rel=320,cut=2600,fenv=.15,edec=700,vel=.6,chor=.25,spac=.15)
+k('Salt Lamp','Warm electric piano',4,K,a='Sine',b='Glass',blev=.3,k='Tine',klev=.55,cut=3200)
+k('Barking Keys','Play it harder',4,K,a='Triangle',b='Reed',blev=.25,k='Tine',klev=.6,driv=.35,m=[V(.45)],cut=1800)
+k('Glass Piano','Clear and brittle',4,K,a='Glass',b='Soft saw',blev=.2,k='Hammer',klev=.6,cut=6000,dec=2000)
+k('Two in the Morning','Lo-fi chords',4,K,a='Triangle',b='Sine',k='Tine',klev=.45,crsh=.2,crsr=12000,cut=1300,vib=.12,vibd=0,vibr=1.2,chor=.45)
+k('House Piano','Hard, bright, on the off beat',4,K,a='Strings',b='Glass',k='Hammer',klev=.9,khrd=.8,dec=900,sus=0,cut=4800)
+k('Clavinet Street','Funky and dry',4,K,a='Thin pulse',b='Reed',blev=.3,k='Plectrum',klev=.6,dec=700,sus=0,rel=70,cut=2400,res=.3,chor=0,spac=.05)
+k('Drawbar Sunday','Organ with the lid open',4,K,a='Organ',b='Organ',boct=1,blev=.35,auni=1,sus=1,dec=400,rel=60,k='Click',klev=.25,chor=.55,chrt=4.5,cut=7000)
+k('Combo Organ','Garage band, first gig',4,K,a='Square',b='Organ',sus=1,rel=50,vib=.25,vibd=0,vibr=6.2,cut=5200)
+k('Dream Keys','Soft attack, long tail',4,K,a='Glass',b='Choir',atk=12,dec=3600,sus=.3,rel=1400,shim=.25,spac=.45,cut=3000)
+k('Digital Ballad','Shiny, sincere',4,K,a='Digital',b='Sine',blev=.6,k='Tine',klev=.6,krng=.5,cut=5200,chor=.5,spac=.35)
+k('Reed Piano','Wobbles a little',4,K,a='Reed',b='Triangle',k='Hammer',klev=.3,dec=1900,cut=1900,m=[('LFO 1','Volume',.05)],l1sy='1/8')
+k('Toy Piano','Three octaves and a handle',4,K,oct=1,a='Ring',b='Sine',k='Tine',klev=.9,dec=700,sus=0,cut=6000)
+k('Synth Clav','Square, snappy, squelchy',4,K,a='Square',blev=0,dec=500,sus=.1,cut=900,fenv=.45,edec=180,res=.4)
+k('Harpsi','Quills and wood',4,K,a='Strings',b='Thin pulse',boct=1,blev=.3,k='Plectrum',klev=.9,dec=1900,sus=0,rel=90,cut=7000,vel=.1)
+k('Church Basement','Small pipe organ',4,K,a='Hollow',b='Organ',sus=1,atk=25,rel=180,k='Breath',klev=.3,cut=4200,spac=.45)
+# ---- Stabs
+S=W(auni=5,adet=16,buni=3,atk=1,dec=340,sus=.05,rel=180,cut=3200,fenv=.3,edec=220,spac=.22)
+k('Tin Roof','Short, loud, over',5,S,a='Bright saw',b='Square',driv=.3)
+k('Rave Hoover','Nineteen ninety-two',5,S,a='Bright saw',b='Thin pulse',boct=-1,scop=-7,sctm=90,adet=34,auni=7,dec=900,sus=.6,chor=.6)
+k('Chord Machine','A minor seventh in one key',5,S,a='Bright saw',b='Bright saw',bsem=3,harm='Fifth',dec=420)
+k('Dub Stab','Echoes do the work',5,S,a='Soft saw',b='Square',cut=900,fenv=.35,echo=.55,echt='1/8D',echf=.68,spac=.4)
+k('Orchestra Hit','The whole room, once',5,S,a='Strings',b='Brass',boct=-1,k='Hammer',klev=.8,auni=7,adet=22,dec=480,cut=4800,spac=.45)
+k('Brass Punch','Up and out',5,S,a='Brass',b='Bright saw',scop=-2,sctm=35,dec=320,cut=2600,fenv=.4)
+k('Organ Stab','Warehouse, four in the morning',5,S,a='Organ',b='Square',auni=2,adet=5,k='Click',klev=.5,dec=240,cut=2400)
+k('Garage Chord','Swung and skippy',5,S,a='Organ',b='Glass',auni=2,harm='Third above',dec=220,cut=3200,chor=.4)
+k('Laser Stab','Falls fast',5,S,a='Square',blev=0,auni=2,scop=24,sctm=35,dec=260,cut=9000)
+k('Crushed Stab','Through a broken speaker',5,S,a='Bright saw',b='Digital',crsh=.6,crsr=6000,driv=.4)
+k('Techno Stab','Metal on concrete',5,S,a='Ring',b='Square',cut=1300,res=.4,echo=.35,echt='1/8D',driv=.3)
+k('Soft Stab','Same idea, indoors',5,S,a='Soft saw',b='Choir',cut=1100,dec=420,rel=420)
+k('French Filter','Half open, half not',5,S,a='Strings',b='Bright saw',ftyp='Band',cut=1600,res=.3,l1sy='2 bars',m=[('LFO 1','Brightness',.2)],duck=.4)
+k('Hard Dance','Kick not included',5,S,a='Bright saw',b='Bright saw',auni=7,adet=26,driv=.7,drvt='Hard',cut=8000)
+# ---- Mallets and strings
+M=W(auni=1,buni=1,blev=.3,atk=1,dec=900,sus=0,rel=400,cut=4200,fenv=.1,klev=.95,khrd=.4,spac=.25)
+k('Marimba Room','Rosewood and felt',6,M,a='Sine',b='Hollow',k='Mallet',krng=.35,dec=600)
+k('Vibraphone','With the motor on',6,M,a='Sine',blev=0,k='Tine',klev=.6,krng=.7,dec=3200,rel=1200,m=[('LFO 1','Volume',.06)],l1sy='Free',l1hz=5.2)
+k('Xylophone','Hard sticks',6,M,oct=1,a='Sine',blev=0,k='Wood',khrd=.9,dec=180)
+k('Steel Pan','Sun, sea, slightly sharp',6,M,a='Ring',b='Sine',blev=.6,k='Mallet',scop=.5,sctm=50,dec=900,cut=3600)
+k('Dulcimer','Hammers on wire',6,M,a='Strings',b='Strings',adet=9,auni=3,k='Plectrum',krng=.5,dec=1800,cut=5200)
+k('Sitar Dream','Buzz in the bridge',6,M,a='Reed',b='Strings',abnd=.5,k='Plectrum',dec=2200,scop=1,sctm=80,res=.3,cut=3600)
+k('Harp Glass','Plucked, held in light',6,M,a='Strings',b='Glass',k='Plectrum',krng=.6,dec=2600,rel=2000,shim=.3,spac=.45)
+k('Solo Violin','Bow, then vibrato',6,M,mode='Legato',glid=70,a='Strings',b='Reed',blev=.15,k='Bow',klev=.6,atk=60,sus=1,vib=.5,vibd=260,cut=3800)
+k('String Quartet','Four players, one chord',6,M,a='Strings',b='Strings',auni=4,adet=14,buni=2,k='Bow',klev=.3,atk=90,sus=1,rel=420,vib=.22,cut=3600,spac=.38)
+k('Log Drum','For the top line, not the bottom',6,M,a='Sine',b='Triangle',k='Wood',krng=.6,scop=5,sctm=45,dec=520,cut=2200)
+k('Bowed Wire','Long and metallic',6,M,a='Ring',b='Strings',k='Bow',klev=.5,atk=350,sus=.9,rel=1400,cut=5200,spac=.5)
+k('Cimbalom Alley','Spy film',6,M,a='Strings',b='Ring',blev=.25,k='Hammer',khrd=.9,krng=.7,dec=1900,vib=.15,vibd=0,vibr=7)
+# ---- Voices
+O=W(auni=3,adet=10,atk=25,dec=900,sus=.9,rel=350,cut=5200,vib=.22,vibd=300,spac=.35)
+k('Choir of One','Sings one vowel well',7,O,mode='Legato',glid=90,a='Voice',b='Sine',auni=1)
+k('Ahh Pluck','Cut-off singers',7,O,a='Choir',b='Voice',dec=380,sus=0,atk=3,k='Breath',klev=.35)
+k('Vocal Chop','Scoops, stops, repeats',7,O,a='Voice',b='Square',blev=.2,scop=-5,sctm=45,dec=260,sus=.2,rel=90,ftyp='Vowel',cut=900,res=.4,m=[('Note random','Brightness',.35)],echo=.25)
+k('Robot Choir','Four of them',7,O,a='Thin pulse',b='Voice',ftyp='Vowel',cut=1200,res=.55,vib=0,harm='Fifth',crsh=.15)
+k('Ooh Keys','Soft mouths, hard hands',7,O,a='Choir',b='Triangle',k='Mallet',klev=.5,sus=.35,dec=1200,cut=1900)
+k('Siren Song','From the rocks',7,O,mode='Legato',glid=300,a='Voice',b='Choir',vib=.5,shim=.35,spac=.55)
+k('Formant Lead','Says yes, says no',7,O,mode='Legato',a='Bright saw',blev=0,ftyp='Vowel',cut=800,res=.6,l1sy='1/4',m=[('LFO 1','Brightness',.3)],vib=0)
+k('Gospel Row','Thirds all the way down',7,O,a='Choir',b='Voice',harm='Third above',atk=60,spac=.45)
+k('Breathy Top','Air first, note second',7,O,a='Sine',b='Voice',nois=.35,k='Breath',klev=.8,cut=3600)
+k('Chipmunk','Sped up, cheerful',7,O,oct=1,a='Voice',b='Square',blev=.15,dec=300,sus=.4,vibr=7.5,vib=.3,vibd=60)
+# ---- Brass and winds
+T=W(auni=3,adet=9,atk=22,dec=700,sus=.8,rel=140,cut=1500,fenv=.35,eatk=45,edec=600,esus=.5,spac=.22)
+k('Sunday Horns','Warm section',8,T,a='Brass',b='Soft saw',blev=.3)
+k('Trumpet Line','One player, good lungs',8,T,mode='Legato',glid=35,a='Brass',blev=0,auni=1,k='Breath',klev=.25,vib=.3,vibd=450,cut=2200)
+k('Flute Path','Breath and little else',8,T,mode='Legato',glid=45,a='Sine',b='Triangle',auni=1,k='Breath',klev=.7,nois=.16,vib=.3,cut=3600,fenv=.05)
+k('Pan Pipes','Chiff on every note',8,T,a='Hollow',b='Sine',auni=1,k='Breath',klev=1,khrd=.5,cut=2800,rel=220,spac=.4)
+k('Clarinet','Woody and even',8,T,mode='Legato',glid=25,a='Hollow',b='Square',blev=.2,auni=1,cut=2000,fenv=.1,vib=.1)
+k('Sax After Dark','Rough round the edges',8,T,mode='Legato',glid=60,a='Reed',b='Brass',auni=1,driv=.3,k='Breath',klev=.3,scop=-2,sctm=70,vib=.4,cut=2400)
+k('Synth Brass','Jump',8,T,a='Bright saw',b='Bright saw',auni=5,adet=14,cut=1700,fenv=.4)
+k('Muted Trumpet','Through a tin cup',8,T,mode='Legato',a='Thin pulse',b='Brass',ftyp='Band',cut=2400,res=.3,auni=1,vib=.3)
+k('Harmonica','Draw and bend',8,T,a='Reed',b='Reed',bdet=12,buni=2,scop=-1,sctm=120,vib=.3,cut=3600)
+k('Ocarina','Small clay bird',8,T,mode='Legato',oct=1,a='Sine',blev=0,auni=1,k='Breath',klev=.5,vib=.25,cut=6000,fenv=0)
+k('Horn Swell','Waits, then arrives',8,T,a='Brass',b='Strings',atk=500,eatk=900,cut=900,fenv=.5,rel=500,spac=.4)
+k('Alley Brass','Short, rude, loud',8,T,a='Brass',b='Square',driv=.5,dec=260,sus=.3,cut=2200)
+# ---- Dance
+D=W(auni=7,adet=20,awid=1,buni=5,bdet=16,bwid=1,atk=2,dec=700,sus=.7,rel=260,cut=6000,fenv=.15,aira=.2,spac=.25)
+k('Main Stage','Chords that fill a field',9,D,a='Bright saw',b='Bright saw',boct=1,duck=.45)
+k('Trance Lead','Hands up',9,D,a='Bright saw',b='Bright saw',mode='Legato',glid=40,echo=.35,echt='1/8D',cut=7500)
+k('Progressive Pluck','Opens over sixteen bars',9,D,a='Bright saw',b='Square',dec=420,sus=0,cut=900,fenv=.45,edec=260,l1sy='8 bars',l1sh='Rise',m=[('LFO 1','Brightness',.3)])
+k('Future Bass Chords','Wobbles in eighths',9,D,a='Bright saw',b='Bright saw',adet=28,l1sy='1/8',m=[('LFO 1','Volume',.18),('LFO 1','Brightness',.2)],duck=.5)
+k('Tropical','Marimba in a swimming pool',9,D,a='Sine',b='Square',blev=.25,auni=2,buni=2,k='Mallet',klev=.8,dec=420,sus=0,cut=2600,duck=.35)
+k('Bigroom Stab','One note, enormous',9,D,a='Bright saw',b='Square',boct=-1,driv=.5,dec=300,sus=.1,cut=5200)
+k('Melodic Techno','Dark pluck that grows',9,D,a='Square',b='Bright saw',auni=3,adet=9,dec=380,sus=.1,cut=620,res=.35,fenv=.4,edec=200,echo=.35,echt='1/8D',m=[('LFO 1','Brightness',.2)],l1sy='4 bars')
+k('Afro Lead','Woody and hypnotic',9,D,a='Hollow',b='Reed',auni=2,buni=1,k='Wood',klev=.6,dec=320,sus=.2,cut=2600,echo=.3)
+k('Hardstyle Lead','Screech and reverse bass not included',9,D,mode='Mono',a='Bright saw',b='Square',driv=.9,drvt='Fold',cut=9000,res=.3,scop=3,sctm=40)
+k('Disco Strings','Runs and falls',9,D,a='Strings',b='Strings',boct=1,atk=30,cut=5200,vib=.25,chor=.4)
+k('Nu Disco Synth','Filter, chorus, sunglasses',9,D,a='Square',b='Bright saw',auni=3,cut=1600,fenv=.35,chor=.6,duck=.4)
+k('UK Garage Lead','Skips like the drums',9,D,mode='Legato',glid=50,a='Square',b='Organ',auni=2,buni=1,dec=300,sus=.5,cut=2400)
+k('Hyperpop','Sugar and static',9,D,oct=1,a='Bright saw',b='Digital',crsh=.3,driv=.45,scop=-12,sctm=30,cut=12000)
+k('Electro Lead','Two thousand and eight',9,D,mode='Mono',glid=90,a='Square',b='Bright saw',auni=2,driv=.6,drvt='Hard',cut=3200,crsh=.15)
+# ---- Drum and bass
+N=W(auni=5,adet=18,buni=3,atk=2,dec=600,sus=.4,rel=240,cut=3600,fenv=.25,spac=.3,locu=180)
+k('Liquid Lead','Rolls over the break',10,N,mode='Legato',glid=70,a='Soft saw',b='Triangle',sus=.8,vib=.3,echo=.3,echt='1/8D')
+k('Jungle Stab','Sampled from a record nobody owns',10,N,a='Strings',b='Organ',crsh=.25,crsr=12000,dec=380,sus=0,harm='Third above')
+k('Neuro Top','Bites above the bass',10,N,mode='Mono',a='Digital',b='Ring',abnd=.5,ftyp='Vowel',cut=1100,res=.5,l1sy='1/8T',m=[('LFO 1','Brightness',.3),('LFO 1','Bend A',.3)],driv=.6,drvt='Fold')
+k('Dancefloor Pluck','Bright and ducking',10,N,a='Bright saw',b='Square',auni=7,dec=320,sus=0,duck=.5,cut=2400,fenv=.4)
+k('Rolling Keys','Electric piano at 174',10,N,a='Sine',b='Glass',auni=1,buni=1,k='Tine',klev=.7,dec=1100,sus=0,chor=.45,cut=4200)
+k('Jump Up Lead','Cheeky',10,N,mode='Mono',glid=110,a='Square',blev=0,auni=1,scop=12,sctm=60,dec=260,sus=.6,cut=3600)
+k('Ravey Piano','Hands in the air',10,N,a='Strings',b='Glass',auni=3,k='Hammer',klev=1,khrd=.8,dec=800,sus=0,cut=6000)
+k('Tear Out','Everything folds',10,N,mode='Mono',a='Bright saw',b='Digital',driv=1,drvt='Fold',abnd=.6,cut=5200,l1sy='1/16',m=[('LFO 1','Bend A',.35)])
+k('Atmos Bell','Far behind the drums',10,N,a='Glass',b='Sine',auni=2,k='Glass',klev=.6,dec=2400,sus=0,spac=.6,shim=.35)
+k('Siren','Pull up',10,N,mode='Mono',a='Square',blev=0,auni=1,sus=1,l1sy='1/2',l1sh='Triangle',m=[('LFO 1','Pitch',.12)],echo=.45,echt='1/8D',echf=.6,cut=4200)
+k('Ragga Horn','Blown, not played',10,N,a='Brass',b='Square',auni=2,scop=-3,sctm=60,dec=500,sus=.7,driv=.45,cut=2400,echo=.35)
+# ---- Hip-hop and trap
+Hh=W(auni=2,adet=7,buni=1,atk=1,dec=900,sus=0,rel=500,cut=3600,fenv=.12,spac=.28)
+k('Plug Bell','Round and dreamy',11,Hh,a='Sine',b='Glass',k='Tine',klev=.7,dec=1500,chor=.3)
+k('Dark Flute','Alone in the hall',11,Hh,mode='Legato',glid=60,a='Hollow',b='Sine',auni=1,k='Breath',klev=.6,atk=15,sus=.8,cut=1700,vib=.3,spac=.45)
+k('Drill Keys','Cold piano, no mercy',11,Hh,a='Strings',b='Triangle',k='Hammer',klev=.8,cut=1900,dec=1300,spac=.4)
+k('Rage Lead','Distorted arcade',11,Hh,oct=-1,a='Square',b='Bright saw',auni=5,adet=22,sus=.8,driv=.7,crsh=.25,cut=7000,echo=.25)
+k('Phonk Bell','Cowbell with a tune',11,Hh,a='Ring',b='Square',blev=.4,k='Coin',klev=.9,dec=240,driv=.5,cut=4200)
+k('Boom Bap Keys','Dusty and low',11,Hh,oct=-1,a='Triangle',b='Glass',blev=.2,k='Tine',klev=.5,crsh=.3,crsr=10000,cut=1500,dec=1400)
+k('West Coast','The whistle on the hook',11,Hh,mode='Legato',glid=170,a='Sine',b='Triangle',auni=1,sus=1,vib=.35,vibd=200,cut=6000)
+k('Choir Hook','Chopped church',11,Hh,oct=-1,a='Choir',b='Voice',dec=700,atk=8,crsh=.2,cut=2600,spac=.45)
+k('Cloud Rap','Nothing touches the ground',11,Hh,a='Glass',b='Choir',dec=2400,rel=2200,shim=.5,echo=.35,echt='1/4D',cut=3000)
+k('Guitar Loop','Nylon, tuned down',11,Hh,oct=-1,a='Strings',b='Triangle',auni=1,k='Plectrum',klev=.95,krng=.5,cut=2200,dec=1500)
+k('Memphis Keys','Taped over twice',11,Hh,oct=-1,a='Square',b='Organ',blev=.3,crsh=.45,crsr=7000,dec=600,cut=1700)
+k('Music Box Trap','Cute until the 808',11,Hh,a='Sine',blev=0,k='Tine',klev=1,krng=.35,dec=900,vib=.12,vibd=0,vibr=3)
+# ---- Ambient tops
+Q=W(auni=3,adet=10,atk=250,dec=2000,sus=.7,rel=2600,cut=4200,fenv=.05,spac=.6,spsz=.85,echo=.25,echt='1/4D')
+k('High Window','Light, a long way up',12,Q,a='Glass',b='Choir',shim=.45)
+k('Plume','Drifts sideways',12,Q,a='Voice',b='Sine',l1sh='Drift',l1sy='Free',l1hz=.3,m=[('LFO 1','Brightness',.2),('LFO 1','Width',.3)])
+k('Glass Rain','Falls without hurry',12,Q,a='Sine',b='Glass',atk=2,k='Coin',klev=.5,dec=1800,sus=0,shim=.5,prat='1/8',ph="5' . 7, . 3 . . 8, . 4' . 6, . . 2 .")
+k('Morning Birds','Short and high, answered by echoes',12,Q,oct=1,a='Sine',blev=0,auni=1,atk=8,dec=200,sus=0,scop=-7,sctm=40,echo=.55,echf=.6)
+k('Silk','No edges anywhere',12,Q,a='Triangle',b='Soft saw',cut=2200,chor=.6)
+k('Sunbeam','Warms as you hold it',12,Q,a='Soft saw',b='Strings',cut=1300,m=[('Held time','Brightness',.35),('Held time','Air',.5)])
+k('Tape Flute','Wow, flutter and dust',12,Q,a='Hollow',b='Sine',k='Breath',klev=.4,vib=.3,vibd=0,vibr=.9,crsh=.12,cut=2600)
+k('Aurora Lead','Slides through the sky',12,Q,mode='Legato',glid=420,a='Glass',b='Voice',shim=.55)
+k('Frozen Harp','Each note stays',12,Q,atk=1,a='Strings',b='Glass',k='Plectrum',klev=.7,krng=.7,dec=3600,sus=.15,rel=4200)
+k('Distant Choir','Over the next hill',12,Q,a='Choir',b='Choir',boct=1,blev=.3,locu=350,cut=3200)
+k('Singing Bowl','Wet finger, brass rim',12,Q,oct=-1,a='Glass',b='Hollow',atk=700,m=[('LFO 1','Volume',.05)],l1sy='Free',l1hz=.8,rel=4500)
+k('Paper Moon','Theatre light',12,Q,a='Triangle',b='Glass',blev=.2,atk=60,k='Mallet',klev=.3,cut=3000)
+# ---- Chip and digital
+X=W(auni=1,buni=1,blev=0,atk=0,dec=300,sus=.6,rel=40,cut=18000,fenv=0,spac=.05,echo=0,chor=0,vel=.1)
+k('Pocket Console','Square and proud',13,X,a='Square',vib=.2,vibr=6.5)
+k('Coin Collector','Up a fourth, done',13,X,a='Square',scop=-5,sctm=25,dec=220,sus=.1)
+k('Boss Fight','Arpeggio at 1/32',13,X,a='Thin pulse',ph="1 3 5 8 1 3 5 8 2 4 6 8 2 4 6 8",prat='1/32',sus=.9)
+k('Eight Bits','Crushed to the bone',13,X,a='Triangle',b='Square',blev=.3,crsh=.8,crsr=5000)
+k('Dial-up','Handshake',13,X,a='Digital',l1sh='Steps',l1sy='1/32',m=[('LFO 1','Pitch',.25)],sus=.8)
+k('Power Up','Climbs while you hold',13,X,a='Square',m=[('Held time','Pitch',.5)],sus=1)
+k('Broken Modem','Folded digital lead',13,X,a='Digital',b='Ring',blev=.5,driv=.6,drvt='Fold',crsh=.3)
+k('Pixel Flute','Triangle with a breath',13,X,a='Triangle',k='Breath',klev=.4,sus=.9,vib=.3,cut=9000)
+k('Data Rain','Random notes of your chord',13,X,a='Ring',ph="3 7 1 5 8 2 6 4 7 3 5 1 6 8 2 4",dec=80,sus=0,echo=.3,echt='1/16')
+k('Glitch Keys','Every note a different colour',13,X,a='Digital',b='Glass',blev=.5,dec=500,sus=0,m=[('Note random','Bend A',.8),('Note random','Brightness',-.4)])
+# ---- Plain
+I=W(auni=1,buni=1,blev=0,atk=2,dec=600,sus=1,rel=120,cut=18000,fenv=0,spac=0,echo=0,chor=0,vib=0)
+k('Plain Saw','For building your own',14,I,a='Bright saw')
+k('Plain Square','For building your own',14,I,a='Square')
+k('Plain Sine','For building your own',14,I,a='Sine')
+k('Saw and Square','Two waves, one filter',14,I,a='Bright saw',b='Square',blev=.6,cut=3200)
+k('Plain Pluck','Saw, filter, decay',14,I,a='Bright saw',sus=0,dec=400,cut=700,fenv=.45,edec=220)
+k('Plain Strike','Only the mallet',14,I,a='Sine',alev=0,k='Mallet',klev=1,sus=0,dec=900)
 MACROS=[
- [('Morph',[('mrph',1)]),('Open',[('fcut',.38),('fres',.08)]),('Drift',[('sprd',.4),('tape',.35),('blurx',0)]),('Air',[('airl',.6)]),('Space',[('hall',.45),('hals',.25)]),('Shimmer',[('shim',.7)]),('Resonance',[('str',.7)]),('Distance',[('fcut',-.3),('hall',.5),('locu',.25)])],
- [('Morph',[('mrph',1)]),('Open',[('fcut',.38),('fres',.08)]),('Warmth',[('tape',.45),('sub',.4)]),('Ensemble',[('ens',.6),('sprd',.25)]),('Air',[('airl',.5)]),('Space',[('hall',.55),('hals',.2)]),('Echo',[('echo',.55),('echf',.2)]),('Distance',[('fcut',-.3),('hall',.5),('locu',.25)])],
+ [('Bright',[('fcut',.34),('fres',.06)]),('Pluck',[('sus',-1),('dec',-.16),('fenv',.14)]),('Sparkle',[('aira',.65),('shim',.3)]),('Vibrato',[('vib',.7)]),('Glide',[('glid',.55)]),('Wide',[('adet',.28),('bdet',.28),('chor',.45)]),('Space',[('spac',.5),('echo',.4)]),('Lift',[('fcut',.3),('nois',.45),('shim',.5)])],
 ]

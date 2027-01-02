@@ -1,5 +1,5 @@
 // The preset menu: a search box and character chips across the top, groups with counts down the left, every sound under its heading with a
-// small picture and a heart, and the one you're pointing at described on the right. Laid out like Cinderblock's. Lowlife, Highlife and
+// small picture and a heart, and the one you're pointing at described on the right. Laid out like Cinderblock's. Lowlife, Longlight and
 // Updraft share this file. No framework: it draws through the window's own Canvas.
 #pragma once
 

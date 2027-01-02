@@ -1,4 +1,4 @@
-# Highlife
+# Longlight
 
 A synth for large atmospheric pads, and the counterpart to Lowlife. VST3 and Audio Unit, and it runs inside Crate.
 
@@ -8,4 +8,4 @@ Two of thirty materials at a time, and the sound morphs from one to the other by
 - `Source/Ui.h`: the window, drawn through a small canvas so the plug-in and the browser share it
 - `Presets/bank.py`: the sounds. `python3 Presets/gen.py` writes `Source/Presets.h`
 - `Web/`, `pack-web.py`: the browser build that Crate loads
-- `cmake -B build -DHIGHLIFE_TESTS=ON && cmake --build build --target HighlifeTests`
+- `cmake -B build -DLONGLIGHT_TESTS=ON && cmake --build build --target LonglightTests`

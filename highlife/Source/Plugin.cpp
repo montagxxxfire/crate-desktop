@@ -1,6 +1,6 @@
 #include "Plugin.h"
 using namespace juce;
-using namespace high;
+using namespace hil;
 
 static String idOf (int p) { return String (kParams[p].id); }
 static String textFor (int p, float v)
@@ -39,9 +39,7 @@ HighlifeProcessor::HighlifeProcessor() : AudioProcessor (BusesProperties().withO
         else controls[(size_t) p] = new AudioParameterFloat (id, name, r, d.def, AudioParameterFloatAttributes().withStringFromValueFunction ([p] (float v, int) { return textFor (p, v); }).withValueFromStringFunction ([p] (const String& t) { return numberFrom (p, t); }));
         addParameter (controls[(size_t) p]);
     }
-    matcher.apply = [this] (const float* v, int i) { useMatch (v, i); }; matcher.keep = [this] (MemoryBlock& b) { getStateInformation (b); }; matcher.putBack = [this] (const MemoryBlock& b) { setStateInformation (b.getData(), (int) b.getSize()); };
-    matcher.current = [this] (float* v) { for (int p = 0; p < NumParams; ++p) v[p] = controls[(size_t) p]->convertFrom0to1 (controls[(size_t) p]->getValue()); };
-    rescan(); loadSound (0); maker.startThread (Thread::Priority::normal);
+    rescan(); loadSound (0);
 }
 
 // ---------------------------------------------------------------- sounds
@@ -64,13 +62,7 @@ void HighlifeProcessor::loadSound (int i)
         setWiringFrom (i);
     }
     else if (auto x = parseXML (sounds[(size_t) i].file)) fromXml (*x, false);
-    matcher.forget(); current = i; commit(); snapSoon = true; updateHostDisplay (ChangeDetails().withProgramChanged (true));
-}
-void HighlifeProcessor::useMatch (const float* v, int preset)
-{
-    for (auto* m : macros) m->setValueNotifyingHost (0);
-    for (int p = 0; p < NumParams; ++p) { const float n = controls[(size_t) p]->convertTo0to1 (v[p]); if (std::abs (controls[(size_t) p]->getValue() - n) > 1.0e-6f) controls[(size_t) p]->setValueNotifyingHost (n); }
-    setWiringFrom (jlimit (0, NumPresets - 1, preset)); current = -1; commit(); snapSoon = true; updateHostDisplay (ChangeDetails().withProgramChanged (true).withNonParameterStateChanged (true));
+    current = i; commit(); snapSoon = true; updateHostDisplay (ChangeDetails().withProgramChanged (true));
 }
 File HighlifeProcessor::folder()
 {
@@ -78,18 +70,18 @@ File HighlifeProcessor::folder()
    #if JUCE_MAC
     f = f.getChildFile ("Application Support");
    #endif
-    return f.getChildFile ("Crate").getChildFile ("Highlife sounds");
+    return f.getChildFile ("Crate").getChildFile ("Highlife 2 sounds");
 }
 void HighlifeProcessor::rescan()
 {
     sounds.clear(); for (int i = 0; i < NumPresets; ++i) sounds.push_back ({ String::fromUTF8 (kPresets[i].name), String::fromUTF8 (kPresets[i].hint), kPresets[i].group, {} });
-    auto f = folder().findChildFiles (File::findFiles, false, "*.highlife"); f.sort();
+    auto f = folder().findChildFiles (File::findFiles, false, "*.hlsound"); f.sort();
     for (auto& x : f) sounds.push_back ({ x.getFileNameWithoutExtension(), "Yours", NumGroups, x });
 }
 void HighlifeProcessor::saveSound (const String& name)
 {
     const auto n = File::createLegalFileName (name).trim(); if (n.isEmpty()) return;
-    folder().createDirectory(); const auto f = folder().getChildFile (n + ".highlife"); std::unique_ptr<XmlElement> x (toXml()); x->writeTo (f);
+    folder().createDirectory(); const auto f = folder().getChildFile (n + ".hlsound"); std::unique_ptr<XmlElement> x (toXml()); x->writeTo (f);
     rescan(); for (int i = NumPresets; i < (int) sounds.size(); ++i) if (sounds[(size_t) i].file == f) current = i;
 }
 void HighlifeProcessor::forgetSound (int i)
@@ -101,7 +93,7 @@ void HighlifeProcessor::forgetSound (int i)
 // ---------------------------------------------------------------- saving with the song
 XmlElement* HighlifeProcessor::toXml() const
 {
-    auto* x = new XmlElement ("Highlife"); x->setAttribute ("version", 1); x->setAttribute ("zoom", zoom.load());
+    auto* x = new XmlElement ("Highlife2"); x->setAttribute ("version", 1); x->setAttribute ("zoom", zoom.load());
     if (isPositiveAndBelow (current, (int) sounds.size())) { x->setAttribute ("sound", sounds[(size_t) current].name); x->setAttribute ("mine", current >= NumPresets); }
     auto* c = x->createNewChildElement ("controls"); for (int p = 0; p < NumParams; ++p) c->setAttribute (idOf (p), controls[(size_t) p]->convertFrom0to1 (controls[(size_t) p]->getValue()));
     for (int m = 0; m < NumMacros; ++m)
@@ -133,38 +125,26 @@ void HighlifeProcessor::fromXml (const XmlElement& x, bool withName)
     commit(); snapSoon = true;
 }
 void HighlifeProcessor::getStateInformation (MemoryBlock& b) { std::unique_ptr<XmlElement> x (toXml()); copyXmlToBinary (*x, b); }
-void HighlifeProcessor::setStateInformation (const void* d, int n) { if (auto x = getXmlFromBinary (d, n)) if (x->hasTagName ("Highlife")) fromXml (*x, true); }
+void HighlifeProcessor::setStateInformation (const void* d, int n) { if (auto x = getXmlFromBinary (d, n)) if (x->hasTagName ("Highlife2")) fromXml (*x, true); }
 
 // ---------------------------------------------------------------- sound
 void HighlifeProcessor::prepareToPlay (double rate, int)
 {
-    maker.stopThread (4000); auto e = std::make_unique<Engine>(); e->prepare ((float) rate);
+    auto e = std::make_unique<Engine>(); e->warm(); e->prepare ((float) rate);
     for (int p = 0; p < NumParams; ++p) e->setNorm (p, controls[(size_t) p]->getValue());
-    if (banks[0] == nullptr) for (auto& b : banks) b = std::make_unique<Bank>();
-    const auto want = e->recipe(); if (! (want == made) || madeRate != (float) rate) { inUse ^= 1; banks[inUse]->start (want, (float) rate); banks[inUse]->makeAll(); made = want; madeRate = (float) rate; }
-    wantA = want.a; wantB = want.b; wantBlur = want.blur; wantStretch = want.stretch; e->bank = banks[inUse].get(); e->snap();
-    { const ScopedLock l (engineLock); engine.swap (e); live = wiring; snapSoon = true; wiringDirty = true; }
-    maker.startThread (Thread::Priority::normal);
-}
-// makes the next set of tables whenever the sound's recipe changes, then lets the engine change over in its own time
-void HighlifeProcessor::Maker::run()
-{
-    while (! threadShouldExit())
-    {
-        p.ask.wait (60); if (threadShouldExit() || p.banks[0] == nullptr || p.madeRate <= 0) continue; Recipe r; r.a = p.wantA; r.b = p.wantB; r.blur = p.wantBlur; r.stretch = p.wantStretch; if (r == p.made) { p.making = false; continue; } p.making = true;
-        { const ScopedLock l (p.engineLock); if (! p.engine->settled()) continue; } auto& b = *p.banks[p.inUse ^ 1]; b.start (r, p.madeRate); bool whole = true;
-        for (int s = 0; s < Bank::Steps && whole; ++s) for (int z = 0; z < Bank::Zones && whole; ++z) { b.make (s, z); whole = ! threadShouldExit() && p.wantA.load() == r.a && p.wantB.load() == r.b && std::abs (p.wantBlur.load() - r.blur) < 0.1f; } if (! whole) continue;
-        const ScopedLock l (p.engineLock); p.engine->offer (&b); p.inUse ^= 1; p.made = r;
-    }
+    e->snap(); { const ScopedLock l (engineLock); engine.swap (e); live = wiring; snapSoon = true; wiringDirty = true; }
 }
 
 void HighlifeProcessor::playRiff (int n)
 {
-    struct N { double b; int n; double l; }; static const N r[] = { { 0, 53, 7.6 }, { 0, 60, 7.6 }, { 0, 63, 7.6 }, { 0, 68, 7.6 }, { 8, 49, 7.6 }, { 8, 60, 7.6 }, { 8, 65, 7.6 }, { 8, 68, 7.6 } };
+    struct N { double b; int n; double l; }; static const N held[] = { { 0, 57, 7.9 }, { 0, 60, 7.9 }, { 0, 64, 7.9 }, { 0, 67, 7.9 }, { 8, 53, 7.9 }, { 8, 57, 7.9 }, { 8, 60, 7.9 }, { 8, 64, 7.9 } }, tune[] = { { 0, 69, 1.4 }, { 1.5, 72, .45 }, { 2, 76, 1.9 }, { 4, 74, .9 }, { 5, 72, .9 }, { 6, 67, 1.9 }, { 8, 65, 1.4 }, { 9.5, 69, .45 }, { 10, 72, 1.9 }, { 12, 71, .9 }, { 13, 72, .45 }, { 13.5, 74, 2.3 } },
+        line[] = { { 0, 57, .4 }, { .75, 64, .4 }, { 1.5, 69, .4 }, { 2, 72, .4 }, { 3, 67, .4 }, { 3.5, 64, .4 }, { 4, 60, .4 }, { 4.75, 64, .4 }, { 5.5, 72, .4 }, { 6, 76, .4 }, { 7, 74, .4 }, { 8, 53, .4 }, { 8.75, 60, .4 }, { 9.5, 65, .4 }, { 10, 69, .4 }, { 11, 72, .4 }, { 12, 55, .4 }, { 12.75, 62, .4 }, { 13.5, 67, .4 }, { 14, 71, .4 }, { 15, 74, .4 } };
+    // a phrase gets a chord to play, a lead gets a tune, and anything short gets a line
+    const bool phr = controls[P_Phr]->getValue() > 0.5f, mono = controls[P_Mode]->getValue() < 0.75f, brief = controls[P_Sus]->getValue() < 0.3f; const N* r = phr ? held : mono ? tune : brief ? line : held; const int nr = phr || (! mono && ! brief) ? 8 : mono ? 12 : 21;
     const int up = isPositiveAndBelow (current, NumPresets) ? kGroups[kPresets[current].group].shift : 0; const double a = riffBeat, b = a + n * (double) bpm / 60 / getSampleRate();
     const auto in = [&] (double q) { return (q >= a && q < b) || (q + 16 >= a && q + 16 < b); };
-    for (auto& x : r) { if (in (x.b + x.l)) engine->noteOff (x.n + up); }
-    for (auto& x : r) { if (in (x.b)) engine->noteOn (x.n + up, 0.8f); }
+    for (int i = 0; i < nr; ++i) { const auto& x = r[i]; if (in (x.b + x.l)) engine->noteOff (x.n + up); }
+    for (int i = 0; i < nr; ++i) { const auto& x = r[i]; if (in (x.b)) engine->noteOn (x.n + up, 0.8f); }
     riffBeat = b >= 16 ? b - 16 : b;
 }
 void HighlifeProcessor::processBlock (AudioBuffer<float>& buf, MidiBuffer& midi)
@@ -177,11 +157,9 @@ void HighlifeProcessor::processBlock (AudioBuffer<float>& buf, MidiBuffer& midi)
     if (wiringDirty.load()) { const SpinLock::ScopedTryLockType l (wiringLock); if (l.isLocked()) { live = staged; wiringDirty = false; } }
     float add[NumParams] = {}; for (int m = 0; m < NumMacros; ++m) { const float v = macros[(size_t) m]->getValue(); if (v > 0) for (int s = 0; s < 6; ++s) if (live.to[m][s] >= 0) add[live.to[m][s]] += v * live.amt[m][s]; }
     for (int p = 0; p < NumParams; ++p) engine->setNorm (p, controls[(size_t) p]->getValue() + add[p]);
-    { const auto r = engine->recipe(); if (wantA.load() != r.a || wantB.load() != r.b || wantBlur.load() != r.blur || wantStretch.load() != r.stretch) { wantA = r.a; wantB = r.b; wantBlur = r.blur; wantStretch = r.stretch; making = true; } }
     if (snapSoon.exchange (false)) engine->snap();
     const bool want = riff.load() && ! playing; if (want != riffing) { riffing = want; riffBeat = 0; engine->allOff(); if (want) engine->seek (0); }
     auto* L = buf.getWritePointer (0); auto* R = buf.getWritePointer (1); auto it = midi.cbegin();
-    matcher.audio (L, R, total, getSampleRate(), [this] (int k) { engine->noteOn (k, 0.9f); }, [this] (int k) { engine->noteOff (k); });
     for (int pos = 0; pos < total;)
     {
         while (it != midi.cend() && (*it).samplePosition <= pos)
@@ -193,7 +171,6 @@ void HighlifeProcessor::processBlock (AudioBuffer<float>& buf, MidiBuffer& midi)
         int next = it != midi.cend() ? jmin (total, (*it).samplePosition) : total; if (riffing) { next = jmin (next, pos + 32); playRiff (next - pos); }
         engine->process (L + pos, R + pos, next - pos); pos = next;
     }
-    matcher.mix (L, R, total, getSampleRate());
     for (int c = 2; c < buf.getNumChannels(); ++c) buf.clear (c, 0, total);
     const SpinLock::ScopedTryLockType l (readLock); if (l.isLocked()) { std::memcpy (shown.val, engine->val, sizeof (shown.val)); std::memcpy (shown.src, engine->src, sizeof (shown.src)); shown.pos = engine->journeyAt; shown.lfo[0] = engine->lfoPh[0]; shown.lfo[1] = engine->lfoPh[1]; shown.level = engine->level; }
 }

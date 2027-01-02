@@ -751,7 +751,7 @@ bool Processor::addBreak (const juce::File& f)
     if (t > 0 && std::abs (secs * t / 60.0 - loopBeats (secs, t)) > 0.35) t = 0;       // that number wasn't its tempo
     if (t > 0) brk.beats = loopBeats (secs, t);
     else { double best = 1e9; for (double b : { 2.0, 4.0, 8.0, 16.0, 32.0 }) { const double q = b * 60.0 / secs, far = std::abs (std::log2 (q / 110.0)); if (far < best) { best = far; brk.beats = b; } }
-        const double q = brk.beats * 60.0 / secs; if (q >= 64 && q <= 104 && brk.beats >= 3.9 && brk.beats <= 16 && snaresSayDouble (d->audio, d->rate, q)) brk.beats *= 2; }
+        const double q = brk.beats * 60.0 / secs; if (q >= 64 && q <= 92 && brk.beats >= 3.9 && brk.beats <= 16 && snaresSayDouble (d->audio, d->rate, q)) brk.beats *= 2; }
     brk.cuts = findHits (d->audio, d->rate, brk.sense);
     if (brk.cuts.size() < 4) brk.cuts = evenCuts ((int) std::min (32.0, brk.beats * 4));
     refreshBreak(); breakOriginal(); set ("break_on", 1); changedKit(); return true;

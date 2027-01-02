@@ -1,0 +1,322 @@
+First Light	-1.91
+Above the Weather	-2.81
+Mile High	-0.74
+Slow Sun	-5.38
+Contrail	-4.05
+Blue Hour	-3.58
+Endless Field	-1.87
+Silver Lining	-0.96
+Altitude	-2.59
+Wide Open	-2.33
+Horizon Line	-3.08
+Day Breaks	-4.06
+Chrysalis	-0.11
+Becoming	0.44
+Second Skin	0.91
+Mercury	-2.01
+Tide Tables	-1.95
+Two Minds	-0.86
+Slow Reveal	-0.75
+Melting Point	-5.08
+Passing Through	-3.58
+Half Remembered	-1.16
+Breathing Machine	-0.9
+Moth to Flame	-0.31
+Small Choir	-2.03
+Ooh to Ah	-0.93
+Ghost Mass	-3.22
+Angel Dust	-2.84
+Hum	-2.87
+Vowel Weather	-0.88
+Talking in Sleep	-1.45
+Chapel Floor	-2.96
+Radio Choir	-7.04
+Mermaid	-2.39
+Breath First	-1.4
+Held Applause	-0.81
+Frozen Lake	-3.34
+Wine and Fingers	-3.01
+Temple	1.96
+Wind Chimes	0.23
+Bowed Rail	0.82
+Star Map	-2.94
+Music Box Fog	1.87
+Chandelier	2.25
+Tin Cathedral	-1.28
+Cold Spring	-2.46
+Ringing Ears	-0.76
+Gamelan Moon	1.5
+Trench	-0.96
+Nine Floors Down	0.52
+Whale Road	3.33
+Black Ice	-0.52
+The Long Corridor	-1.6
+Under Concrete	-1.34
+Slow Engine	-3.06
+Dread	-0.42
+Basement Organ	-6.14
+Ash	-5.41
+Event Horizon	-1.45
+Cellar Door	-2.71
+Beehive	-0.31
+Night Garden	-1.35
+Rainfall	-2.11
+Northern Coast	-1.53
+Jellyfish	-4.15
+Root System	-12.11
+Flock	-2.06
+Coral	0.11
+Campfire	-5.12
+Migration	-2.29
+Moss	-4.41
+Thaw	1.17
+Wrong Room	-3.3
+Folded Paper	1.46
+Dial Tone Prayer	-1.13
+Reverse Gravity	-5.0
+Glass Stomach	-9.05
+Machine Dream	-4.67
+Time Lapse	-1.13
+Interference	0.92
+Frost Giant	-0.41
+Antimatter	-1.14
+Lost Tape	-9.03
+Hive Mind	4.42
+Warm Pad	0.76
+Soft Strings	0.64
+Slow Brass	1.21
+Clean Choir	0.72
+Drawbars	-0.64
+Glass Keys	1.28
+Bell Tones	3.64
+Pure Sine	-1.27
+Square Lead	5.58
+Round Bass	3.51
+Supersaw	1.3
+Short Pluck	11.5
+Upright	-1.41
+Grand	-1.35
+Felt	-2.87
+Tape Piano	-11.62
+House Piano	0.38
+Tines	-0.61
+Suitcase	-2.36
+Barking Tines	-0.57
+Reed Piano	-0.71
+Funk Clav	0.81
+Auto Clav	0.3
+Parlour Organ	-3.75
+Full Drawbars	-1.53
+Gospel	-3.32
+Combo	-0.82
+Quill	-1.27
+Toy Box	-2.73
+Late Keys	-5.27
+Digital Ballad	1.68
+Lo-fi Chords	-9.86
+Piano and Strings	0.61
+Celesta	2.2
+Mallet Keys	1.75
+Ambient Piano	-2.89
+Poly Saw	-0.23
+Brass Section	-1.29
+Jump Brass	-2.52
+Stadium	0.66
+Trance Gate	-9.84
+Juno Skies	-3.27
+Hoover Chord	-0.18
+Vapour	-7.04
+City Pop	-0.46
+Night Drive	-1.54
+Chord Stab	3.88
+Dub Stab	2.41
+Rave Organ	2.04
+Resonant Sweep	-3.75
+Sample and Hold	-3.12
+Sync Chords	-0.64
+Soft Square	-1.3
+Talk Synth	0.64
+Cassette Poly	-14.25
+Synth Strings	-3.86
+Future Chord	-8.04
+Arcade	2.29
+Dusty Poly	-8.38
+Big Octaves	-2.84
+Classic Saw Lead	-1.05
+Super Lead	-0.57
+Whistle	-1.55
+G Lead	-3.41
+Flute Lead	-4.28
+Drill Flute	-1.19
+Sync Scream	-4.03
+Acid Line	2.75
+Fifth Lead	-7.79
+Nasal	-1.75
+Smooth Square	-3.55
+Theremin	-3.25
+Vocal Lead	0.27
+Distant Lead	-7.15
+Glass Lead	-4.36
+Trumpet-ish	0.25
+Synthwave Lead	-4.05
+Hyper	-1.3
+Bansuri	-3.39
+Guitar Lead	-5.16
+Solo Violin	-3.04
+Buzz	-3.41
+Morphing Lead	-2.59
+Portamento	-4.05
+Muted Guitar	2.61
+Nylon	0.8
+Twelve String	-1.6
+Dark Pluck	1.65
+Trap Bells	2.72
+Music Box	-2.87
+Vibes	-3.18
+Marimba	2.88
+Steel Pan	4.89
+Koto	-0.62
+Pizzicato	4.59
+Harp	1.59
+Tubular	2.04
+Crystal Arp	2.66
+Synth Pluck	4.21
+Rain Pluck	3.06
+Plain Sub	1.04
+Finger Bass	0.21
+Slap	-0.87
+Synth Bass	2.11
+House Organ Bass	4.36
+Rubber	0.62
+FM-ish Bass	1.29
+Warm Mono	-0.02
+Wide Bass	-2.2
+Upright Bass	0.09
+Pulse Bass	2.84
+Growl Mono	-4.35
+One Finger House	3.15
+Deep Ninths	-0.28
+Strummed Glass	0.18
+Lazy Guitarist	-2.4
+Anthem Keys	-2.61
+Progressive Bed	2.12
+Church Key	-5.19
+Suspense Key	-0.83
+Neo Soul	-0.2
+Sunday Strum	-0.51
+Power Stack	-3.81
+Rave Key	6.22
+Choir at Hand	-3.73
+Harp Runs	0.79
+Future Key	-1.67
+Dub Chord Key	5.64
+Jazz Drawbars	-3.88
+Bell Cluster	3.09
+Sidechain Saw	-0.99
+Breathing Choir	-1.03
+Velvet Rope	-3.81
+French Window	1.69
+Lift Off	-1.86
+Two-step Duck	-3.08
+Flicker	-0.52
+Warehouse Haze	1.83
+Peak Time	-0.96
+Slow Bounce	-0.17
+Trance Bed	-2.26
+Neon Pulse	-3.24
+Opening Titles	-4.94
+The Letter	-0.58
+Two Suns	-3.31
+Interrogation	-0.01
+Deep Field	-3.17
+Funeral March	-2.82
+Chase Bed	-1.91
+She Remembers	-8.62
+Alien Dawn	-3.02
+Empty Ballroom	-9.96
+Countdown	-0.38
+Underwater Scene	-1.47
+End Credits	-1.85
+Snowfall Scene	1.92
+Bad News	-0.97
+The Summit	-4.15
+Streetlight	-5.57
+3 AM Radio	-3.65
+Rain on the Window	-1.44
+Empty Motorway	-5.19
+Neon Puddle	-3.74
+Night Bus	-3.25
+Insomnia	-2.4
+Moth Light	-4.23
+Smoke Ring	-5.58
+Curtains	-4.69
+Last Train	-2.71
+Blue Screen	-6.29
+Liquid Sky	-2.33
+Ninety-four	-7.39
+Reese Cloud	-0.58
+Amen Chapel	-3.17
+Halftime Fog	-3.85
+Intelligent	1.2
+Dark Side	0.52
+Breakdown	-2.23
+Rewind Stab	6.31
+Jump Up Horns	4.37
+Atmos One	-4.38
+Neuro Haze	-0.26
+Dusty Rhodes	-7.63
+Attic Piano	-8.76
+Worn VHS	-10.42
+Cheap Keyboard	-8.6
+Study Beat	-6.49
+Broken Music Box	0.35
+Basement Choir	-9.29
+Bedroom Strings	-9.5
+Old Sampler	-8.63
+Sleepy Guitar	-7.5
+Porch Organ	-10.37
+Melted Record	-12.13
+Cirrus	-2.81
+Harvest Moon	-4.5
+Prairie	-3.84
+High Tide	-3.46
+Snow Blind	-0.78
+Glider	-3.5
+Monsoon	-3.74
+Long Exposure	-3.16
+Kiln	-4.72
+Origami	-1.65
+Caterpillar	-3.53
+Silver to Gold	-3.28
+Dissolve	-1.79
+Spin Cycle	-4.04
+Monks	-7.89
+Lullaby	-3.78
+Stadium Ahh	-3.14
+Robot Choir	-1.11
+Two Sopranos	-4.93
+Air Conditioner	0.93
+Icicles	1.12
+Brass Bowl	-1.24
+Glass Harp	-1.52
+Foundry	-0.5
+Spiral Bell	1.4
+Undertone	4.49
+Catacomb	-0.81
+Black Flag	-0.52
+Coal Seam	2.52
+Old God	0.66
+Fireflies	-1.68
+Low Tide Birds	-3.72
+Mycelium	-5.13
+Pollen	-2.9
+Heartwood	-7.37
+Wrong Planet	-2.48
+Paper Shredder	1.09
+Backwards Clock	0.64
+Liquid Metal	-2.22
+Static Bloom	-2.9
+Plain Organ	-1.42
+Plain Saw	-1.55
+Plain Triangle	-0.73
+Two Oscillators	-0.79

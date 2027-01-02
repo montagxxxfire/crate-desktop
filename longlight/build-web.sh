@@ -1,0 +1,6 @@
+#!/bin/sh
+# Builds Longlight for the browser: the engine and the window, as WebAssembly
+set -e; cd "$(dirname "$0")"; mkdir -p Web/out
+F="--target=wasm32 -O3 -ffast-math -fno-finite-math-only -fno-exceptions -fno-rtti -fno-threadsafe-statics -nostdlib -ffreestanding -std=c++17 -DHIGH_WASM -fvisibility=hidden -msimd128 -Wl,--no-entry -Wl,--export-dynamic -Wl,--export=__wasm_call_ctors -Wl,-z,stack-size=262144 -Wl,--allow-undefined"
+for m in engine ui; do clang++ $F -o Web/out/$m.wasm Web/$m.cpp; done
+ls -la Web/out

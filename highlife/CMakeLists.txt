@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Highlife VERSION 1.1.0 LANGUAGES C CXX)
+project(Highlife VERSION 2.0.0 LANGUAGES C CXX)
 if(APPLE)
   enable_language(OBJC OBJCXX)
 endif()
@@ -32,10 +32,10 @@ endif()
 juce_add_plugin(Highlife
   PRODUCT_NAME "Highlife"
   COMPANY_NAME "Crate"
-  DESCRIPTION "Morphing pad synth for large, strange and beautiful atmospheres"
-  BUNDLE_ID com.crate.highlife
+  DESCRIPTION "Leads, plucks, bells, keys and phrases: the bright half of Lowlife"
+  BUNDLE_ID com.crate.highlife2
   PLUGIN_MANUFACTURER_CODE Crte
-  PLUGIN_CODE Hilf
+  PLUGIN_CODE Hlf2
   FORMATS ${FORMATS}
   IS_SYNTH TRUE
   NEEDS_MIDI_INPUT TRUE
