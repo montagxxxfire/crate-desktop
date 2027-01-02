@@ -13,5 +13,5 @@ public:
     static constexpr int W = 1200, H = 800;
 private:
     struct Board; Look look; std::unique_ptr<Board> board; juce::TooltipWindow tips{ this, 500 };
-    void timerCallback() override; int seen = -1;
+    void timerCallback() override; int seen = -1, quiet = 0;
 };

@@ -131,11 +131,12 @@ private:
         if (proc.matcher.view.state == match::Working || proc.matcher.view.state != stage) { stage = proc.matcher.view.state; touched = now; }
         if (proc.current != seen || busy) { seen = proc.current; touched = now; } if (host.r.level > 1.0e-4f || proc.riff) awake = now;
         if (busy || now - touched < 250 || now - wholeAt > (now - awake < 1500 ? 330 : 700)) { wholeAt = now; repaint(); return; }
+        if (now - awake > 1500) { if (now - restAt < 66) return; restAt = now; }      // silent: the picture still drifts, drawn less often
         const float s = (float) getWidth() / ui.W; for (int i = 0; i < ui.nMoving; ++i) { const auto& m = ui.moving[i]; repaint (Rectangle<float> (m.x * s, m.y * s, m.w * s, m.h * s).getSmallestIntegerContainer()); }
     }
     Point<float> at (const MouseEvent& e) const { return e.position * (ui.W / (float) getWidth()); }
     static int mods (const MouseEvent& e) { return (e.mods.isShiftDown() ? 1 : 0) | (e.mods.isAltDown() ? 2 : 0); }
-    LowlifeProcessor& proc; PluginHost host; low::Ui ui; JuceCanvas canvas; double last = 0, awake = 0, cost = 0, doneAt = 0, wholeAt = 0, touched = 0; int seen = -99, stage = 0;
+    LowlifeProcessor& proc; PluginHost host; low::Ui ui; JuceCanvas canvas; double last = 0, awake = 0, cost = 0, doneAt = 0, wholeAt = 0, touched = 0, restAt = 0; int seen = -99, stage = 0;
     VBlankAttachment screen { this, [this] { frame(); } };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LowlifeEditor)
 };

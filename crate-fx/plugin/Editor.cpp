@@ -406,4 +406,4 @@ void CrateBassEditor::arm(int k) { armed = k; board->repaint(); }
 void CrateBassEditor::browse(bool b) { board->browse(b); }
 void CrateBassEditor::paint(Graphics& g) { g.fillAll(ground()); }
 void CrateBassEditor::resized() { if (board) board->setTransform(AffineTransform::scale(getWidth() / (float) W)); }
-void CrateBassEditor::timerCallback() { view = p.snapshot(); int r = p.revision; if (r != seen) { seen = r; board->refresh(); } board->tick(); }
+void CrateBassEditor::timerCallback() { const int r = p.revision; const bool live = r != seen || p.level > 1e-4f || p.preview || p.capture > 0 || isMouseOverOrDragging(true); quiet = live ? 0 : quiet + 1; if (quiet > 60 && quiet % 5) return; /* nothing to hear and nobody here: draw now and then */ view = p.snapshot(); if (r != seen) { seen = r; board->refresh(); } board->tick(); }
