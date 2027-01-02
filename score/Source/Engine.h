@@ -5,7 +5,7 @@
 namespace cs
 {
 // everything the audio thread needs to play the live Score: made on the message thread, then handed over whole
-struct LiveSet { std::vector<Part> parts; std::vector<Chord> line; std::vector<Chord> pads; int col = 0, key = 0; bool write = false; };
+struct LiveSet { std::vector<Part> parts; std::vector<Chord> line; std::vector<Chord> pads; int col = 0, key = 0; bool maj = false, write = false; };
 struct TEv { double t; float d; int ch, ins, p; float v; };
 struct Timeline { std::vector<TEv> ev; std::vector<PartEv> parts; std::vector<float> g, pan; double len = 0, ownBpm = 0; bool loop = true; int tag = 0; };
 struct Program { std::shared_ptr<LiveSet> live; std::shared_ptr<Timeline> tl; bool perform = false; };

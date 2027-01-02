@@ -86,7 +86,7 @@ void Processor::performBlock (juce::MidiBuffer& midi, int N, bool roll, bool was
 void Processor::push()
 {
     const juce::ScopedLock ml (modelLock); auto& m = *model; m.setKey ((int) par ("key"), par ("mode") > 0.5f); m.bpm = tempo(); Program n; { const juce::SpinLock::ScopedLockType l (perfLock); perfE.s.key = m.key; perfE.s.major = m.maj; } if (m.view != 3) stripOn = false;
-    n.live = std::make_shared<LiveSet>(); n.live->parts = m.parts(); n.live->line = m.line (m.prog); n.live->pads = m.pads(); n.live->col = m.col; n.live->key = m.key; n.live->write = m.write;
+    n.live = std::make_shared<LiveSet>(); n.live->parts = m.parts(); n.live->line = m.line (m.prog); n.live->pads = m.pads(); n.live->col = m.col; n.live->key = m.key; n.live->maj = m.maj; n.live->write = m.write;
     const int pv = previewing.load();
     if (pv >= 0 && pv < (int) m.lib.pass.size()) { const auto& x = m.lib.pass[(size_t) pv]; n.tl = makeTimeline (m.original (x), x.b * x.q, false, 1); n.tl->ownBpm = x.bpm; }
     else if (m.view == 1) n.tl = makeTimeline (m.mixNotes (m.mix, m.mix.bars), m.mix.bars * 4, true, 2);
@@ -156,8 +156,12 @@ void Processor::setChord (const Chord& c, int wait)
     auto& L = *prog.live; const double at = beat * 4; const int now = (int) std::floor (at + 1e-4); const double bpm = tempo(), dyn = dynNow.load();
     for (auto& p : L.parts)
     {
-        const auto& s = p.pat[curSec]; if (s.empty() || p.perc || p.off) continue; const int n = (int) s.size(); int j = now; while (j > now - n && s[(size_t) (((j % n) + n) % n)] == '-') --j;
-        Hit h; if (! stepHit (p, curSec, j, chord, L.col, L.key, h) || h.len <= 2) continue; const double left = (j + h.len - at) / 4; if (j == now && at - now < 0.01) continue; if (left < 0.2) continue;
+        const auto& s = p.pat[curSec]; if (s.empty() || p.perc || p.off) continue;
+        if (s[0] == '@')   // notes still sounding move to the new chord
+        {
+            roll::Head H; if (! roll::head (s.c_str(), H)) continue; const double n = H.bars * 16, x = at - std::floor (at / n) * n; const char* c = H.at; roll::Note q; bool cut = false; while (roll::next (c, q)) { double in = x - q.s; if (in < 0) in += n; if (in < 0.01 || q.l < 2.5f || in > q.l - 0.8) continue; if (! cut) { ens.releaseLive (p.i); cut = true; } const double left = (q.l - in) / 4 * 0.98 * 60 / bpm; const float v = (float) q.v / 127.0f * (0.5f + 0.5f * (float) dyn); const int z = rollPitch (p, q, H, chord, L.key, L.maj); ens.start (p.ins, z, left, v, 1, p.pan, p.i, true, wait, bpm); if (par ("midi") > 0.5f && partGain (p, (float) dyn) > 0.02f) send (out, p.i, z, v, wait, left); } continue;
+        } const int n = (int) s.size(); int j = now; while (j > now - n && s[(size_t) (((j % n) + n) % n)] == '-') --j;
+        Hit h; if (! stepHit (p, curSec, j, chord, L.col, L.key, L.maj, h) || h.len <= 2) continue; const double left = (j + h.len - at) / 4; if (j == now && at - now < 0.01) continue; if (left < 0.2) continue;
         ens.releaseLive (p.i); const float v = h.acc * (0.5f + 0.5f * (float) dyn); for (int k = 0; k < h.n; ++k) { ens.start (p.ins, h.p[k], left * 0.98 * 60 / bpm, v, 1, p.pan, p.i, true, wait, bpm); if (par ("midi") > 0.5f && partGain (p, (float) dyn) > 0.02f) send (out, p.i, h.p[k], v, wait, left * 0.98 * 60 / bpm); } hit (p.i, h.acc, left * 60 / bpm, wait);
     }
 }
@@ -169,7 +173,7 @@ void Processor::step (LiveSet& L, int k, int wait, double bpm, bool)
     const float dyn = dynNow.load(); const bool mid = par ("midi") > 0.5f; Hit h;
     for (auto& p : L.parts)
     {
-        const float g = partGain (p, dyn); if (g < 0.02f || ! stepHit (p, curSec, k, *c, L.col, L.key, h)) continue; const double sp = 60 / bpm, d = (h.rep > 1 ? h.len / 4.0 / h.rep * 0.8 : h.len / 4.0 * (h.len > 2 ? 0.98 : 0.8)) * sp;
+        const float g = partGain (p, dyn); if (g < 0.02f || ! stepHit (p, curSec, k, *c, L.col, L.key, L.maj, h)) continue; if (h.own) { const double sx = 15 / bpm; for (int i = 0; i < h.n; ++i) { const double d1 = h.l[i] * sx * (h.l[i] > 2 ? 0.98 : 0.86); const float v = h.v[i] * (0.5f + 0.5f * dyn); const int w = wait + (int) (h.at[i] * sx * ens.sr); ens.start (p.ins, h.p[i], d1, v, 1, p.pan, p.i, true, w, bpm); if (mid) sendAt (out, p.i, h.p[i], v, w, d1, h.at[i] < 0.001f); } hit (p.i, h.acc, h.len * sx, wait); continue; } const double sp = 60 / bpm, d = (h.rep > 1 ? h.len / 4.0 / h.rep * 0.8 : h.len / 4.0 * (h.len > 2 ? 0.98 : 0.8)) * sp;
         for (int r = 0; r < h.rep; ++r) { const float v = h.acc * (0.5f + 0.5f * dyn) * rollVel (r, h.rep); const int w = wait + (int) (r * h.len / 4.0 / h.rep * sp * ens.sr); for (int i = 0; i < h.n; ++i) { ens.start (p.ins, h.p[i], d, v, 1, p.pan, p.i, true, w, bpm); if (mid) sendAt (out, p.i, h.p[i], v, w, d, r == 0); } } hit (p.i, h.acc, h.len / 4.0 * 60 / bpm, wait);
     }
 }
@@ -268,7 +272,7 @@ void Processor::saveShared()
 std::shared_ptr<Timeline> Processor::currentTimeline() const
 {
     if (model->view == 3) return performTimeline(); const juce::ScopedLock ml (modelLock); auto& m = *model; if (m.view == 1) return makeTimeline (m.mixNotes (m.mix, m.mix.bars), m.mix.bars * 4, true, 2); if (m.view == 2) { auto t = makePiece (m); t->loop = false; return t; }
-    const int bars = m.loopBars(); const double d = dynNow.load(); return makeTimeline (m.scNotes ((int) par ("sec"), m.prog, bars, d, d, m.col, m.parts()), bars * 4, true, 0);
+    const int bars = m.loopBars ((int) par ("sec")); const double d = dynNow.load(); return makeTimeline (m.scNotes ((int) par ("sec"), m.prog, bars, d, d, m.col, m.parts()), bars * 4, true, 0);
 }
 std::shared_ptr<Timeline> Processor::exportTimeline() const { bool whole = false; { const juce::SpinLock::ScopedLockType l (perfLock); whole = model->view == 3 && perfE.s.split; } if (whole) { auto t = performTimeline(); std::vector<PartEv> P; for (auto& p : t->parts) if (! p.ev.empty()) P.push_back (p); return makeTimeline (std::move (P), t->len, true, 2); } std::vector<std::vector<int>> f; return asShown (*currentTimeline(), f); }   // what drags out: one track for each part in the window
 juce::File Processor::exportDir() const { auto d = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("Crate Exports/Score"); d.createDirectory(); return d; }

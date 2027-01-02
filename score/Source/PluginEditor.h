@@ -7,7 +7,7 @@ namespace cs
 // chords in a row: click one to change its length, or its cross to take it out
 class Strip : public juce::Component, public juce::SettableTooltipClient { public: struct It { juce::String a, b; }; std::vector<It> items; int now = -1; std::function<void (int)> length, remove; void paint (juce::Graphics&) override; void mouseDown (const juce::MouseEvent&) override; int cellW() const { return items.empty() ? 80 : juce::jlimit (44, 84, getWidth() / (int) items.size()); } };
 
-class Editor; class InstrumentPanel;
+class Editor; class InstrumentPanel; class PartDesk;
 struct View : public juce::Component { explicit View (Editor& e) : ed (e) {} virtual void refresh() = 0; virtual void tick() {} Editor& ed; };
 
 class Editor : public juce::AudioProcessorEditor, public juce::DragAndDropContainer, private juce::ChangeListener, private juce::Timer
@@ -15,7 +15,7 @@ class Editor : public juce::AudioProcessorEditor, public juce::DragAndDropContai
 public:
     explicit Editor (Processor&); ~Editor() override; void paint (juce::Graphics&) override; void resized() override; bool keyPressed (const juce::KeyPress&) override;
     void instrument (int n, const juce::String& where, std::function<void (int)> apply);   // opens the instrument page on a sound
-    void show (int v); perf::Ui* performUi(); void say (const juce::String&); void changed (bool sound = true); Model& m() { return *proc.model; }
+    void show (int v); perf::Ui* performUi(); PartDesk& partDesk(); void say (const juce::String&); void changed (bool sound = true); Model& m() { return *proc.model; }
     // every change to the music goes through here, so saving a song at the same moment is safe
     template <typename F> void edit (F fn, bool sound = true) { { const juce::ScopedLock l (proc.modelLock); fn (*proc.model); } changed (sound); }
     Processor& proc; juce::SharedResourcePointer<ScoreLook> looks; ScoreLook& lookNFeel { *looks }; std::unique_ptr<View> views[4]; int view = -1; std::unique_ptr<InstrumentPanel> panel;

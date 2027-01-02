@@ -1,6 +1,7 @@
 // Crate Score - the music: scores, chords, whole pieces and classical passages, worked out the same way as in Crate
 #pragma once
 #include "Ensemble.h"
+#include "Roll.h"
 #include <map>
 #include <set>
 #include <functional>
@@ -46,15 +47,24 @@ inline int chordNote (int root, const Tones& iv, int lo, int k)
 
 struct Part { int i = 0, ins = Str, lo = 60, orig = Str; float g = 0.7f, at = 0, pan = 0; std::string pat[4]; String nm; bool off = false, perc = false; };
 inline float partGain (const Part& p, float dyn) { if (p.off) return 0; const float x = juce::jlimit (0.0f, 1.0f, (dyn - p.at + 0.08f) / 0.16f); return p.g * x * (0.4f + 0.6f * dyn); }
-struct Hit { int n = 0, p[12] {}, len = 0, rep = 1; float acc = 0; };
+struct Hit { int n = 0, p[12] {}, len = 0, rep = 1; float acc = 0; bool own = false; float l[12] {}, at[12] {}, v[12] {}; };   // own: written out in notes, each with its own length, place in the step and strength
 // rolls in drum patterns: which drum, how many hits, over how many sixteenths
 struct RollDef { char c; int drum, hits, span; };
 inline const RollDef* rollOf (char c) { static const RollDef R[] = { { 'b', 2, 2, 1 }, { 'c', 2, 3, 1 }, { 'd', 2, 4, 1 }, { 't', 2, 3, 2 }, { 'v', 2, 6, 2 }, { 'r', 1, 2, 1 }, { 's', 1, 3, 2 }, { 'u', 1, 4, 2 }, { 'k', 0, 2, 1 } }; for (auto& r : R) if (r.c == c) return &r; return nullptr; }
 inline float rollVel (int r, int n) { return n > 1 ? 0.66f + 0.34f * (float) (r + 1) / (float) n : 1.0f; }
 // what one part plays on one sixteenth. Safe on the audio thread
-inline bool stepHit (const Part& p, int sec, int k, const Chord& ch, int col, int key, Hit& h)
+inline int chordBits (const Chord& c) { if (c.n == 0) return roll::triad (c.q); int b = 0; for (int i = 0; i < c.n; ++i) b |= 1 << (((c.iv[(size_t) i] % 12) + 12) % 12); return b; }
+inline int rollPitch (const Part& p, const roll::Note& n, const roll::Head& H, const Chord& ch, int key, bool maj) { if (p.perc) return juce::jlimit (0, 127, roll::base (p.lo, 0) + n.p); const int b = juce::jlimit (0, 63, (int) (n.s / 16)) % H.n; return juce::jlimit (12, 115, roll::base (p.lo, key) + roll::follow (n.p, H.d[b], H.q[b], ch.d, roll::chordMask (ch.d, chordBits (ch)), p.lo < 50, maj)); }
+inline int rollBars (const std::string& s) { roll::Head H; return roll::head (s.c_str(), H) ? H.bars : 0; }
+inline bool stepHit (const Part& p, int sec, int k, const Chord& ch, int col, int key, bool maj, Hit& h)
 {
-    const auto& s = p.pat[sec]; const int L = (int) s.size(); if (L == 0) return false;
+    const auto& s = p.pat[sec]; const int L = (int) s.size(); if (L == 0) return false; h.own = false;
+    if (s[0] == '@')
+    {
+        roll::Head H; if (! roll::head (s.c_str(), H)) return false; const int n = H.bars * 16, i = ((k % n) + n) % n; h.own = true; h.n = 0; h.len = 1; h.rep = 1; h.acc = 0; roll::Note q; const char* c = H.at;
+        while (h.n < 12 && roll::next (c, q)) { if ((int) q.s != i) continue; const int z = rollPitch (p, q, H, ch, key, maj); bool dup = false; for (int j = 0; j < h.n; ++j) dup = dup || (h.p[j] == z && std::abs (h.at[j] - (q.s - (float) i)) < 0.05f); if (dup) continue; h.p[h.n] = z; h.l[h.n] = q.l; h.at[h.n] = q.s - (float) i; h.v[h.n] = (float) q.v / 127.0f; h.acc = std::max (h.acc, h.v[h.n]); h.len = std::max (h.len, (int) std::ceil (q.l)); ++h.n; }
+        return h.n > 0;
+    }
     const int i = ((k % L) + L) % L; const char c = s[(size_t) i]; if (c == '.' || c == '-') return false;
     int l = 1; while (l < L && i + l < L && s[(size_t) (i + l)] == '-') ++l;
     h.n = 0; h.len = l; h.rep = 1; h.acc = i % 8 == 0 ? 1.0f : i % 4 == 0 ? 0.92f : i % 2 == 0 ? 0.82f : 0.7f;
@@ -97,6 +107,7 @@ struct Library
             bool o = false; for (auto& p : s.parts) o = o || ! p.pat[3].empty(); if (! o) for (auto& p : s.parts) p.pat[3] = p.pat[0];
             scores.push_back (std::move (s));
         }
+        if (auto* o = v["was"].getDynamicObject()) for (auto& x : o->getProperties()) if (auto* a = x.value.getArray()) for (auto& i : *a) was[x.name.toString()].push_back ((int) i);
         for (auto& x : *v["patterns"].getArray()) pats.push_back ({ x[0].toString(), x[1].isString() ? x[1].toString().toStdString() : std::string() });
         for (auto& p : v["shapes"].getDynamicObject()->getProperties())
         {
@@ -114,11 +125,13 @@ struct Library
         for (auto& x : n) composers.push_back (x); std::sort (composers.begin(), composers.end(), [] (auto& a, auto& b) { return a.second > b.second; });
     }
     static Part part (const var& y) { Part p; p.ins = p.orig = insFrom (y[0].toString()); p.lo = y[1]; p.g = y[2]; p.at = y[3]; p.pan = y[4]; for (int k = 0; k < 4; ++k) p.pat[k] = y[5].getProperty (secId (k), "").toString().toStdString(); p.nm = y[6].toString(); p.perc = insPerc (p.ins); return p; }
+    std::map<String, std::vector<int>> was;   // where the parts of the older scores went when the drums came out
+    int moved (const String& n, int i, int v) const { if (v >= 2) return i; auto it = was.find (n); return it == was.end() ? i : i >= 0 && i < (int) it->second.size() ? it->second[(size_t) i] : -1; }
     int score (const String& n) const { for (int i = 0; i < (int) scores.size(); ++i) if (scores[(size_t) i].n == n) return i; return -1; }
     const Passage* passage (const String& k) const { auto it = byKey.find (k); return it == byKey.end() ? nullptr : &pass[(size_t) it->second]; }
 };
 
-struct PartMod { int ins = -1, oct = 0, pn = 0; float g = -1, at = -1; bool off = false; };
+struct PartMod { int ins = -1, oct = 0, pn = 0; float g = -1, at = -1, pan = -9; bool off = false; String nm, src; std::string rl[4]; };   // src: a part from another score, "Iron Coast|3", or "-" for an empty one. rl: sections written out in notes
 
 struct Slot { String k; int ins = -1, oct = 0; float g = 0.8f; bool off = false, lock = false; char tw = 'n'; int seed = 1; };
 constexpr const char* kRoles = "mhbp";
@@ -175,13 +188,51 @@ public:
     /* parts */
     std::vector<Part> parts (const String& n = {}) const
     {
-        const String nm = n.isEmpty() ? score : n; auto P = def (nm).parts; auto it = mods.find (nm);
-        for (auto& p : P) { if (it != mods.end()) { auto m = it->second.find (p.i); if (m != it->second.end()) { const auto& q = m->second; if (q.ins >= 0) p.ins = q.ins; p.lo += 12 * q.oct; if (q.g >= 0) p.g = q.g; if (q.at >= 0) p.at = q.at; p.off = q.off; if (q.pn > 0 && q.pn < (int) lib.pats.size()) for (auto& s : p.pat) s = lib.pats[(size_t) q.pn].p; } } p.perc = insPerc (p.ins); }
+        const String nm = n.isEmpty() ? score : n; auto P = def (nm).parts; auto it = mods.find (nm); if (it == mods.end()) return P;
+        for (auto& m : it->second) if (m.first >= (int) P.size() && m.second.src.isNotEmpty() && P.size() < 24) { Part p; p.i = (int) P.size(); P.push_back (p); }
+        for (auto& p : P)
+        {
+            auto m = it->second.find (p.i); if (m == it->second.end()) continue; const auto& q = m->second; if (q.src.isNotEmpty()) { const int i = p.i; p = source (q.src); p.i = i; }
+            if (q.ins >= 0) p.ins = q.ins; p.lo += 12 * q.oct; if (q.g >= 0) p.g = q.g; if (q.at >= 0) p.at = q.at; if (q.pan > -2) p.pan = q.pan; if (q.nm.isNotEmpty()) p.nm = q.nm; p.off = q.off; if (q.pn > 0 && q.pn < (int) lib.pats.size()) for (auto& s : p.pat) s = lib.pats[(size_t) q.pn].p; for (int k = 0; k < 4; ++k) if (! q.rl[k].empty()) p.pat[k] = q.rl[k]; p.perc = insPerc (p.ins);
+        }
         return P;
     }
     struct HC { double t; int root; char q; }; struct Harm { double len = 16; std::vector<HC> L; String k;
         const HC& at (double t) const { t = std::fmod (std::fmod (t, len) + len, len); const HC* r = &L[0]; for (auto& q : L) if (q.t <= t + 1e-6) r = &q; else break; return *r; } };
     PartMod& mod (int i) { return mods[score][i]; }
+    // a part from any score, or an empty one
+    Part source (const String& s) const
+    {
+        const int a = lib.score (s.upToLastOccurrenceOf ("|", false, false)), b = s.fromLastOccurrenceOf ("|", false, false).getIntValue(); if (a >= 0 && b >= 0 && b < (int) lib.scores[(size_t) a].parts.size()) return lib.scores[(size_t) a].parts[(size_t) b];
+        Part p; p.ins = p.orig = Piano; p.lo = 60; p.nm = "New part"; for (auto& x : p.pat) x = "@4;0m;"; return p;
+    }
+    int written() const { return (int) def().parts.size(); }   // parts from here up are ones you added
+    int addPart (const String& src) { const int i = (int) parts().size(); if (i >= 24) return -1; auto& q = mods[score][i]; q = PartMod(); q.src = src; return i; }
+    void removePart (int i) { if (i < written()) return; auto& M = mods[score]; M.erase (i); for (int k = i + 1; k < 64; ++k) { auto it = M.find (k); if (it != M.end()) { M[k - 1] = it->second; M.erase (k); } } }
+    void swapPart (int i, const String& src) { auto& q = mod (i); const float g = q.g; const bool off = q.off; q = PartMod(); if (i >= written() || src != score + "|" + String (i)) q.src = src; q.g = g; q.off = off; }
+
+    /* a part's section as notes you can edit: what it plays over the progression */
+    struct Shown { int bars = 4; std::vector<Chord> chords; std::vector<roll::Note> n; bool mine = false; };
+    std::vector<Chord> over (int bars) const { const auto L = line (prog); std::vector<Chord> o; for (int b = 0; b < bars; ++b) o.push_back (L.empty() ? Chord() : L[(size_t) b % L.size()]); return o; }
+    Shown notesOf (int i, int sec, int bars = 0) const
+    {
+        Shown o; const auto P = parts(); if (i < 0 || i >= (int) P.size()) return o; const auto& p = P[(size_t) i]; const auto& s = p.pat[sec]; auto it = mods.find (score); if (it != mods.end()) { auto m = it->second.find (i); o.mine = m != it->second.end() && ! m->second.rl[sec].empty(); }
+        const int own = s.empty() ? 1 : s[0] == '@' ? rollBars (s) : juce::jmax (1, (int) s.size() / 16), L = (int) line (prog).size(); o.bars = bars > 0 ? bars : juce::jlimit (1, 8, juce::jmax (own, L <= 1 ? 1 : L <= 2 ? 2 : L <= 4 ? 4 : 8)); o.chords = over (o.bars); Hit h;
+        for (int k = 0; k < o.bars * 16; ++k)
+        {
+            if (! stepHit (p, sec, k, o.chords[(size_t) k / 16], col, key, maj, h)) continue;
+            if (h.own) for (int j = 0; j < h.n; ++j) o.n.push_back ({ (float) k + h.at[j], h.l[j], h.p[j], juce::roundToInt (h.v[j] * 127) });
+            else for (int r = 0; r < h.rep; ++r) for (int j = 0; j < h.n; ++j) o.n.push_back ({ (float) k + (float) (r * h.len) / (float) h.rep, (float) h.len / (float) h.rep, h.p[j], juce::roundToInt (h.acc * rollVel (r, h.rep) * 127) });
+        }
+        return o;
+    }
+    static std::string num (double v) { String s (v, 3); while (s.endsWithChar ('0')) s = s.dropLastCharacters (1); if (s.endsWithChar ('.')) s = s.dropLastCharacters (1); return s.toStdString(); }
+    void setNotes (int i, int sec, const Shown& x)
+    {
+        const auto P = parts(); if (i < 0 || i >= (int) P.size()) return; const auto& p = P[(size_t) i]; const int b = p.perc ? roll::base (p.lo, 0) : roll::base (p.lo, key); std::string t = "@" + std::to_string (x.bars) + ";"; for (auto& c : x.chords) { t += std::to_string (c.d); t += c.q; } t += ";"; bool first = true;
+        auto N = x.n; std::stable_sort (N.begin(), N.end(), [] (auto& a, auto& c) { return a.s < c.s; }); for (auto& n : N) { if (n.s < 0 || n.s >= (float) (x.bars * 16)) continue; if (! first) t += ' '; first = false; t += num (n.s) + "," + num (juce::jmax (0.1f, n.l)) + "," + std::to_string (n.p - b) + "," + std::to_string (juce::jlimit (1, 127, n.v)); }
+        mod (i).rl[sec] = t;
+    }
     int patOf (int i) const { auto a = mods.find (score); if (a == mods.end()) return 0; auto b = a->second.find (i); return b == a->second.end() ? 0 : b->second.pn; }
 
     // the whole thing as notes: section, chords, bars
@@ -195,8 +246,9 @@ public:
             PartEv o; o.i = p.i; o.ins = p.ins; o.nm = p.nm; o.g = p.g; o.pan = p.pan; o.perc = p.perc; Hit h;
             for (int k = 0; k < bars * 16; ++k)
             {
-                const auto ci = (size_t) (k / 16) % L.size(); const double dyn = d0 + (d1 - d0) * k / (bars * 16); if (! stepHit (p, sec, k, L[ci], colour, key, h)) continue;
+                const auto ci = (size_t) (k / 16) % L.size(); const double dyn = d0 + (d1 - d0) * k / (bars * 16); if (! stepHit (p, sec, k, L[ci], colour, key, maj, h)) continue;
                 const double x = juce::jlimit (0.0, 1.0, (dyn - p.at + 0.08) / 0.16), g = x * (0.4 + 0.6 * dyn); if (g < 0.05) continue;
+                if (h.own) { for (int j = 0; j < h.n; ++j) o.ev.push_back ({ (k + h.at[j]) / 4.0, std::min ((double) h.l[j], bars * 16.0 - k) / 4.0 * (h.l[j] > 2 ? 0.98 : 0.86), h.p[j], (int) std::max (12.0, jround (127 * h.v[j] * (0.35 + 0.65 * g * (0.45 + 0.55 * dyn)))) }); continue; }
                 const int e = (k + h.len - 1) / 16; const bool cut = e != k / 16 && id[(size_t) e % L.size()] != id[ci]; const int last = cut ? 16 - k % 16 : h.len;
                 for (int r = 0; r < h.rep; ++r) for (int j = 0; j < h.n; ++j) o.ev.push_back ({ k / 4.0 + r * h.len / 4.0 / h.rep, h.rep > 1 ? h.len / 4.0 / h.rep * 0.8 : last / 4.0 * (h.len > 2 ? 0.98 : 0.8), h.p[j], (int) std::max (12.0, jround (127 * h.acc * rollVel (r, h.rep) * (0.35 + 0.65 * g * (0.45 + 0.55 * dyn)))) });
             }
@@ -204,7 +256,7 @@ public:
         }
         return out;
     }
-    int loopBars() const { const int L = (int) line (prog).size(); return juce::jmin (16, L < 4 && L > 0 && 4 % L == 0 ? 4 : juce::jmax (1, L)); }
+    int loopBars (int sec = -1) const { const int L = (int) line (prog).size(); int b = juce::jmin (16, L < 4 && L > 0 && 4 % L == 0 ? 4 : juce::jmax (1, L)); if (sec >= 0) { int r = 0; for (auto& p : parts()) if (! p.off) r = juce::jmax (r, rollBars (p.pat[sec])); while (b < r && b <= 8) b *= 2; } return b; }
 
     /* whole pieces */
     static juce::uint32 roll() { return 1u + (juce::uint32) juce::Random::getSystemRandom().nextInt (9998); }
@@ -364,16 +416,17 @@ public:
     /* saving */
     var toVar() const
     {
-        auto* o = new juce::DynamicObject(); o->setProperty ("v", 1); o->setProperty ("view", view); o->setProperty ("score", score); o->setProperty ("col", col); o->setProperty ("write", write); o->setProperty ("own", own); o->setProperty ("prog", chords (prog));
-        auto* M = new juce::DynamicObject(); for (auto& a : mods) { auto* q = new juce::DynamicObject(); for (auto& b : a.second) { auto* p = new juce::DynamicObject(); p->setProperty ("ins", b.second.ins < 0 ? String() : insId (b.second.ins)); p->setProperty ("oct", b.second.oct); p->setProperty ("pn", b.second.pn); p->setProperty ("g", b.second.g); p->setProperty ("at", b.second.at); p->setProperty ("off", b.second.off); q->setProperty (String (b.first), var (p)); } M->setProperty (a.first, var (q)); } o->setProperty ("mods", var (M));
+        auto* o = new juce::DynamicObject(); o->setProperty ("v", 2); o->setProperty ("view", view); o->setProperty ("score", score); o->setProperty ("col", col); o->setProperty ("write", write); o->setProperty ("own", own); o->setProperty ("prog", chords (prog));
+        auto* M = new juce::DynamicObject(); for (auto& a : mods) { auto* q = new juce::DynamicObject(); for (auto& b : a.second) { auto* p = new juce::DynamicObject(); p->setProperty ("ins", b.second.ins < 0 ? String() : insId (b.second.ins)); p->setProperty ("oct", b.second.oct); p->setProperty ("pn", b.second.pn); p->setProperty ("g", b.second.g); p->setProperty ("at", b.second.at); p->setProperty ("off", b.second.off); if (b.second.pan > -2) p->setProperty ("pan", b.second.pan); if (b.second.nm.isNotEmpty()) p->setProperty ("nm", b.second.nm); if (b.second.src.isNotEmpty()) p->setProperty ("src", b.second.src); for (int k = 0; k < 4; ++k) if (! b.second.rl[k].empty()) p->setProperty (String ("rl") + secId (k), String (b.second.rl[k])); q->setProperty (String (b.first), var (p)); } M->setProperty (a.first, var (q)); } o->setProperty ("mods", var (M));
         o->setProperty ("piece", secs (piece)); o->setProperty ("shape", shape); o->setProperty ("loop", pieceLoop); o->setProperty ("mix", mix.toVar()); auto* X = new juce::DynamicObject(); for (auto& m : mixes) X->setProperty (m.first, m.second.toVar()); o->setProperty ("mixes", var (X)); auto* Y = new juce::DynamicObject(); for (auto& m : myShapes) Y->setProperty (m.first, secs (m.second)); o->setProperty ("shapes", var (Y)); auto* W = new juce::DynamicObject(); for (auto& m : mySounds) W->setProperty (m.first, m.second); o->setProperty ("sounds", var (W)); return var (o);
     }
     void fromVar (const var& v)
     {
         if (! v.isObject()) return; view = juce::jlimit (0, 3, (int) v.getProperty ("view", 0)); const String s = v.getProperty ("score", "Iron Coast").toString(); if (lib.score (s) >= 0) score = s; col = juce::jlimit (0, 3, (int) v.getProperty ("col", 0)); write = v.getProperty ("write", false); own = v.getProperty ("own", false); prog = chords (v["prog"]); if (prog.empty()) prog = defaultProg (score);
-        mods.clear(); if (auto* M = v["mods"].getDynamicObject()) for (auto& a : M->getProperties()) if (auto* q = a.value.getDynamicObject()) for (auto& b : q->getProperties()) { PartMod p; p.ins = insFrom (b.value["ins"].toString(), -1); p.oct = juce::jlimit (-2, 2, (int) b.value["oct"]); p.pn = juce::jlimit (0, (int) lib.pats.size() - 1, (int) b.value["pn"]); p.g = b.value["g"]; p.at = b.value["at"]; p.off = b.value["off"]; mods[a.name.toString()][b.name.toString().getIntValue()] = p; }
-        piece = secs (v["piece"]); if (piece.empty()) piece = freshShape ("Film cue"); shape = v["shape"].toString(); pieceLoop = v["loop"]; mix = Mix::from_ (v["mix"]); mixes.clear(); if (auto* X = v["mixes"].getDynamicObject()) for (auto& m : X->getProperties()) mixes[m.name.toString()] = Mix::from_ (m.value); myShapes.clear(); if (auto* Y = v["shapes"].getDynamicObject()) for (auto& m : Y->getProperties()) { auto L = secs (m.value); if (! L.empty()) myShapes[m.name.toString()] = L; } mySounds.clear(); if (auto* W = v["sounds"].getDynamicObject()) for (auto& m : W->getProperties()) mySounds[m.name.toString()] = m.value.toString();
+        mods.clear(); if (auto* M = v["mods"].getDynamicObject()) for (auto& a : M->getProperties()) if (auto* q = a.value.getDynamicObject()) for (auto& b : q->getProperties()) { PartMod p; p.ins = insFrom (b.value["ins"].toString(), -1); p.oct = juce::jlimit (-2, 2, (int) b.value["oct"]); p.pn = juce::jlimit (0, (int) lib.pats.size() - 1, (int) b.value["pn"]); p.g = b.value["g"]; p.at = b.value["at"]; p.off = b.value["off"]; p.pan = (float) b.value.getProperty ("pan", -9); p.nm = b.value["nm"].toString(); p.src = b.value["src"].toString(); for (int k = 0; k < 4; ++k) { p.rl[k] = b.value.getProperty (String ("rl") + secId (k), "").toString().toStdString(); roll::Head H; if (! roll::head (p.rl[k].c_str(), H)) p.rl[k].clear(); } const int i = lib.moved (a.name.toString(), b.name.toString().getIntValue(), (int) v.getProperty ("v", 1)); if (i >= 0) mods[a.name.toString()][i] = p; }
+        piece = secs (v["piece"]); if (piece.empty()) piece = freshShape ("Film cue"); shape = v["shape"].toString(); pieceLoop = v["loop"]; mix = Mix::from_ (v["mix"]); mixes.clear(); if (auto* X = v["mixes"].getDynamicObject()) for (auto& m : X->getProperties()) mixes[m.name.toString()] = Mix::from_ (m.value); myShapes.clear(); if (auto* Y = v["shapes"].getDynamicObject()) for (auto& m : Y->getProperties()) { auto L = secs (m.value); if (! L.empty()) myShapes[m.name.toString()] = L; } if ((int) v.getProperty ("v", 1) < 2) { for (auto& q : piece) moveWho (q); for (auto& m : myShapes) for (auto& q : m.second) moveWho (q); } mySounds.clear(); if (auto* W = v["sounds"].getDynamicObject()) for (auto& m : W->getProperties()) mySounds[m.name.toString()] = m.value.toString();
     }
+    void moveWho (Sec& q) const { if (isMix (q)) return; std::map<int, int> w; for (auto& x : q.who) { const int i = lib.moved (orchestra (q), x.first, 1); if (i >= 0) w[i] = x.second; } q.who = w; }
     static var secs (const std::vector<Sec>& L) { juce::Array<var> a; for (auto& s : L) a.add (s.toVar()); return a; }
     static std::vector<Sec> secs (const var& v) { std::vector<Sec> o; if (auto* a = v.getArray()) for (auto& x : *a) if (o.size() < 26) o.push_back (Sec::from (x)); return o; }
     static var chords (const std::vector<Chord>& L) { juce::Array<var> a; for (auto& c : L) a.add (c.toVar()); return a; }
