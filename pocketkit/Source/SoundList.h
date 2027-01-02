@@ -10,7 +10,7 @@ public:
     std::function<void (const juce::String&, bool put)> onPick;
     SoundList (Processor& p, Filter& f) : proc (p), filter (f)
     {
-        const char* n[3] = { "Similar", "All", "Favourites" };
+        const char* n[3] = { "Similar", "All", "Favorites" };
         for (int i = 0; i < 3; ++i) { auto* c = tabs.add (new Chip (n[i])); c->onClick = [this, i] { mode = i; refresh(); }; addAndMakeVisible (c); }
         list.setModel (this); list.setRowHeight (34); list.setTitle ("Sounds");
         addAndMakeVisible (list);

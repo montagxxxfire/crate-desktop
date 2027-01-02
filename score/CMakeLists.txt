@@ -1,6 +1,6 @@
 # Crate Score: Crate's orchestra, classical library and piece builder as an instrument plug-in (VST3, and AU on the Mac)
 cmake_minimum_required(VERSION 3.22)
-project(CrateScore VERSION 2.2.0 LANGUAGES C CXX)
+project(CrateScore VERSION 2.2.1 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJC OBJCXX)
 endif()

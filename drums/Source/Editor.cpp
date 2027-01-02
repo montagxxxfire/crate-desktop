@@ -190,7 +190,7 @@ Editor::Editor (Processor& p) : AudioProcessorEditor (p), proc (p), plot (*this)
     }
     for (auto* id : { "tune", "decay", "tone", "vel", "out" }) { auto* k = live.add (new Knob (proc.params.getParameter (id)->getName (20), look::gold)); addAndMakeVisible (k); att.push_back (std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (proc.params, id, *k)); }
     batt.push_back (std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.params, "gate", gate)); batt.push_back (std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.params, "poly", poly));
-    pic = proc.picture(); seen = proc.version; seenLoads = proc.loads; build(); setResizable (true, true); setResizeLimits (960, 620, 1700, 1150); setSize (1040, 700); startTimerHz (30);
+    pic = proc.picture(); seen = proc.version; seenLoads = proc.loads; build(); setResizable (true, true); setResizeLimits (960, 620, 1700, 1150); setSize (1040, 700); refresh(); startTimerHz (30);
 }
 Editor::~Editor() { setLookAndFeel (nullptr); }
 

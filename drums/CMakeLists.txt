@@ -1,7 +1,7 @@
 # Crate Kick and Crate Snare: PocketKit's kick and snare designers as plug-ins of their own, with samples stacked on top.
 # Both come from the same source. The designers themselves are PocketKit's files, so the two always sound alike.
 cmake_minimum_required(VERSION 3.22)
-project(CrateDrums VERSION 1.1.0 LANGUAGES C CXX)
+project(CrateDrums VERSION 1.1.1 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJC OBJCXX)
 endif()

@@ -2,7 +2,7 @@
 # Its sounds are Lowlife's, Highlife's, Longlight's and Solstice's own engines and presets, and PocketKit's studio drums, read from their folders beside this one:
 # change one of those and Crate Drop has the change the next time it's built. The styles and rhythms come from Crate's page (tables.js).
 cmake_minimum_required(VERSION 3.22)
-project(CrateDrop VERSION 1.1.0 LANGUAGES C CXX)
+project(CrateDrop VERSION 1.1.1 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJC OBJCXX)
 endif()

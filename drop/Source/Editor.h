@@ -53,7 +53,7 @@ private:
 class Page : public juce::Component, public juce::FileDragAndDropTarget, private juce::ChangeListener, private juce::Timer
 {
 public:
-    static constexpr int W = 1140, H = 800; explicit Page (Processor&); ~Page() override; void paint (Graphics&) override; void resized() override; void refresh(); bool keyPressed (const juce::KeyPress&) override; bool keyStateChanged (bool) override; void say (const String&);
+    static constexpr int W = 1140, H = 826; explicit Page (Processor&); ~Page() override; void paint (Graphics&) override; void resized() override; void refresh(); bool keyPressed (const juce::KeyPress&) override; bool keyStateChanged (bool) override; void say (const String&);
     bool isInterestedInFileDrag (const StringArray&) override; void fileDragMove (const StringArray&, int, int) override; void fileDragExit (const StringArray&) override; void filesDropped (const StringArray&, int, int) override;
     void edit (std::function<void (Drop&)> f) { proc.mark(); f (proc.d); proc.push(); } void select (int i) { sel = i; notes.pick = -1; refresh(); } int phrase() const { return juce::jlimit (0, proc.d.cells() - 1, sel); } void keep (Line N); StringArray files (const std::function<juce::File()>&); void hearSoon(); void hitMenu (int row); void crateMenu (juce::PopupMenu&, const String& instrument, std::function<void (juce::File)>); void chooseFile (std::function<void (juce::File)>);
     Processor& proc; int sel = 0, tab = 0; bool one = false, drumsFx = false, logic = false;
