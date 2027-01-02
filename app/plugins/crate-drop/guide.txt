@@ -1,0 +1,52 @@
+CRATE DROP 1.1
+
+Writes drops: a call, something that answers it, and drums underneath. It works in any DAW as a VST3 or Audio Unit. Put it on an instrument track.
+
+It has all of Lowlife, Highlife, Longlight and Solstice inside it (over 1,200 sounds), PocketKit's studio drums, a sampler, and it can run the plug-in instruments you own. You don't need the synths installed to hear them here. You do need them installed for the tracks you drag into your session.
+
+FAST: LET IT WRITE ONE
+
+1. Pick a style at the top: neurofunk, jump-up, rollers, dubstep, house and more.
+2. New drop writes notes, picks sounds and makes a beat. Press it until you like one.
+3. Vary keeps the call and changes the answers. Second drop keeps the call and gives you another shape for later in the tune.
+4. Lock a voice to keep it while you change the rest.
+
+FAST: BUILD ONE FROM NOTHING
+
+1. Press Blank. The phrases are laid out, empty, over a plain beat.
+2. Pick a rhythm, then a tune. They're separate, so you can swap one and keep the other.
+3. Press Answer it. The next phrase answers the first: it speaks where there's room and turns the tune round.
+4. Drag a phrase onto another to copy it there.
+5. Record loops the phrase and writes down what you play on a MIDI keyboard, or on A S D F G H J K L. Those keys stay in key. Z and X change octave.
+
+WRITE
+
+Click to add a note, drag to move it, drag its end to stretch it, double-click to remove it. Every A changes all the phrases with that letter; Just this one changes only the phrase you're on. The row underneath changes the whole line at once.
+
+EFFECTS
+
+Tap one to add it to a phrase: opens up, talks, wobbles, tape stop, dives and so on. You can also draw a curve for filter, echo, reverb, pan, distortion or volume.
+
+DRUMS
+
+Click steps to write the beat. Use the arrows beside a drum to step through sounds, or drop your own file on a row.
+
+MIX
+
+Level everything brings each sound to the same loudness, keeps one clean sub in the middle and makes the voices step back for the kick. Sub, Duck and Drum push set how much. Each voice has a fader, pan, mute and solo. If you change a sound in another plug-in's own window, press Listen again.
+
+SOUNDS
+
+Click a voice's name to choose from Lowlife, Solstice, Highlife, sounds you saved in them, Crate Instrument, one-shots or your own plug-ins. Drop a sample on a voice to play it in the sampler.
+
+GETTING IT INTO ABLETON
+
+Drag the whole drop beside your tracks. Each voice gets a MIDI track with its notes and its instrument, and each one-shot and drum gets a Simpler. Drag drum rack gives you the kit as a Drum Rack.
+
+GETTING IT INTO LOGIC
+
+Switch to Logic at the bottom. Drag the drop's MIDI tracks into the tracks area. Put the sounds in Logic saves each synth sound in that plug-in's preset menu, in a folder called Crate Drop.
+
+AUDIO
+
+Drag audio gives you the whole drop as one loop, and Drag stems gives you a loop for each voice. These have the effects, the movement and the whole mix in them. MIDI tracks don't: they carry the notes, the sounds and the levels.

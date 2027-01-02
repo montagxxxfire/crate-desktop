@@ -1,4 +1,34 @@
-PocketKit 2.1
+PocketKit 2.6
+
+New in 2.6
+Grooves: 355 ready-made ones for the Acoustic drummer, from 71 players. See Acoustic drummer below.
+Full designer: everything in Crate Kick and Crate Snare is now inside PocketKit. Open the Kick or Snare page and press Full designer. Stack up to four samples on the sound you drew, shape each one, finish them together, and use their presets. It plays on the pad as you change it, and it's saved with your song. Back to the kit closes it.
+What plays: In the kit, at the top right, has a switch for each part: Pads, Ghosts, Break and Perc loop. Just this page makes Play in this window play only the page you're on. Your DAW always plays everything that's lit.
+Break Chop: the page that was called Jungle.
+
+New in 2.4
+Ghosts: a row under the eight pads for quiet strokes between the main hits.
+- The arrows choose which drum: a mix, snare, kick, rim, hat, tom, perc, clap or open hat.
+- The dice writes ghosts that fit the beat you have. Click the row's name to ask for a few, some or lots, or to move quiet hits already on the pads down here.
+- Click steps to draw your own. Right-click one to change its drum or how loud it is. The slider sets how loud they all are.
+- They play on voices of their own, so a ghost never cuts the main hit short. They go out with the MIDI.
+Fills: 17 styles, in groups. Toms: Tom run, Round the toms, Tom tumble, Tom ruffs, Big toms, Climb. Snare: Snare roll, Flam march, Speed up, Ghost chatter. Whole kit: Linear, Break turn. Electronic: Build, Drop, Stutter, Shuffle, Machine gun. A fill can last a beat, two, three or the whole bar. Press Fill again for another version.
+Flams and pitch: Alt-click a step until it shows a bar at its left edge for a flam. Hold Shift and right-drag a step up or down to tune that hit alone.
+Acoustic drummer: a new page, below. Drummers made with earlier versions keep their part and their settings, and sound fuller.
+
+Acoustic drummer
+1. Click Groove and pick one. There are 355, in nine groups from jungle to jazz, each with a picture of its first bar. Search by name, player or style, press the words along the top to narrow them down, and keep the ones you like with the heart. The arrows step through whatever the list is showing.
+2. New take plays it again, differently. Played by, Drum kit and Recorded change who plays it, on what, and how it was recorded.
+3. Busy, Ghost notes, Fills, Swing and Looseness are the performance. The menu beside them chooses the kind of fill.
+4. Click a drum in the picture to hear it. Its knobs are on the right. Room, Tape and Feel are beside them.
+
+Make it yours
+- Press Notes to see every stroke. Click to add or remove one, right-drag for how hard, and Alt-click for a flam, drag, double, buzz or rimshot.
+- Keep kick, Keep snare, Keep hats and Keep toms hold that part still while everything else changes, even when you pick another groove. Anything you draw is kept for you. A gold lock shows what's kept.
+- Right-click a drum, or its name on the Notes side, to borrow that part from any other player, or to make it busier, barer, earlier, later, backwards, or straight eighths.
+- This bar copies a bar to the others, or changes just that one.
+- Save, then Save to my grooves, puts it under Mine in the list, with its kit and its recording. They're files in Music/PocketKit/Grooves.
+Use on pads puts the kit on the eight pads. Chop it up opens the take on the Break page.
 
 New in 2.1
 Drum Rack: the rack now plays what you hear. Each pad is the drum after its level, pan, room, drive and output, the break comes along as its own pads, and the MIDI plays them. Kits made with 2.0 went through effects left over from Ableton's own kit, so make those racks again.
@@ -19,18 +49,18 @@ Grow opens variations of the drum you picked. The leaf on each row does the same
 New beat writes another beat in this style. Sounds has New kit, new samples, and Grow the whole kit.
 
 The first row: Sound map, Kick, Snare, Acoustic drummer, Break, Perc loop
-As in 1.2.
+Find a sound, design a kick or snare, have a break played, cut one up, or build a percussion loop.
 
 The second row: other ways to write
 Rings: the beat as circles. Turn a ring to shift it.
 Genre map: stand between genres to blend them.
 Bounce: balls that hit the drums.
 Words: type something and hear its rhythm.
-Jungle: write a break or load one, and cut it up.
+Break Chop: write a break or load one, and cut it up.
 Tap: play it in from pads, keys or MIDI.
 Inspire me throws the open page somewhere new. Locked rows stay as they are.
 
-Jungle
+Break Chop
 1. Choose a break, or Write my own.
 2. It is cut into 16 slices. Click a slice to hear and pick it.
 3. Click steps to place it. Click a filled step to change it, right-click to clear it, scroll to swap its slice.

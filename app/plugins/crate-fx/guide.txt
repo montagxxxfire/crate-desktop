@@ -1,7 +1,7 @@
-Crate FX 3.1
+Crate FX 3.3
 
 What it is
-Every Crate effect in one plug-in: 32 effects, 277 chains, 273 presets for single effects, and all of Crate's modulators. It was called Crate Bass, then Crate Dubplate. Projects that use either, or an earlier Crate FX, open with the same sound.
+Every Crate effect in one plug-in: 33 effects, 277 chains, 303 presets for single effects, and all of Crate's modulators. It was called Crate Bass, then Crate Dubplate. Projects that use either, or an earlier Crate FX, open with the same sound.
 
 Start
 1. Put Crate FX on an audio or instrument track.
@@ -23,9 +23,16 @@ Press XY pad, at the top. There is an effect in each corner, and the middle is y
 - Click an effect's name to put another one in that corner. There are 18: pieces, heat, space and tone.
 - Hold: on, the dot stays where you leave it. Off, it springs back to the middle when you let go, for throws and fills.
 - Moves lets the dot travel by itself in time with the song: ten paths, from eight bars to a sixteenth note.
-- 26 sounds to start with, Random for four new effects, and Save for your own.
+- 142 sounds to start with, in 15 groups: build-ups, fills, drums, bass, vocals, dance floor, trap and drill, ambient, strange ones and more. Click the name for the list. It has search, favorites, and a picture of all four corners. Random gives you four new effects, and Save keeps your own under Mine.
 - After effects or Before effects sets where the pad sits in the chain.
 Everything on it can be automated in your DAW.
+
+Convolution
+Add it from + Add effect, under Space. It plays your sound inside another one.
+- Sound of: 83 to choose from. Rooms, halls, plates and springs, guitar cabs, bass cabs, drums and cymbals, odd places, and things that aren't places.
+- Your own sound, at the end of the list, opens any audio file. It is kept with your project.
+- For a guitar or bass cab, turn Mix all the way up, or start from one of the cab presets.
+- Length stretches or shortens it, Backwards turns it round, and Low cut keeps the low end clear.
 
 Modulators
 Add up to eight. Each one can move several settings and macros at once.

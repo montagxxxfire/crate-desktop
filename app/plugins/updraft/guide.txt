@@ -1,0 +1,74 @@
+UPDRAFT 2.0
+
+Makes risers, impacts, downers and whooshes, to exactly the length you need. It works in any DAW as a VST3 or Audio Unit, and it's also in Crate under Risers.
+
+QUICK START
+
+1. Put it on an instrument track and pick a sound at the top. There are 82.
+2. Drag the white dot above the picture to set how long it takes to get there. It counts in bars at your song's tempo.
+3. Drag it all, the lift, or the impact straight into your song. The end of the lift goes on the bar line where the drop lands.
+Click one of those buttons instead to save the file. They go in Music/Crate Exports/Updraft.
+
+What you hear is exactly what you drag out. The lift is the part that goes up, and the impact is the part that lands.
+
+DRAW IT
+
+Each coloured hill is one layer. Click a hill, or its row under the picture, then drag across the picture to draw how that layer goes.
+- Loudness: how loud it is from start to end.
+- Pitch: how high it climbs. Draw a dip and it dips. Lifts only.
+- Tone: how open it sounds, from under water to wide open.
+The little shapes beside them are places to start from. Clear puts the layer back to what it did before.
+
+THE LAYERS
+
+- + Lift and + Impact add one. Up to four lifts and three impacts.
+- Drag the line in a row for how loud it is. S plays it by itself, M silences it, and x takes it out.
+- The middle panel is what the layer is made of. Press a name to change it, and its own dials are underneath.
+- Comes in brings a lift in late.
+
+YOUR CRATE SOUNDS
+
+Pick from Crate opens every sound in your Crate library, sorted the way Crate sorts it. Click one to hear it, double-click to use it in this layer, or put it in a new lift or impact.
+- A lift stretches the sound to fit and pulls it upward. An impact plays it as it is.
+- Open the Crate app once with your folders added. After that the list is there even when Crate is closed.
+- Open a file, or drop a file on the window, for anything else. It's saved inside your project.
+
+PLAYING IT
+
+- With Follow the keys off, C plays all of it, D the lift and E the impact, in any octave.
+- With it on, every key plays the whole sound in that key, and it stays in time. Choose whether the keys play all of it, the lift, or the impact.
+- Keys, beside a layer's octave, decides whether that layer moves with the note or stays put.
+- Stop when I let go ends it with your finger.
+The first time you play a note it can take a moment to be ready. After that it's instant.
+
+THE EIGHT DIALS
+
+Small moves change the mood, big moves make it a different sound. Your DAW can automate them.
+- Tension: how far everything climbs.
+- Heat: distortion that builds to the top.
+- Air: from under water to sparkling.
+- Width: from one point to all around you.
+- Pulse: chops it in time, faster as it goes.
+- Chaos: repeats, jumps and breakages.
+- Space: from dry to a cathedral.
+- Weight: how big the impact is.
+Double-click one to put it back.
+
+THE SOUND LIST
+
+Click the name at the top, or press Command+F to search.
+- Groups are down the left with how many are in each. Favorites holds the ones you've put a heart on, and Mine the ones you've saved.
+- The words across the top narrow the list, and you can press more than one.
+- Your computer keyboard keeps playing notes from your DAW. It only types while the search box is lit.
+
+MORE
+
+- The shapes at the top right: lift and impact, just one of them, fall, impact and fall, and whoosh.
+- Drag the small bar beside the white line to the left for a moment of silence before the impact.
+- Drag the number at the bottom right of the picture for how long it rings.
+- Surprise me makes a new sound from parts that go together. Another take keeps the settings and rolls the dice on the details.
+- Save keeps yours under Mine, in every project. Undo goes back sixteen steps.
+
+FROM VERSION 1
+
+Your songs and saved sounds open as they were. Rise is now the lift, Hit is the impact, and the Impact dial is called Weight.

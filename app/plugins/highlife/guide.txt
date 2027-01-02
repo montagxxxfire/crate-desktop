@@ -1,0 +1,40 @@
+HIGHLIFE 2.0
+
+Leads, plucks, bells, keys, stabs and phrases: the bright half of Lowlife. It works in any DAW as a VST3 or Audio Unit, and it's also an instrument inside Crate.
+
+This is a new synth. The pad synth that used to be called Highlife is now Longlight. If a song of yours uses it, install Longlight as well.
+
+THE SOUND
+
+- Wave A and Wave B: pick a wave, then drag its picture. Across detunes the voices, up bends the wave.
+- Strike is what hits the note: a mallet, a plectrum, glass, wood, breath and more. Across is how hard, up is how long it rings.
+- Shine: drag the gold dot for how bright the sound is, and up for a peak. Drag the blue dot up for air on top. Movement opens it is how far each note opens the brightness.
+- Effects: drag a bar for how much. What sits beside it is its time, speed or type. Duck dips the sound on every beat.
+
+THE EIGHT MACROS
+
+Bright, Pluck, Sparkle, Vibrato, Glide, Wide, Space and Lift. At zero they change nothing. They're the plug-in's first eight controls, so a controller finds them.
+
+PHRASE
+
+Turn it on and hold a chord. The phrase plays it, one note at a time.
+- Rows are the notes of your chord, lowest first. After the top one it starts again an octave up.
+- Click to add a note. Click it again to take it away. Drag it up or down to move it.
+- Drag its right end to hold it longer. Pull that end up to slide into the next note.
+- Force is how hard each step is played.
+- Up, Down, Bounce and the others write a phrase for you. New idea makes one up.
+- Starts with Key begins when you play. Song keeps it in step with your project.
+
+HANDS
+
+Vibrato that waits before it starts, a scoop into each note, glide, and a harmony that always stays in the key you pick.
+
+SHAPE, LFOS AND MATRIX
+
+Shape has the volume and the movement: drag the dots. Two LFOs move in time or freely. The Matrix sends anything anywhere, eight at a time.
+
+FASTER
+
+- Dice makes a new pluck, lead, stab, bell or key sound. Vary changes yours a little. Padlocks keep a part as it is.
+- Undo and Redo cover everything.
+- 206 sounds in 15 groups. Click the name for the list, search it, and press the heart to keep favorites.

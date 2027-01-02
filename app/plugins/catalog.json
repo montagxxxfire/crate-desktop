@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01",
+ "updated": "2027-01-02",
  "items": [
   {
    "id": "crate-bridge",
@@ -11,17 +11,38 @@
   {
    "id": "crate-key",
    "name": "Crate Key",
-   "kind": "Max for Live device",
-   "about": "Lets Crate follow the key of your Live set.",
-   "prefs": "daw"
+   "kind": "VST3 and Audio Unit effect",
+   "version": "1.0.0",
+   "about": "Hears what key your track is in and shows it, with how sure it is. If it’s wrong, click the right note. Crate follows whatever it says. Works in Ableton, Logic and any other DAW, and replaces the Max for Live device.",
+   "note": "New. Installing builds it on your Mac: a few minutes the first time, and it downloads what it needs.",
+   "manual": "crate-key/guide.txt",
+   "build": {
+    "dir": "crate-key",
+    "source": "crate-key/source.json",
+    "installed": "Library/Audio/Plug-Ins/VST3/Crate Key.vst3"
+   }
+  },
+  {
+   "id": "crate-drop",
+   "name": "Crate Drop",
+   "kind": "VST3 and Audio Unit instrument",
+   "version": "1.1.0",
+   "about": "Writes drops out of calls and answers, or helps you build one from nothing: pick a rhythm and a tune, and it writes the reply. It has every Lowlife, Highlife, Longlight and Solstice sound, studio drums, a sampler, and runs your own plug-in instruments. Everything is set to the same loudness with one clean sub. Drag the drop into Ableton or Logic as MIDI tracks with their instruments.",
+   "note": "1.1: has the new Highlife inside it, and Longlight’s new sounds. Installing builds it on your Mac: several minutes the first time, and it downloads what it needs.",
+   "manual": "crate-drop/guide.txt",
+   "build": {
+    "dir": "crate-drop",
+    "source": "crate-drop/source.json",
+    "installed": "Library/Audio/Plug-Ins/VST3/Crate Drop.vst3"
+   }
   },
   {
    "id": "crate-score",
    "name": "Crate Score",
    "kind": "VST3 and Audio Unit instrument",
-   "version": "1.6.0",
-   "about": "Crate’s Score in your DAW: play the chords and a whole ensemble follows. It has all 38 scores, 2,020 classical passages to mix and match, the whole-piece builder, and 25 recorded and synth instruments with 238 presets. Drag out audio, stems, MIDI, or a Live Set with the right instrument on every track.",
-   "note": "1.6: Street is gone. The 6 Chicago drill and Atlanta trap scores and the 808 kit stay. Installing builds it on your Mac: a few minutes the first time.",
+   "version": "2.2.0",
+   "about": "An orchestra that plays phrases. Pick a pack, hold a chord, and change what the players do from the keys. Edit every phrase and player, then drag it out as audio, stems, MIDI or a Live Set. It also has all 38 scores, 2,020 classical passages, the whole-piece builder, and 25 instruments with 238 presets.",
+   "note": "2.2: Classics plays from your MIDI keyboard. Hold chords and the piece follows, tap any key to conduct it, or play a phrase and the nearest passage answers. Also fixes 2.1.1, which could not be installed. Installing builds it on your Mac: a few minutes the first time.",
    "manual": "crate-score/guide.txt",
    "build": {
     "dir": "crate-score",
@@ -33,9 +54,9 @@
    "id": "crate-instrument",
    "name": "Crate Instrument",
    "kind": "VST3 and Audio Unit instrument",
-   "version": "1.2.0",
+   "version": "1.2.1",
    "about": "All 25 Crate instruments and 238 presets on any MIDI track. It also plays what comes out of Crate Score: each track gets the right instrument, level, pan and room.",
-   "note": "1.2: an 808 kit with pads and 8 presets. Update it along with Crate Score, or 808 kit parts dragged to Live will not have their sound. Installing builds it on your Mac: a few minutes the first time.",
+   "note": "1.2.1: notes you type on the computer keyboard last as long as you hold the key, instead of starting over. Installing builds it on your Mac: a few minutes the first time.",
    "manual": "crate-instrument/guide.txt",
    "build": {
     "dir": "crate-instrument",
@@ -47,7 +68,7 @@
    "id": "pocketkit",
    "name": "PocketKit",
    "kind": "VST3 and Audio Unit",
-   "about": "Drum machine with everything in one window: a sound map, kick and snare design, a played acoustic kit, a break editor and a loop maker, plus Rings, Genre map, Bounce, Words, Jungle and Tap for writing beats another way. Grow is on every drum, and Find library samples fills the kit from your own sounds. Kits go out as an Ableton Drum Rack or to Logic’s Drum Machine Designer.",
+   "about": "Drum machine with everything in one window: a sound map, the whole of Crate Kick and Crate Snare, an acoustic drummer with 355 grooves, a break chopper and a loop maker, plus Rings, Genre map, Bounce, Words and Tap for writing beats another way. Grow is on every drum, and Find library samples fills the kit from your own sounds. Kits go out as an Ableton Drum Rack or to Logic’s Drum Machine Designer.",
    "manual": "pocketkit/guide.txt",
    "prefs": "plug"
   },
@@ -80,6 +101,20 @@
    }
   },
   {
+   "id": "clatter",
+   "name": "Clatter",
+   "kind": "VST3 and Audio Unit instrument, and runs inside Crate",
+   "version": "2.0.0",
+   "about": "Percussion designer: build hits from a struck object, a tone, a noise and your own samples, then play eight as a pattern. 173 sounds and 71 kits, with hand drums for jungle, Latin, funk and house played in real strokes: open, muted, slap and tip. Drag out the pattern, its MIDI, each drum or one hit. In Crate it’s under Percussion.",
+   "note": "New in 2.0: hand drums that sound played, 31 two-bar percussion loops, New take, tape speed, and buttons named for what they give you. Installing it puts the new one in place of the old, with a copy kept.",
+   "manual": "clatter/guide.txt",
+   "build": {
+    "dir": "clatter",
+    "source": "clatter/source.json",
+    "installed": "Library/Audio/Plug-Ins/VST3/Clatter.vst3"
+   }
+  },
+  {
    "id": "combwreck",
    "name": "Combwreck",
    "kind": "VST3 and Audio Unit effect",
@@ -105,7 +140,7 @@
    "id": "crate-fx",
    "name": "Crate FX",
    "kind": "VST3 and Audio Unit effect, and runs inside Crate",
-   "about": "Every Crate effect in one plug-in, with the same cards, moving pictures and modulators as the Effects tab: 32 effects, 277 chains, 273 presets for single effects, eight macros, and LFOs you draw. Print the result and process it again.",
+   "about": "An XY pad with an effect in each corner, and every Crate effect in one plug-in: 33 effects with moving pictures, a convolution reverb with 83 spaces, cabs and drums, 277 chains, 303 presets for single effects, eight macros, and LFOs you draw. Print the result and process it again.",
    "artifact": "https://claude.ai/artifact/3a7dcVEpng4cLX6nHfsTxz",
    "manual": "crate-fx/guide.txt",
    "prefs": "plug"
@@ -138,15 +173,57 @@
    "id": "lowlife",
    "name": "Lowlife",
    "kind": "VST3 and Audio Unit instrument, and runs inside Crate",
-   "about": "Bass synth with two layers. Reese: two detunable stacks, a clean mono sub, moving notches, eight effects, and a Performer you draw on, 1 to 16 bars long. Stab: everything Gunfinger had, for quick heavy calls and responses. Play either one or both. 431 sounds, each with eight macros. It’s also an instrument in Crate.",
+   "about": "Bass synth with two layers. Reese: two detunable stacks, a clean mono sub, moving notches, eight effects, and a Performer you draw on, 1 to 16 bars long. Stab: everything Gunfinger had, for quick heavy calls and responses. Drop a one-shot on it and it makes a patch like it. 431 sounds, each with eight macros. It’s also an instrument in Crate.",
    "artifact": "https://claude.ai/artifact/RHtBjQ6PqALitpa9R3pcBT",
-   "version": "1.1.0",
-   "note": "1.1: fixes the crash on the first note, draws far less while you work, and takes in Gunfinger with all 293 of its sounds. Installing builds it on your Mac: a few minutes the first time.",
+   "version": "1.2.0",
+   "note": "1.2: Match a sound makes a patch from a one-shot you drop in. Smoother animation, pictures for the filters and envelopes, a new sound list with favorites, and your computer keyboard plays notes again.",
    "manual": "lowlife/guide.txt",
    "build": {
     "dir": "lowlife",
     "source": "lowlife/source.json",
     "installed": "Library/Audio/Plug-Ins/VST3/Lowlife.vst3"
+   }
+  },
+  {
+   "id": "highlife",
+   "name": "Highlife",
+   "kind": "VST3 and Audio Unit instrument, and runs inside Crate",
+   "version": "2.0.0",
+   "about": "The bright half of Lowlife: leads, plucks, bells, keys and stabs. Two waves, a struck layer, and a picture of the brightness you drag. Draw a phrase and it plays the chord you hold, with slides. 206 sounds. It’s also an instrument in Crate.",
+   "note": "2.0: a new synth. The pad synth that had this name is now Longlight, so install that too if your songs use it. Installing builds it on your Mac: a few minutes the first time.",
+   "manual": "highlife/guide.txt",
+   "build": {
+    "dir": "highlife",
+    "source": "highlife/source.json",
+    "installed": "Library/Audio/Plug-Ins/VST3/Highlife.vst3"
+   }
+  },
+  {
+   "id": "longlight",
+   "name": "Longlight",
+   "kind": "VST3 and Audio Unit instrument, and runs inside Crate",
+   "version": "2.0.0",
+   "about": "Synth for atmospheres and everyday sounds. Pick two of 38 materials and the sound turns from one into the other along a path you draw. One key can play a whole chord in key, strummed if you like, and the sound can pump with the beat. 322 sounds. It’s also an instrument in Crate. It was called Highlife until January 2027.",
+   "note": "2.0: the new name for the pad synth. 126 more sounds, one-key chords, pump, Undo, Vary, and padlocks. Songs made with it still open. The old copy moves to your backups. Installing builds it on your Mac: a few minutes the first time.",
+   "manual": "longlight/guide.txt",
+   "build": {
+    "dir": "longlight",
+    "source": "longlight/source.json",
+    "installed": "Library/Audio/Plug-Ins/VST3/Longlight.vst3"
+   }
+  },
+  {
+   "id": "updraft",
+   "name": "Updraft",
+   "kind": "VST3 and Audio Unit instrument, and runs inside Crate",
+   "version": "2.0.0",
+   "about": "Risers, impacts, downers and whooshes, made to the exact length you need. Draw how each layer swells, climbs and opens right on the picture, build them from your own Crate sounds, and play them in key from your keyboard. 82 sounds. In Crate it’s under Risers.",
+   "note": "New in 2.0: draw on the picture, pick sounds from your Crate library, follow the keys, and a clearer window. Installing it puts the new one in place of the old, with a copy kept.",
+   "manual": "updraft/guide.txt",
+   "build": {
+    "dir": "updraft",
+    "source": "updraft/source.json",
+    "installed": "Library/Audio/Plug-Ins/VST3/Updraft.vst3"
    }
   },
   {

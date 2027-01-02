@@ -1,8 +1,30 @@
-LOWLIFE 1.1
+LOWLIFE 1.2
 
 - A synth for Reese basses. Start with Long Fall, Warehouse 94 or Glass Jaw, notes C1 to G2, at 174 BPM.
-- 431 sounds: 138 Reeses, and all 293 that were in Gunfinger. Click the name to browse, and type to search. Save keeps your own.
+- 431 sounds: 138 Reeses, and all 293 that were in Gunfinger. Save keeps your own.
 - To build from nothing, open Start from Scratch and pick Blank Reese.
+
+MATCH A SOUND
+
+Drop a one-shot or a single note anywhere on the window, or press Match a sound. It listens, tries every preset, then turns the controls until the patch is as near as it can get. That takes 5 to 30 seconds.
+- Hear the sample and Hear the patch let you compare. Get closer keeps working on this one, and keeps any changes you've made. Try another starts from different presets. Undo puts back what you had.
+- It tells you which key plays your sample's own pitch, and how close it got. Kicks, 808s, plucks, hits and steady tones come out best. It uses the first two and a half seconds, and chords or whole loops won't work well.
+
+THE SOUND LIST
+
+Click the name at the top, or press Command+F to search.
+- Groups are down the left with how many are in each. Favorites holds the ones you've put a heart on, and Mine the ones you've saved.
+- The words across the top narrow the list, and you can press more than one.
+- The right side tells you about the sound you're pointing at.
+- Your computer keyboard keeps playing notes from your DAW. It only types while the search box is lit.
+
+PICTURES YOU DRAG
+
+- Saw A and Saw B: across is Detune, up is Warp. Sub: across is Shape, up is Drive.
+- Filter: drag Cutoff and Notches. The small bar beside Notches spreads them.
+- Volume and Movement, under the filter, are the two envelopes. Drag their points. The white dot shows where the note is right now.
+- On the Stab page, both filters, the volume, the hit and the pattern are pictures too.
+To move one of these with a macro or an LFO, drag its dot onto the left half of the picture for the first control, or the right half for the second.
 
 THE STAB LAYER
 

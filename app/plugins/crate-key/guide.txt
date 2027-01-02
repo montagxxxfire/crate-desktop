@@ -1,0 +1,33 @@
+CRATE KEY 1.0
+
+Tells you what key your track is in, and tells Crate. It works in any DAW as a VST3 or Audio Unit. It replaces the Max for Live device, so you no longer need Max.
+
+USING IT
+
+1. Put it on a track with chords or bass, or on the master. It passes the sound through untouched.
+2. Press play. After a few seconds the key is in the middle of the circle, with how sure it is beside it.
+3. You can also drop an audio file on it.
+
+The circle shows how much of each note it hears. Purple notes are in the key, red is the home note.
+
+IF IT'S WRONG
+
+- Click the right note on the circle.
+- Use Minor and Major, or - and + to move a half step.
+- "It could also be" lists the next best answers. The usual mix-up is the relative: C major and A minor use the same seven notes.
+- Hear it plays the key's chord. If it sounds like home over your track, it's right.
+
+What you set stays, and is saved with the project, until you press Go back to listening.
+
+OTHER CONTROLS
+
+- How far back it listens: 15 seconds follows key changes, the whole song gives one answer.
+- Hold stops it listening. Listen again starts from nothing.
+- If the music isn't tuned to 440, it says by how much.
+- It can listen to MIDI too, where your DAW can send notes to an effect.
+
+WITH CRATE
+
+Share with Crate makes Crate's key follow this one: turn on DAW key in Crate. Follow Crate works the other way. With Crate Key on several tracks, the one you touched last does the talking.
+
+It can't change Ableton's own scale setting: only a Max for Live device can do that.

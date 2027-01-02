@@ -1,0 +1,82 @@
+CLATTER 2.0
+
+A percussion designer. Build a hit from up to four parts, put eight of them in a kit, and play them as a pattern. It works in any DAW as a VST3 or Audio Unit, and it's also in Crate under Percussion.
+
+QUICK START
+
+1. Put it on an instrument track. Click the name at the top and pick a kit. There are 71, each with its own pattern.
+2. Press Play to hear it.
+3. Click a drum to hear it and change it.
+4. Drag something into your song:
+- Drag the pattern: all eight drums together, as one loop.
+- Drag MIDI: the notes, for any other drum instrument.
+- Drag and the drum's name: one hit of the drum you're on.
+- Drag each drum: eight files, all the same length.
+Click one of those buttons instead to save the files. They go in Music/Crate Exports/Clatter.
+
+REAL PERCUSSION LOOPS
+
+The first five groups of kits are hand drums played the way people play them: Jungle hands, Latin hands, Afro-Caribbean, Funk hands and House hands. Each lasts two bars and uses the four strokes below.
+1. Pick one. For jungle, start with Conga break, Amen corner or Tear-out tops.
+2. Press New take for the same pattern, played again a little differently. Press it until you like one.
+3. Patterns puts any other kit's pattern on the drums you have.
+4. Open Space and tape for how it was recorded. Speed is the jungle trick: up is higher, shorter and tighter, as if the tape were sped up. Tape makes it warmer, and Sampler gives it fewer bits.
+
+HOW THE HAND LANDS
+
+Choose one above the pattern, then click steps.
+- Open: left to ring.
+- Muted: held down, short and dry. On a shaker it's the way back.
+- Slap: a crack from the edge.
+- Tip: a fingertip between the others.
+Clicking a hit with a different stroke chosen changes it.
+
+PLAYING IT
+
+- C1 to G1 play pads 1 to 8. (C1 is MIDI note 36.)
+- From the C above that (note 48) upward, the keys play the pad you're on, in tune. Note 60 is its own pitch.
+- Hold C0 (note 24) to play the pattern.
+- Turn on With the song and the pattern starts and stops with your DAW.
+
+WHAT A SOUND IS MADE OF
+
+Use any of these, or all four at once.
+- Object: something that's struck. Choose skin, wood, metal, glass, tube, plate, bowl, string, box or bell. Click the big picture to strike it: left and right is where, up and down is how hard the mallet is. The small picture under it sets how long it rings and how bright it is.
+- Tone: a synth note that can fall in pitch. Drag its picture for length and fall. Ripple makes it metallic.
+- Noise: seven kinds, from white to shaker to crackle. Drag its picture for length and color. Hits and Gap turn one burst into a clap or a rattle.
+- Sample: drop your own sound on a pad. Drag across it for where it starts. It's saved inside your project.
+Into object sends the tone, the noise or your sample through the object, so the object rings instead of being hit.
+Click the sound's name to choose from 173 sounds for that pad. Vary makes a version of the one you have.
+
+AUTO PAN
+
+The dot in the middle is you. Drag up for how far the sound travels and right for how fast. It stays in time with your song.
+Paths: swing, straight, left and right, anywhere, around you, and flutter.
+
+THE PATTERN
+
+- Click a step to add a hit, and click it again to remove it. Drag it up or down for how hard.
+- Shift-click rolls it: two, three or four hits. Option-click makes it play only some of the time.
+- Drag the end of a lane to change its length. Lanes of different lengths drift against each other.
+- Plus and minus add and remove hits where they fit. The arrows shift the lane.
+- Invent writes one from nothing for the sounds you have, in the style beside it.
+
+BODY
+
+Body, on the right, adds the shell of the drum, the air inside it and the hand that hit it. It's what makes a struck skin sound like a drum in a room. Turn it up on your own sounds too.
+
+SPACE AND TAPE
+
+- The echo passes through an object, so every repeat takes on its sound. Drag the picture for time and repeats.
+- Drag the room for its size and how bright it is.
+- Each pad has its own Echo and Room amount.
+- Glue holds the kit together. Dirt roughs it up.
+
+THE EIGHT DIALS
+
+They change every pad at once, and your DAW can automate them: Tune, Ring, Mallet, Dirt, Motion, Echo, Space and Loose.
+Double-click any dial to put it back.
+
+FROM VERSION 1
+
+Your songs and saved kits open as they were. The loop is now called the pattern, and This hit is now named after the drum you picked.

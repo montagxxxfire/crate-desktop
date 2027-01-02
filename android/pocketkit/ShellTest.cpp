@@ -30,7 +30,7 @@ int main (int argc, char** argv)
 
     // the window fits the width, and every page opens with a tap
     CHECK (std::abs (S.scale() * S.window().getWidth() - 800) < 2);
-    for (auto* t : { "Kick", "Snare", "Acoustic drummer", "Break", "Perc loop", "Rings", "Genre map", "Bounce", "Words", "Jungle", "Tap" }) { press (t); auto* chip = dynamic_cast<juce::Button*> (named (S.window(), t)); CHECK (chip != nullptr && chip->getToggleState()); shot (juce::String (t).toLowerCase().replaceCharacter (' ', '-').toRawUTF8()); }
+    for (auto* t : { "Kick", "Snare", "Acoustic drummer", "Break", "Perc loop", "Rings", "Genre map", "Bounce", "Words", "Break Chop", "Tap" }) { press (t); auto* chip = dynamic_cast<juce::Button*> (named (S.window(), t)); CHECK (chip != nullptr && chip->getToggleState()); shot (juce::String (t).toLowerCase().replaceCharacter (' ', '-').toRawUTF8()); }
     std::cout << "ok   all pages open" << std::endl;
 
     // Tap: two fingers on two pads at once

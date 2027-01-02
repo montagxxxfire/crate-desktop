@@ -1,4 +1,4 @@
-CRATE SCORE 1.3
+CRATE SCORE 2.2
 Crate's Score as an instrument for your DAW: pick a score, play the chords, and a whole ensemble follows.
 
 START
@@ -8,12 +8,41 @@ START
 4. Set the key at the top. The tempo comes from your DAW.
 It plays when your song plays. With the song stopped, press Play or the space bar.
 
+PERFORM
+The first page. Pick a pack of players, hold a chord with one hand, and change what they play with the other.
+- Ten packs: driving strings, brass section, session band, woodwinds, full orchestra, choir and organ, war drums, plucked, hybrid score, and night strings.
+- Each pack has twelve phrases on the keys C0 to B0. Play a chord above them. One key gives you the chord that fits the key you're in; three or more are taken as you play them, in any inversion.
+- Let go and the players finish with the ending, if On release is on.
+- The mod wheel is Dynamics.
+CHANGE A PHRASE
+- Click its arrow, or double-click it, to choose from 53: drives, pulses, grooves, stabs, runs, swells, long notes and endings.
+- The big grid is the phrase, one row for each player. Click to add a note and drag right to hold it. Drag a note up or down for how hard it's played. Click it again to remove it.
+- New notes says what you're adding: the player's own note, one higher in the chord, the whole chord, or some steps away. Short, Long and Special choose how it's played. Shift-click changes a note that's there.
+- New idea makes one up. Busier, Simpler, Later and Backwards change what you have. Put back undoes all of it.
+CHANGE THE PLAYERS
+- Each has a level, pan, mute and solo. Click a name to change its sound, its short notes, its special sound, its octave, and which note of the chord it starts from.
+- Voices says how a chord is shared out. Smart gives everyone the nearest note, so nobody leaps.
+- Dials: Tight shortens notes, Weight brings up the low players, Height the high ones, Accents makes hard notes stand out, Human loosens the timing.
+KEEP IT
+- Press Record and play. The strip fills with your chords and phrases, and that's what drags out. Use Score's chords fills it from the Score page instead.
+- Harmony drags out as one track. Turn on A track for each if you want the players apart.
+- The same page is in Crate, under Score, and plays the same notes.
+
 SCORE
 - 38 scores, from epic, gothic and horror to synthwave, lo-fi, drum & bass, Chicago drill and Atlanta trap.
 - Intro, Main A, Main B, Outro: the change lands on the next bar. You can automate it, and Dynamics, Key, Mode, Room and Volume.
 - Plain, 7th, 9th, Open: how rich each chord is.
 - Write it: click chords to write a progression of up to 16 bars. With the song stopped you can also play them in. Click a chord to change its length.
-- The parts: sound, rhythm, octave, level, and how loud Dynamics must be before each one joins. Click players on the stage to turn them off or on.
+CHANGE A SCORE
+- Every part shows a picture of what it plays. Click the picture, or Notes, to open its notes.
+- On the grid: click to add a note and drag right to hold it. Drag a note to move it, or its end to change its length. Double-click or Delete removes it. Shift-drag selects, Command-D repeats, Command-Z goes back.
+- Each section has its own notes: Intro, Main A, Main B and Outro. A part can be 1, 2, 4 or 8 bars.
+- Add a MIDI file, or drop one on the grid, to use your own.
+- The gray notes are the other players. The bars along the bottom are how hard each note is played.
+- Your notes follow the chords. Play them over a different one and they move to fit it.
+- Swap changes a part for any part from any other score: 248 of them, with groups, search and favorites. Add a part brings in another one. Add an empty part starts a blank one.
+- Double-click a part's name to rename it. Each has level, pan, octave, sound, and Joins: how loud Dynamics must be before it comes in.
+- The scores have no drums. They're instruments only, so your own drums go under them. Click players on the stage to turn them off or on.
 
 INSTRUMENTS
 - Strings, brass, woodwinds, piano, harp, organ, bells and drums are recordings of real players. The choir and the synths are made for Crate.
@@ -26,11 +55,37 @@ INSTRUMENTS
 - The first time you open a song, the recordings take a moment to load. Until then you hear the original synths.
 
 CLASSICS
-- 2,020 passages of public-domain music by 100 composers, 388 by Bach.
-- The round button plays one as written. Use all takes the whole passage; Melody, Harmony, Bass or Pulse takes one part.
-- Everything moves to your key, tempo and one set of chords. Each part has its own sound, octave, level and twist: backwards, upside down, half time, double time or bars shuffled.
-- Surprise me makes a new mix from what the filters show. Lock keeps a part.
+2,020 passages of public-domain music by 100 composers, and three ways to play them from your keyboard. Pick one above the picture.
+
+Follow my chords
+- Hold a chord and the whole piece moves to it, every player at once. One note alone picks the chord that fits the key.
+- It keeps your song's time. With the song stopped it uses the tempo at the top.
+- Wait for me keeps it silent until your first chord. Turn it off and the mix plays its own chords until you join in.
+- Use the chords I played writes them into the mix, so it plays and drags out with them.
+
+Conduct
+- Press any key, again and again. Each press plays the next note of the tune, and the other players keep up with you.
+- How fast you press sets the speed. How hard you press sets how loud.
+- Each beat or Each bar moves it further with every press.
+
+Answer me
+- Play a short tune, three notes or more, then stop. Crate Score finds the passage most like it and plays it back in your key, at your speed.
+- Finish my phrase carries on from where you stopped. Play it back gives you the part you were close to.
+- Another answer plays the next nearest. Use it in my mix keeps it. What you drag out is the answer.
+
+Your lowest keys, C0 to B0
+They change the music while the other hand plays. You can click them too.
+- C, D, E and F: melody, harmony, bass and pulse, on or off.
+- G: stutter, for as long as you hold it. A: half speed. B: double speed.
+- C sharp: from the top. D sharp: a new tune. F sharp: a whole new mix.
+
+Your mix
+- Use takes a whole passage. The three dots beside it take one part, and the round button plays it as written.
+- Everything moves to your key, tempo and one set of chords. Each part has its own sound and level. Its three dots have twists (backwards, upside down, half time, double time, bars shuffled), the octave, and a lock.
+- Surprise me makes a new mix from what the filters show.
 - Keep this mix saves it for every song. Add to a piece makes it a section.
+- No keyboard? Click the keys in the picture.
+- Songs from before 2.2 open with the keys off, and play as they did.
 
 WHOLE PIECE
 - Start from a shape, or press Surprise me.

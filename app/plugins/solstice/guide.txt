@@ -1,4 +1,4 @@
-SOLSTICE 2.0
+SOLSTICE 2.1
 
 - The window has four pages. Play: the mouth and the eight macros. Sound: Voice, Mouth, Filter, Dirt, Output, left to right.
   Move: wobble, bite and volume. Matrix: what moves what. Colors switches between five palettes.
@@ -26,3 +26,10 @@ SIGNAL PATH
 
 4-operator FM (2x oversampled) -> vocoder, 8 to 32 bands -> filter -> drive (2x oversampled) ->
 three-band squash -> width -> space -> output. The sub is a separate clean mono sine added at the end.
+
+HOW NOTES SHARE IT
+
+Press Voices, in the Voice block on Play.
+- Mono plays one note, and every note starts again. Legato plays one note, and joined notes slide into each other.
+- 2 to 8 voices plays chords, with that many notes at most.
+- Glide, beside it, is how long a slide takes: 0 to 1000 ms. Glide between joined notes only is the usual way. Glide into every note slides even when you let go in between, and works with chords too.
