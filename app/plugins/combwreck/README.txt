@@ -1,4 +1,4 @@
-COMBWRECK 1.3.0  -  dual comb and filter effect for bass music (VST3 and Audio Unit)
+COMBWRECK 1.3.1  -  dual comb and filter effect for bass music (VST3 and Audio Unit)
 
 INSTALL
 Mac: press Install in Crate, under Preferences > My plug-ins, then rescan plug-ins in your DAW.

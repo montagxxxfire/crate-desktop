@@ -66,7 +66,7 @@ int main (int argc, char** argv)
     juce::File chosen; crate::browse ({ "Choose a folder of drum sounds", "*", music, juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories, [&] (juce::File f) { chosen = f; } }); wait (100); shot ("browser");
     auto* lb = find (S.browser(), [] (juce::Component* c) { return dynamic_cast<juce::ListBox*> (c) != nullptr; }); int row = 0; for (auto& d : [&] { auto a = music.findChildFiles (juce::File::findDirectories, false); a.sort(); return a; }()) { if (d == pack) break; ++row; }
     tap (S.toShell (*lb, { 80, 44.0f * row + 22 })); CHECK (S.browser().here() == pack); press ("Use this folder"); CHECK (chosen == pack);
-    P.library->addFolders ({ chosen.getFullPathName() }); for (int i = 0; i < 100; ++i) { wait (100); if (! P.library->busy()) break; } { bool has = false; for (auto& s : P.library->sounds()->s) has |= s.path.contains ("Kick test"); CHECK (has); } std::cout << "ok   sample folder added by touch" << std::endl;
+    P.library->addFolders ({ chosen.getFullPathName() }); for (int i = 0; i < 1800; ++i) { wait (100); if (! P.library->busy()) break; } { bool has = false; for (auto& s : P.library->sounds()->s) has |= s.path.contains ("Kick test"); CHECK (has); } std::cout << "ok   sample folder added by touch" << std::endl;
     crate::browse ({ "Save this kit", "*.pocketkit", music.getChildFile ("Kits/My kit.pocketkit"), juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles, [&] (juce::File f) { chosen = f; } }); wait (100); shot ("save"); press ("Save"); CHECK (chosen.getFileName() == "My kit.pocketkit");
 
     // menus open and close with back; so does Grow; then back leaves

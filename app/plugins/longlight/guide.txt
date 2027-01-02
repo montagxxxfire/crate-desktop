@@ -14,7 +14,7 @@ The shape at the top is the sound you're hearing, low notes on the left and high
 - Drag across to morph. Drag up to open the filter.
 - From is at the left of the line, and To is at the right. Click a name for the list, or use the arrows.
 
-MATCH A FASTER
+FASTER
 
 - Undo and Redo go back through everything you've done. Command+Z works too, once you've clicked the window.
 - Vary changes the sound a little. Surprise me makes up a new one.
@@ -28,7 +28,7 @@ PUMP
 
 Dips the sound on every beat, as if a kick were ducking it. Choose how often beside it.
 
-SOUND
+MATCH A SOUND
 
 Drop a one-shot or a single note anywhere on the window, or press Match a sound. It listens, tries every preset, then turns the controls until the patch is as near as it can get. That takes 5 to 30 seconds.
 - Hear the sample and Hear the patch let you compare. Get closer keeps working on this one, and keeps any changes you've made. Try another starts from different presets. Undo puts back what you had.

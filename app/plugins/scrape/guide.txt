@@ -1,0 +1,57 @@
+SCRAPE 1.0
+
+Drag things across surfaces, spill things down slopes, and throw things at each other. Eight sounds at a time, and a loop to play them in. It works in any DAW as a VST3 or Audio Unit, and it's also in Crate under Scrape.
+
+QUICK START
+
+1. Put it on an instrument track. Click the name at the top and pick a kit. There are 22, and 85 single sounds.
+2. Press Play to hear the loop.
+3. Click one of the eight, then drag across the big picture. That's the scrape. What you draw is kept, and so is how fast you drew it.
+4. Get it into your song with the row at the top right:
+- Drag the loop: everything, as one WAV in time with your song.
+- Drag and the sound's name: just that sound, once.
+- All 8 apart: eight WAVs the same length.
+- MIDI: the notes, for another instrument.
+Click one of those instead to save the files. They go in Music/Crate Exports/Scrape.
+
+SCRAPE
+
+- Scrape picks the surface. There are 48: metal, glass, wood, skin, stone, strings and things from around the house.
+- With picks the tool. There are 14, from a bow to a shovel.
+- Faster is higher. Lower down the picture presses harder.
+- Friction shows what the two are doing: whispering, singing, squealing or groaning. Drag the picture to move it.
+- Ridges cuts grooves in any surface, like a washboard.
+- Catch makes it snag, strain, and let go with a crack. Lets go can be on the snare (beats 2 and 4), on each beat, at the end, or anywhere.
+- Second hand presses on the surface while you scrape. Near the edge mutes it, near the middle bends it up. It moves makes the hand press and let go.
+- Your sound: drop a WAV on one of the eight and scrape that. Scratch plays it like a record. Grains keeps its pitch.
+- Wear, under Finish, roughs the surface up a little on every pass.
+
+SPILL
+
+- Draw a slope, then press a pad. Things fall from the high end.
+- Spill picks what: beads, marbles, coins, rice, ping-pong balls, keys and more.
+- Land on makes every landing wait for the next step of the song. Anywhere is how they really fall.
+
+COLLIDE
+
+- Click where you want the surface hit.
+- Throw picks what hits it. Bounces is how many times it lands.
+- Thrown by can be another of the eight: every time that one plays, this surface rings with it. Or drop in a drum hit and choose Your sound.
+
+PLAYING IT
+
+- C1 to G1 play the eight sounds. (C1 is MIDI note 36.)
+- From note 48 up, the keys play the one you're on, in tune. Note 60 is middle C.
+- Hold C0 (note 24) to play the loop.
+- Turn on With the song and the loop starts and stops with your DAW.
+
+THE LOOP
+
+- Pick a stroke: Push, Pull, Tremble or Catch. Then click in a lane.
+- Drag sideways to make it longer, up or down for louder. Click it again to remove it.
+- Drag the end of a lane to change its length. Lanes of different lengths drift against each other.
+- New take plays the same loop a little differently. Invent writes a new one. Patterns borrows one from another kit.
+
+THE EIGHT DIALS
+
+They change every sound at once, and your DAW can automate them: Tune, Grip, Ring, Nerves, Dirt, Motion, Echo and Space. Double-click any dial to put it back.

@@ -26,9 +26,9 @@
    "id": "crate-drop",
    "name": "Crate Drop",
    "kind": "VST3 and Audio Unit instrument",
-   "version": "1.1.0",
+   "version": "1.1.1",
    "about": "Writes drops out of calls and answers, or helps you build one from nothing: pick a rhythm and a tune, and it writes the reply. It has every Lowlife, Highlife, Longlight and Solstice sound, studio drums, a sampler, and runs your own plug-in instruments. Everything is set to the same loudness with one clean sub. Drag the drop into Ableton or Logic as MIDI tracks with their instruments.",
-   "note": "1.1: has the new Highlife inside it, and Longlight’s new sounds. Installing builds it on your Mac: several minutes the first time, and it downloads what it needs.",
+   "note": "1.1.1: bigger knobs on the voices. 1.1: has the new Highlife inside it, and Longlight’s new sounds. Installing builds it on your Mac: several minutes the first time, and it downloads what it needs.",
    "manual": "crate-drop/guide.txt",
    "build": {
     "dir": "crate-drop",
@@ -40,9 +40,9 @@
    "id": "crate-score",
    "name": "Crate Score",
    "kind": "VST3 and Audio Unit instrument",
-   "version": "2.2.0",
+   "version": "2.2.1",
    "about": "An orchestra that plays phrases. Pick a pack, hold a chord, and change what the players do from the keys. Edit every phrase and player, then drag it out as audio, stems, MIDI or a Live Set. It also has all 38 scores, 2,020 classical passages, the whole-piece builder, and 25 instruments with 238 presets.",
-   "note": "2.2: Classics plays from your MIDI keyboard. Hold chords and the piece follows, tap any key to conduct it, or play a phrase and the nearest passage answers. Also fixes 2.1.1, which could not be installed. Installing builds it on your Mac: a few minutes the first time.",
+   "note": "2.2.1: uses less of your processor, and none of it when nothing is playing. 2.2: Classics plays from your MIDI keyboard. Also fixes 2.1.1, which could not be installed. Installing builds it on your Mac: a few minutes the first time.",
    "manual": "crate-score/guide.txt",
    "build": {
     "dir": "crate-score",
@@ -54,9 +54,9 @@
    "id": "crate-instrument",
    "name": "Crate Instrument",
    "kind": "VST3 and Audio Unit instrument",
-   "version": "1.2.1",
+   "version": "1.2.2",
    "about": "All 25 Crate instruments and 238 presets on any MIDI track. It also plays what comes out of Crate Score: each track gets the right instrument, level, pan and room.",
-   "note": "1.2.1: notes you type on the computer keyboard last as long as you hold the key, instead of starting over. Installing builds it on your Mac: a few minutes the first time.",
+   "note": "1.2.2: uses less of your processor, and almost none when it’s quiet. 1.2.1: notes you type on the computer keyboard last as long as you hold the key. Installing builds it on your Mac: a few minutes the first time.",
    "manual": "crate-instrument/guide.txt",
    "build": {
     "dir": "crate-instrument",
@@ -76,9 +76,9 @@
    "id": "crate-kick",
    "name": "Crate Kick",
    "kind": "VST3 and Audio Unit instrument",
-   "version": "1.1.0",
+   "version": "1.1.1",
    "about": "Kick and tom designer: draw the pitch and volume, stack up to four samples or built-in layers on top, line them up, then drag the finished hit out. 65 sounds to start from, 30 of them full studio kicks and 11 toms that follow the keys.",
-   "note": "Installing builds it on your Mac: a few minutes the first time, and it downloads what it needs.",
+   "note": "1.1.1: the window shows the sound’s name and settings as soon as it opens. Installing builds it on your Mac: a few minutes the first time, and it downloads what it needs.",
    "manual": "crate-kick/guide.txt",
    "build": {
     "dir": "crate-kick",
@@ -90,14 +90,28 @@
    "id": "crate-snare",
    "name": "Crate Snare",
    "kind": "VST3 and Audio Unit instrument",
-   "version": "1.1.0",
+   "version": "1.1.1",
    "about": "Snare designer: draw the body and the noise, stack up to four samples or built-in layers on top, line them up, then drag the finished hit out. 59 sounds to start from, 30 of them full studio snares.",
-   "note": "Installing builds it on your Mac: a few minutes the first time, and it downloads what it needs.",
+   "note": "1.1.1: the window shows the sound’s name and settings as soon as it opens. Installing builds it on your Mac: a few minutes the first time, and it downloads what it needs.",
    "manual": "crate-snare/guide.txt",
    "build": {
     "dir": "crate-snare",
     "source": "crate-snare/source.json",
     "installed": "Library/Audio/Plug-Ins/VST3/Crate Snare.vst3"
+   }
+  },
+  {
+   "id": "scrape",
+   "name": "Scrape",
+   "kind": "VST3 and Audio Unit instrument, and runs inside Crate",
+   "version": "1.0.0",
+   "about": "Drag a bow, a coin or a shovel across 48 surfaces, spill things down a slope you draw, or throw things at each other. Speed and pressure decide whether it whispers, sings, squeals or groans. 85 sounds and 22 kits with loops, your own samples, and a row that drags out the loop, one sound, all eight apart or MIDI. In Crate it’s under Scrape.",
+   "note": "New. Installing builds it on your Mac, which takes a few minutes the first time.",
+   "manual": "scrape/guide.txt",
+   "build": {
+    "dir": "scrape",
+    "source": "scrape/source.json",
+    "installed": "Library/Audio/Plug-Ins/VST3/Scrape.vst3"
    }
   },
   {
@@ -118,9 +132,9 @@
    "id": "combwreck",
    "name": "Combwreck",
    "kind": "VST3 and Audio Unit effect",
-   "version": "1.3.0",
+   "version": "1.3.1",
    "about": "Dual comb and filter effect for bass, with one big Wreck knob, vowel mode, wobble LFOs, steps and a sub guard. Put it on a bass channel.",
-   "note": "1.3: 22 new presets, from half-time reeses to dub plates. Your songs open the same. Installing builds it on your Mac: a few minutes the first time.",
+   "note": "1.3.1: the window rests when nothing is playing. 1.3: 22 new presets, from half-time reeses to dub plates. Your songs open the same. Installing builds it on your Mac: a few minutes the first time.",
    "manual": "combwreck/README.txt",
    "vst3": {
     "bundle": "Combwreck.vst3",
@@ -175,8 +189,8 @@
    "kind": "VST3 and Audio Unit instrument, and runs inside Crate",
    "about": "Bass synth with two layers. Reese: two detunable stacks, a clean mono sub, moving notches, eight effects, and a Performer you draw on, 1 to 16 bars long. Stab: everything Gunfinger had, for quick heavy calls and responses. Drop a one-shot on it and it makes a patch like it. 431 sounds, each with eight macros. It’s also an instrument in Crate.",
    "artifact": "https://claude.ai/artifact/RHtBjQ6PqALitpa9R3pcBT",
-   "version": "1.2.0",
-   "note": "1.2: Match a sound makes a patch from a one-shot you drop in. Smoother animation, pictures for the filters and envelopes, a new sound list with favorites, and your computer keyboard plays notes again.",
+   "version": "1.2.1",
+   "note": "1.2.1: the window uses less of your computer when nothing is playing. 1.2: Match a sound makes a patch from a one-shot you drop in. Smoother animation, pictures for the filters and envelopes, a new sound list with favorites, and your computer keyboard plays notes again.",
    "manual": "lowlife/guide.txt",
    "build": {
     "dir": "lowlife",
