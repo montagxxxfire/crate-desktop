@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 #include "Engine.h"
+#include "MatchRun.h"
+#include "MatchSynth.h"
 #include "Presets.h"
 
 class HighlifeProcessor : public juce::AudioProcessor
@@ -42,6 +44,9 @@ public:
     std::vector<Sound> sounds;  int current = 0;
     void loadSound (int i);  void saveSound (const juce::String& name);  void forgetSound (int i);  void rescan();
     static juce::File folder();
+
+    match::Runner<high::MatchJob> matcher { "Highlife" };      // makes a patch from a sound you drop in
+    void useMatch (const float* v, int preset); float songBpm() const { return bpm; }
 
     std::atomic<bool> riff { false };
     struct Reading { float val[high::NumParams], src[high::NumSrcs], pos, lfo[2], level; };

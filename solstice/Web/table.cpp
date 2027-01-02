@@ -1,4 +1,5 @@
 // Prints the parameter and preset table as JSON for the browser page.
+#include <cmath>
 #include "../Source/Macros.h"
 #include <cstdio>
 int main() { using namespace sol; printf ("{\"params\":[");

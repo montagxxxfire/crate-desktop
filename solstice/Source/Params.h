@@ -71,7 +71,9 @@ struct ParamDef
  X(Width,    "width",    "Width",     "Output", 0,1,.4f,0,"%",nullptr) \
  X(Space,    "space",    "Space",     "Output", 0,1,.08f,0,"%",nullptr) \
  X(Out,      "out",      "Volume",    "Output", -36,12,0,-9,"dB",nullptr) \
- X(Tune,     "tune",     "Pitch",     "Voice", -24,24,0,0,"st",nullptr)
+ X(Tune,     "tune",     "Pitch",     "Voice", -24,24,0,0,"st",nullptr) \
+ X(Poly,     "poly",     "Most voices","Voice", 2,8,6,0,"v",nullptr) \
+ X(GlideOn,  "gwhen",    "Glide on",  "Voice", 0,1,0,0,"","Joined notes|Every note")
 
 enum Param {
 #define X(e,...) P_##e,
@@ -88,6 +90,6 @@ inline const ParamDef kParams[NumParams] = {
 
 inline bool isStepped (int p)
 {
-    return kParams[p].choices != nullptr || p == P_Octave || p == P_Unison || p == P_Bands || p == P_SubOct;
+    return kParams[p].choices != nullptr || p == P_Octave || p == P_Unison || p == P_Bands || p == P_SubOct || p == P_Poly;
 }
 } // namespace sol

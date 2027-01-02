@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 #include "Engine.h"
+#include "MatchRun.h"
+#include "MatchSynth.h"
 #include "Macros.h"
 #include "gun/Engine.h"
 
@@ -43,6 +45,9 @@ public:
     std::vector<Sound> sounds;  int current = 0;
     void loadSound (int i);  void saveSound (const juce::String& name);  void forgetSound (int i);  void rescan();
     static juce::File folder();
+
+    match::Runner<low::MatchJob> matcher { "Lowlife" };      // makes a patch from a sound you drop in
+    void useMatch (const float* v, int preset); float songBpm() const { return bpm; }
 
     std::atomic<bool> riff { false };
     struct Reading { float val[low::NumParams], src[low::NumSrcs], pos, lfo[2], level, scope[512]; };

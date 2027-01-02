@@ -41,6 +41,8 @@ LowlifeProcessor::LowlifeProcessor() : AudioProcessor (BusesProperties().withOut
         else controls[(size_t) p] = new AudioParameterFloat (id, name, r, d.def, AudioParameterFloatAttributes().withStringFromValueFunction ([p] (float v, int) { return textFor (p, v); }).withValueFromStringFunction ([p] (const String& t) { return numberFrom (p, t); }));
         addParameter (controls[(size_t) p]);
     }
+    matcher.apply = [this] (const float* v, int i) { useMatch (v, i); }; matcher.keep = [this] (MemoryBlock& b) { getStateInformation (b); }; matcher.putBack = [this] (const MemoryBlock& b) { setStateInformation (b.getData(), (int) b.getSize()); };
+    matcher.current = [this] (float* v) { for (int p = 0; p < NumParams; ++p) v[p] = controls[(size_t) p]->convertFrom0to1 (controls[(size_t) p]->getValue()); };
     zeromem (wiring.drawn, sizeof (wiring.drawn)); rescan(); loadSound (0);
 }
 
@@ -64,7 +66,13 @@ void LowlifeProcessor::loadSound (int i)
         setWiringFrom (i);
     }
     else if (auto x = parseXML (sounds[(size_t) i].file)) fromXml (*x, false);
-    current = i; commit(); snapSoon = true; updateHostDisplay (ChangeDetails().withProgramChanged (true));
+    matcher.forget(); current = i; commit(); snapSoon = true; updateHostDisplay (ChangeDetails().withProgramChanged (true));
+}
+void LowlifeProcessor::useMatch (const float* v, int preset)
+{
+    for (auto* m : macros) m->setValueNotifyingHost (0);
+    for (int p = 0; p < NumParams; ++p) { const float n = controls[(size_t) p]->convertTo0to1 (v[p]); if (std::abs (controls[(size_t) p]->getValue() - n) > 1.0e-6f) controls[(size_t) p]->setValueNotifyingHost (n); }
+    setWiringFrom (jlimit (0, NumSounds - 1, preset)); current = -1; commit(); snapSoon = true; updateHostDisplay (ChangeDetails().withProgramChanged (true).withNonParameterStateChanged (true));
 }
 File LowlifeProcessor::folder()
 {
@@ -171,6 +179,7 @@ void LowlifeProcessor::processBlock (AudioBuffer<float>& buf, MidiBuffer& midi)
 
     const bool want = riff.load() && ! playing; if (want != riffing) { riffing = want; riffBeat = 0; engine->allOff(); stab->allOff(); if (want) engine->seek (0); }
     auto* L = buf.getWritePointer (0); auto* R = buf.getWritePointer (1); auto it = midi.cbegin();
+    matcher.audio (L, R, total, getSampleRate(), [this] (int k) { if (layerNow != 1) engine->noteOn (k, 0.9f); else engine->touch (k, 0.9f); if (layerNow != 0) stab->noteOn (k, 0.9f); }, [this] (int k) { engine->noteOff (k); stab->noteOff (k); });
     for (int pos = 0; pos < total;)
     {
         while (it != midi.cend() && (*it).samplePosition <= pos)
@@ -190,6 +199,7 @@ void LowlifeProcessor::processBlock (AudioBuffer<float>& buf, MidiBuffer& midi)
         if (layer != 1 && layer != 0) for (int i = 0; i < n; ++i) { l[i] = std::abs (l[i]) < 0.8f ? l[i] : std::copysign (0.8f + 0.2f * std::tanh ((std::abs (l[i]) - 0.8f) * 5), l[i]); r[i] = std::abs (r[i]) < 0.8f ? r[i] : std::copysign (0.8f + 0.2f * std::tanh ((std::abs (r[i]) - 0.8f) * 5), r[i]); }
         pos = next;
     }
+    matcher.mix (L, R, total, getSampleRate());
     for (int c = 2; c < buf.getNumChannels(); ++c) buf.clear (c, 0, total);
     const SpinLock::ScopedTryLockType l (readLock);
     if (l.isLocked()) { std::memcpy (shown.val, engine->val, sizeof (float) * NumLow); shown.val[P_Layer] = (float) layer; shown.val[P_Blend] = blend; std::memcpy (shown.val + P_Gun, gunVal, sizeof (gunVal)); std::memcpy (shown.src, engine->src, sizeof (shown.src)); shown.pos = engine->perfPos; shown.lfo[0] = engine->lfoPh[0]; shown.lfo[1] = engine->lfoPh[1]; shown.level = engine->level; for (int i = 0; i < 512; ++i) shown.scope[i] = engine->scope[(engine->scopeAt + i) & 511];  if (layer != 0) { shown.level = jmax (layer == 1 ? 0.0f : shown.level, stab->level); if (layer == 1) { shown.src[S_Amp] = jlimit (0.0f, 1.0f, stab->level * 3); for (int q = 0; q < 512; ++q) shown.scope[q] = stab->scope[(stab->scopeAt + 512 + q) & (gun::Engine::ScopeSize - 1)]; } } }

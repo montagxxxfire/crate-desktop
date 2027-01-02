@@ -4,6 +4,9 @@
 #include "Spectrum.h"
 #include "Presets.h"
 
+#include "MatchPanel.h"
+#include "PresetMenu.h"
+
 namespace high
 {
 using Col = unsigned;      // 0xRRGGBBAA
@@ -20,10 +23,13 @@ struct Canvas
     virtual void text (const char* s, float x, float y, float w, int align, float size, int bold, Col c) = 0;      // y is the middle. align -1, 0, 1
     virtual void clip (float x, float y, float w, float h) = 0;
     virtual void unclip() = 0;
+    virtual bool sees (float, float, float, float) { return true; }      // false where nothing drawn would show
     void line (float x0, float y0, float x1, float y1, float lw, Col c) { const float p[4] = { x0, y0, x1, y1 }; poly (p, 2, false, lw, c, c, 0, 0, 1, 0); }
 };
 struct Host
 {
+    virtual const match::View* matching() { return nullptr; }   // making a patch from a sound, where it's offered
+    virtual void matchDo (int) {}
     virtual float get (int p) = 0;                    // where a control is set, 0..1
     virtual void set (int p, float n) = 0;
     virtual void grab (int p, bool down) = 0;
@@ -42,6 +48,7 @@ struct Host
     virtual int soundGroup (int i) = 0;               // NumGroups for yours
     virtual int current() = 0;
     virtual void load (int i) = 0;
+    virtual bool fav (int) { return false; } virtual void setFav (int, bool) {}
     virtual void save() = 0;
     virtual void forget (int i) = 0;
     virtual bool riff() = 0;
@@ -54,21 +61,54 @@ class Ui
 public:
     float W = 1180, H = 760;
     explicit Ui (Host& host) : h (host) { Rng r; r.s = 77; for (auto& s : star) { s[0] = 0.5f + 0.5f * r.next(); s[1] = 0.5f + 0.5f * r.next(); s[2] = 0.4f + 0.3f * r.next(); } for (auto& l : sky) for (auto& x : l) x = 0; }
+    struct Box { float x, y, w, h; }; Box moving[64]; int nMoving = 0;      // what is moving by itself, so the plug-in can redraw only that
     void layout (bool) {}
     enum { Shift = 1, Alt = 2 };
-    bool hit (float x, float y) const { return find (x, y) >= 0; }
-    bool soft (float x, float y) const { const int i = find (x, y); if (i < 0) return true; const int k = zones[i].kind; return k != K_Knob && k != K_Sky && k != K_Node && k != K_Macro && k != K_List && k != K_Sound && k != K_Env; }
-    bool wantsKeys() const { return browsing; }
+    bool hit (float x, float y) const { if (mp.at (x, y) >= 0) return mp.at (x, y) > 0; return find (x, y) >= 0; }
+    bool soft (float x, float y) const { const int i = find (x, y); if (i < 0) return true; const int k = zones[i].kind; return k != K_Knob && k != K_Sky && k != K_Node && k != K_Macro && k != K_List && k != K_Sound && k != K_Env && k != K_Pad; }
+    // ---- what the sound list asks for
+    int mCount() const { return h.sounds(); } const char* mName (int i) const { return h.soundName (i); } const char* mHint (int i) const { return h.soundHint (i); } int mGroup (int i) const { return h.soundGroup (i); } int mGroups() const { return NumGroups; } const char* mGroupName (int g) const { return g < NumGroups ? kGroups[g].name : "Mine"; } bool mMine (int i) const { return i >= NumPresets; } bool mFav (int i) const { return h.fav (i); } void mSetFav (int i, bool o) { h.setFav (i, o); } int mCurrent() const { return h.current(); } void mLoad (int i) { h.load (i); } void mForget (int i) { h.forget (i); }
+    int mTags() const { return 9; } const char* mTagName (int k) const { static const char* const n[9] = { "Bright", "Dark", "Short", "Slow", "Long", "Wide", "Moving", "Airy", "Mono" }; return n[k]; }
+    const float* peek (int i) const { if (peekI != i) { peekI = i; loadPreset (i, peekV); } return peekV; }
+    bool mTagged (int i, int k) const
+    {
+        if (mMine (i)) return false; const float* q = peek (i); switch (k) { case 0: return q[P_Cut] >= 6500; case 1: return q[P_Cut] <= 1700; case 2: return q[P_Sus] < 0.05f && q[P_Dec] < 1400; case 3: return q[P_Atk] >= 800; case 4: return q[P_Rel] >= 3500; case 5: return q[P_Width] > 0.6f && q[P_Layers] > 1.5f && q[P_Spread] >= 10; case 7: return q[P_AirL] > 0.1f; case 8: return q[P_Mode] < 1.5f; default: break; }
+        if (q[P_JAmt] > 0.1f && q[P_MatA] != q[P_MatB]) return true; for (int m = 0; m < NumMods; ++m) { const int s_ = (int) q[P_Mod1 + m * 3]; if ((s_ == S_L1 || s_ == S_L2 || s_ == S_Wander || s_ == S_Journey) && fabs_ (q[P_Mod1 + m * 3 + 2]) > 0.02f) return true; } return false;
+    }
+    void mArt (int i, float x, float y, float w, float hh, Col k, bool big)
+    {
+        if (mMine (i)) { c->dot (x + w / 2, y + hh / 2, big ? 12 : 4, k); return; } const float* q = peek (i); const int N = big ? 40 : 14, a = (int) q[P_MatA], b = (int) q[P_MatB]; float v[2 * 44]; const float mx2 = q[P_JAmt] > 0.1f ? 0.5f : q[P_Morph], f0 = big ? 110.0f : 220.0f; float pk = 0.02f, e[44];
+        for (int n = 0; n < N; ++n) { const float f = f0 * (float) (n + 1), cut_ = 1 / (1 + fpow (f / maxf (q[P_Cut], 300.0f), 3)); e[n] = fpow (((1 - mx2) * matAmp (a, n + 1, f) + mx2 * matAmp (b, n + 1, f)) * cut_, 0.5f); pk = maxf (pk, e[n]); } for (int n = 0; n < N; ++n) { v[2 * n] = x + w * (float) n / (float) (N - 1); v[2 * n + 1] = y + hh - e[n] / pk * hh; } v[2 * N] = x + w; v[2 * N + 1] = y + hh; v[2 * N + 2] = x; v[2 * N + 3] = y + hh; c->poly (v, N + 2, true, 0, withA (k, big ? 130 : 200), withA (k, 30), 0, y, 0, y + hh); c->poly (v, N, false, big ? 2 : 1.4f, k, k, 0, 0, 1, 0);
+    }
+    bool mFact (int i, int k, const char*& title, char* o) const
+    {
+        if (mMine (i)) return false; const float* q = peek (i);
+        switch (k)
+        {
+            case 0: title = "Built from"; menu::pickFrom (kParams[P_MatA].choices, (int) q[P_MatA], o); if (q[P_MatA] != q[P_MatB] && (q[P_JAmt] > 0.05f || q[P_Morph] > 0.05f)) { menu::add (q[P_JAmt] > 0.05f ? " into " : " and ", o); menu::pickFrom (kParams[P_MatB].choices, (int) q[P_MatB], o); } if (q[P_AirL] > 0.03f) { menu::add (", with air", o); } return true;
+            case 1: title = "Macros"; for (int m = 0; m < NumMacros; ++m) { if (m) menu::add (", ", o); menu::add (kPresets[i].macro[m].name, o); } return true;
+            case 2: { title = "Character"; int n = 0; for (int t = 0; t < mTags(); ++t) if (mTagged (i, t)) { if (n++) menu::add (", ", o); menu::add (mTagName (t), o); } return true; }
+            case 3: title = "Plays"; menu::add (q[P_Mode] > 1.5f ? "Chords" : "One note at a time", o); return true;
+            default: return false;
+        }
+    }
+    void key (int k)        // 6 is Command+F, 1 and 2 are up and down, 27 closes; the rest is typing, once the search box has been clicked
+    {
+        if (k == 6) { if (! browsing) { browsing = true; list_.open(); list_.group = -1; } list_.key (6); return; }
+        if (k == 1 || k == 2) { stepSound (k == 1 ? -1 : 1); return; } if (k == 27 && ! list_.searching) { if (menu >= 0) menu = -1; else browsing = false; return; } if (browsing) list_.key (k);
+    }
+    bool wantsKeys() const { return browsing && list_.searching; } bool listOpen() const { return browsing; }
     void hover (float x, float y) { mx = x; my = y; const int i = find (x, y); hot = i < 0 ? Zone {} : zones[i]; }
     void down (float x, float y, int mods, int clicks)
     {
-        (void) mods; hover (x, y); px = x; py = y; moved = false; dragging = true; act = hot; const int p = act.id;
+        (void) mods; const int mq = mp.at (x, y); if (mq >= 0) { dragging = false; act = {}; if (mq > 0) h.matchDo (mq); return; } hover (x, y); px = x; py = y; moved = false; dragging = true; act = hot; const int p = act.id;
         if (menu >= 0) { if (act.kind == K_Item) pick (menu, p); menu = -1; act = {}; return; }
         switch (act.kind)
         {
             case K_Knob: if (clicks >= 2) { pickN (p, toNorm (p, kParams[p].def)); act = {}; break; } acc = h.get (p); h.grab (p, true); break;
             case K_Macro: if (clicks >= 2) { h.grabMacro (p, true); h.setMacro (p, 0); h.grabMacro (p, false); act = {}; break; } acc = h.macro (p); h.grabMacro (p, true); break;
             case K_Sky: acc = h.get (P_Morph); acc2 = h.get (P_Cut); h.grab (P_Morph, true); h.grab (P_Cut, true); break;
+            case K_Pad: { const int a = padX (p), b = padY (p); if (clicks >= 2) { pickN (a, toNorm (a, kParams[a].def)); pickN (b, toNorm (b, kParams[b].def)); act = {}; break; } acc = h.get (a); acc2 = h.get (b); h.grab (a, true); h.grab (b, true); break; }
             case K_Node: acc = h.get (P_J1 + p); h.grab (P_J1 + p, true); break;
             case K_Env: { static const int q[4] = { P_Atk, P_Dec, P_Sus, P_Rel }; acc = h.get (q[p]); acc2 = h.get (P_Sus); h.grab (q[p], true); if (p == 1) h.grab (P_Sus, true); break; }
             case K_Toggle: pickN (p, h.get (p) > 0.5f ? 0.0f : 1.0f); break;
@@ -77,10 +117,9 @@ public:
             case K_Menu: menu = p; menuX = act.x; menuY = act.y + act.h + 4; break;
             case K_Tab: tab = p; break;
             case K_Prev: stepSound (-1); break; case K_Next: stepSound (1); break;
-            case K_Name: browsing = ! browsing; if (browsing) { group = h.current() >= 0 ? h.soundGroup (h.current()) : -1; scroll = 0; typedN = 0; typed[0] = 0; } break;
-            case K_Group: group = p - 1; scroll = 0; typedN = 0; typed[0] = 0; break;
-            case K_Save: h.save(); break; case K_Riff: h.setRiff (! h.riff()); break; case K_Forget: h.forget (p); break;
-            case K_Dice: dice(); break;
+            case K_Name: browsing = ! browsing; if (browsing) list_.open(); break;
+            case K_Save: h.save(); break; case K_Riff: h.setRiff (! h.riff()); break; case K_Forget: break;
+            case K_Dice: dice(); break; case K_Match: h.matchDo (match::DoPick); break;
             case K_Clear: pickN (P_Mod1 + p * 3, 0); pickN (P_Mod1 + p * 3 + 1, 0); pickN (P_Mod1 + p * 3 + 2, 0.5f); break;
             case K_Swap: { const float a = h.get (P_MatA), b = h.get (P_MatB); pickN (P_MatA, b); pickN (P_MatB, a); break; }
             default: break;
@@ -94,9 +133,10 @@ public:
             case K_Knob: acc = c01 (acc + (dx - dy) / 190 * f); h.set (p, acc); break;
             case K_Macro: acc = c01 (acc + (dx - dy) / 170 * f); h.setMacro (p, acc); break;
             case K_Sky: acc = c01 (acc + dx / act.w * f); acc2 = c01 (acc2 - dy / act.h * 0.9f * f); h.set (P_Morph, acc); h.set (P_Cut, acc2); break;
+            case K_Pad: acc = c01 (acc + dx / act.w * f); acc2 = c01 (acc2 - dy / act.h * f); h.set (padX (p), acc); h.set (padY (p), acc2); break;
             case K_Node: acc = c01 (acc - dy / (jBox[3] - 20) * f); h.set (P_J1 + p, acc); break;
             case K_Env: { static const int q[4] = { P_Atk, P_Dec, P_Sus, P_Rel }; if (p == 2) { acc2 = c01 (acc2 - dy / 90 * f); h.set (P_Sus, acc2); } else { acc = c01 (acc + dx / 90 * f); h.set (q[p], acc); if (p == 1) { acc2 = c01 (acc2 - dy / 90 * f); h.set (P_Sus, acc2); } } break; }
-            case K_List: case K_Sound: scroll -= dy; if (moved) act.kind = K_List; break;
+            case K_List: list_.scroll -= dy; break;
             default: break;
         }
         px = x; py = y;
@@ -106,27 +146,23 @@ public:
         if (! dragging) return; dragging = false; const Zone a = act; act = {}; const int p = a.id;
         switch (a.kind)
         {
-            case K_Knob: h.grab (p, false); break; case K_Macro: h.grabMacro (p, false); break; case K_Sky: h.grab (P_Morph, false); h.grab (P_Cut, false); break; case K_Node: h.grab (P_J1 + p, false); break;
+            case K_Knob: h.grab (p, false); break; case K_Macro: h.grabMacro (p, false); break; case K_Sky: h.grab (P_Morph, false); h.grab (P_Cut, false); break; case K_Node: h.grab (P_J1 + p, false); break; case K_Pad: h.grab (padX (p), false); h.grab (padY (p), false); break;
             case K_Env: { static const int q[4] = { P_Atk, P_Dec, P_Sus, P_Rel }; h.grab (q[p], false); if (p == 1) h.grab (P_Sus, false); break; }
-            case K_Sound: if (! moved) h.load (p); break; default: break;
+            case K_List: if (! moved) list_.click (x, y); break; default: break;
         }
         hover (x, y);
     }
-    void wheel (float x, float y, float d) { if (browsing) { scroll -= d * 34; return; } const int i = find (x, y); if (i >= 0 && zones[i].kind == K_Knob) { const int p = zones[i].id; pickN (p, c01 (h.get (p) + d * (isStepped (p) ? 1 / (kParams[p].max - kParams[p].min) : 0.02f))); } }
-    void key (int k)
-    {
-        if (k == 1 || k == 2) { if (browsing) stepIn (k == 1 ? -1 : 1); else stepSound (k == 1 ? -1 : 1); return; } if (! browsing) { if (k == 27) menu = -1; return; }
-        if (k == 27) { if (typedN > 0) { typedN = 0; typed[0] = 0; } else browsing = false; } else if (k == 8) { if (typedN > 0) typed[--typedN] = 0; scroll = 0; } else if (k >= 32 && k < 127 && typedN < 30) { typed[typedN++] = (char) k; typed[typedN] = 0; scroll = 0; }
-    }
+    void wheel (float x, float y, float d) { if (browsing) { list_.wheel (d * 34); return; } const int i = find (x, y); if (i >= 0 && zones[i].kind == K_Knob) { const int p = zones[i].id; pickN (p, c01 (h.get (p) + d * (isStepped (p) ? 1 / (kParams[p].max - kParams[p].min) : 0.02f))); } }
 
     void draw (Canvas& cv, float dt)
     {
-        c = &cv; nz = 0; time += dt; cv.rect (0, 0, W, H, 0, 0x0b0e17ff); header(); if (browsing) browser(); else { skyView (dt); journeyView(); macros(); panel(); } if (menu >= 0) popup();
+        c = &cv; nz = 0; nMoving = 0; time += dt; cv.rect (0, 0, W, H, 0, 0x0b0e17ff); header(); if (browsing) { static const menu::Look lk { 0x131826ff, 0x181e2fff, 0x2a3350ff, Ink, Dim, Gold, 0x0b0e17ff, 0x1f2740ff }; zone (K_List, 0, 16, 62, W - 32, H - 76); list_.draw (cv, lk, 16, 62, W - 32, H - 76, mx, my, time); if (list_.searching) moves (16, 62, W - 32, 60); } else { skyView (dt); journeyView(); macros(); panel(); } if (menu >= 0) popup(); { static const match::Theme th { 0x1a2136ff, 0x313a55ff, 0xeef1f8ff, 0xa4acc4ff, 0x9fd6ffff, 0x0b0e17ff }; mp.draw (cv, h.matching(), th, W, H, 62, mx, my); }
         if (! dragging && mx >= 0) { const int i = find (mx, my); hot = i < 0 ? Zone {} : zones[i]; }
     }
 
 private:
-    enum Kind { K_None, K_Knob, K_Macro, K_Sky, K_Node, K_Env, K_Toggle, K_Choice, K_Step, K_Menu, K_Item, K_Tab, K_Prev, K_Next, K_Name, K_Group, K_Sound, K_List, K_Forget, K_Save, K_Riff, K_Dice, K_Clear, K_Swap };
+    void moves (float x, float y, float w, float hh) { if (nMoving < 64) moving[nMoving++] = { x, y, w, hh }; }
+    enum Kind { K_None, K_Search, K_Pad, K_Knob, K_Macro, K_Sky, K_Node, K_Env, K_Toggle, K_Choice, K_Step, K_Menu, K_Item, K_Tab, K_Prev, K_Next, K_Name, K_Group, K_Sound, K_List, K_Forget, K_Save, K_Riff, K_Dice, K_Clear, K_Swap, K_Match }; match::Panel mp;
     struct Zone { int kind = K_None, id = 0; float x = 0, y = 0, w = 0, h = 0; };
     static constexpr Col Ink = 0xeef1f8ff, Dim = 0x8b93abff, Faint = 0x565e78ff, Panel = 0x131826ff, Line = 0x242b3fff, Ice = 0x9fd6ffff, Rose = 0xffa9c6ff, Gold = 0xffd9a1ff, Mint = 0x9ff0cfff;
     static float c01 (float x) { return clampv (x, 0.0f, 1.0f); }
@@ -136,8 +172,7 @@ private:
     void pickN (int p, float n) { h.grab (p, true); h.set (p, n); h.grab (p, false); }
     void pick (int p, int v) { pickN (p, kParams[p].max > kParams[p].min ? (float) v / (kParams[p].max - kParams[p].min) : 0); }
     int stepOf (int p) const { return (int) (h.get (p) * (kParams[p].max - kParams[p].min) + 0.5f); }
-    void stepSound (int d) { const int n = h.sounds(); int i = h.current(); i = i < 0 ? 0 : (i + d + n) % n; h.load (i); }
-    void stepIn (int d) { const int n = h.sounds(); int i = h.current(); for (int k = 0; k < n; ++k) { i = ((i < 0 ? 0 : i) + d + n) % n; if (shown (i)) { h.load (i); return; } } }
+    void stepSound (int d) { if (browsing) { h.load (list_.step (d)); return; } const int n = h.sounds(); int i = h.current(); i = i < 0 ? 0 : (i + d + n) % n; h.load (i); }
     void dice()
     {
         auto r = [this] { return (float) (h.random() % 1000) / 1000; }; pick (P_MatA, (int) (r() * 29.99f)); pick (P_MatB, (int) (r() * 29.99f)); pickN (P_Blur, 0.1f + 0.55f * r()); pickN (P_Strch, r() < 0.75f ? 0.5f : 0.35f + 0.3f * r()); for (int k = 0; k < 8; ++k) pickN (P_J1 + k, r()); pick (P_JMode, (int) (r() * 2.99f)); pick (P_JLen, 1 + (int) (r() * 4.99f));
@@ -171,9 +206,29 @@ private:
 
     void header()
     {
-        c->text ("Highlife", 20, 30, 120, -1, 21, 1, Ink); const int i = h.current(); const float x = 250, w = 430; c->rect (x, 12, w, 36, 10, hot.kind == K_Name ? 0x1f263aff : 0x171c2bff); c->text (i >= 0 ? h.soundName (i) : "Your own", x + 40, 23, w - 80, 0, 14.5f, 1, Ink); c->text (i >= 0 ? h.soundHint (i) : "Changed from where it started", x + 40, 39, w - 80, 0, 11, 0, Dim); zone (K_Name, 0, x + 36, 12, w - 72, 36);
+        c->text ("Highlife", 20, 30, 120, -1, 21, 1, Ink); const int i = h.current(); const bool can = h.matching() != nullptr; const float x = can ? 136.0f : 250.0f, w = 430; c->rect (x, 12, w, 36, 10, hot.kind == K_Name ? 0x1f263aff : 0x171c2bff); c->text (i >= 0 ? h.soundName (i) : can && h.matching()->made[0] ? h.matching()->made : "Your own", x + 40, 23, w - 80, 0, 14.5f, 1, Ink); c->text (i >= 0 ? h.soundHint (i) : "Changed from where it started", x + 40, 39, w - 80, 0, 11, 0, Dim); zone (K_Name, 0, x + 36, 12, w - 72, 36);
         for (int d = 0; d < 2; ++d) { const float ax = d ? x + w - 18 : x + 18, k = d ? 1.0f : -1.0f; const float q[6] = { ax - 3 * k, 24, ax + 3 * k, 30, ax - 3 * k, 36 }; const bool o = hot.kind == (d ? K_Next : K_Prev); c->poly (q, 3, false, 2, o ? Ink : Ice, o ? Ink : Ice, 0, 0, 1, 0); zone (d ? K_Next : K_Prev, 0, d ? x + w - 36 : x, 12, 36, 36); }
+        if (can) button (K_Match, "Match a sound", 576, 15, 112, h.matching()->state > match::Over, Ice);
         button (K_Riff, h.riff() ? "Stop" : "Play a chord", 696, 15, 108, h.riff(), Mint); button (K_Dice, "Surprise me", 812, 15, 104, false, Gold); button (K_Save, "Save", 924, 15, 60, false, Ice); const float v = h.get (P_Vol); c->text ("Volume", 1000, 30, 52, 1, 11.5f, 0, Dim); c->arc (1080, 31, 13, -2.35f, 2.35f, 2.2f, Line); c->arc (1080, 31, 13, -2.35f, -2.35f + 4.7f * v, 2.6f, over (K_Knob, P_Vol) ? Ink : Ice); char t[24]; value (P_Vol, t); c->text (t, 1100, 31, 66, -1, 11.5f, 0, Dim); zone (K_Knob, P_Vol, 1060, 12, 104, 38);
+    }
+
+    // ---- pictures you drag both ways
+    enum { Cloud, Stereo, AirPad, FilterPad, EnsPad, StrPad, EchoPad, HallPad };
+    static int padX (int i) { static const int q[8] = { P_Strch, P_Width, P_AirC, P_Cut, P_EnsR, P_StrD, P_EchoF, P_HallS }; return q[i]; }
+    static int padY (int i) { static const int q[8] = { P_Blur, P_Spread, P_AirD, P_Res, P_Ens, P_Str, P_Echo, P_Hall }; return q[i]; }
+    // the dot, its ghost when something moves it, and what it says. Call after drawing the picture, inside its clip
+    void pad (int i, float x, float y, float w, float hh, Col k, const char* nx, const char* ny)
+    {
+        const bool o = over (K_Pad, i); const float m = 10, px2 = x + m + h.get (padX (i)) * (w - 2 * m), py2 = y + hh - m - h.get (padY (i)) * (hh - 2 * m), lx = x + m + c01 (h.live (padX (i))) * (w - 2 * m), ly = y + hh - m - c01 (h.live (padY (i))) * (hh - 2 * m);
+        if (fabs_ (lx - px2) + fabs_ (ly - py2) > 1.5f) { c->line (px2, py2, lx, ly, 1.5f, withA (Ink, 110)); c->dot (lx, ly, 3, Ink); moves (x, y, w, hh); } c->dot (px2, py2, o ? 7.5f : 6, 0x131826ff); c->frame (px2 - 5, py2 - 5, 10, 10, 5, 2, o ? Ink : k); zone (K_Pad, i, x, y, w, hh);
+        if (o) { char a[24], b[24], t[80]; value (padX (i), a); value (padY (i), b); t[0] = 0; cat (t, nx); cat (t, " "); cat (t, a); cat (t, "   "); cat (t, ny); cat (t, " "); cat (t, b); const bool low = py2 < y + 24; c->rect (x, low ? y + hh - 20 : y, w, 20, 0, 0x0e1220e0); c->text (t, x + 4, low ? y + hh - 10 : y + 10, w - 8, 0, 11, 1, Ink); }
+        else { char t[40]; t[0] = 0; cat (t, "Up: "); cat (t, ny); c->text (t, x + 8, y + 10, w - 16, -1, 10.5f, 0, Dim); t[0] = 0; cat (t, "Across: "); cat (t, nx); c->text (t, x + 8, y + 10, w - 16, 1, 10.5f, 0, Dim); }
+    }
+    void slab (float x, float y, float w, float hh) { c->rect (x, y, w, hh, 8, 0x0e1220ff); c->clip (x, y, w, hh); }
+    void slide (int p, float x, float y, float w, Col k, const char* n = nullptr)
+    {
+        const float v = h.get (p), l = c01 (h.live (p)); const bool o = over (K_Knob, p), bi = kParams[p].min < 0; c->rect (x, y, w, 22, 7, 0x0e1220ff); c->clip (x, y, w, 22); const float z = bi ? 0.5f : 0.0f, a = minf (z, v), b = maxf (z, v); if (b - a > 0.003f) c->rect (x + w * a, y, maxf (2.0f, w * (b - a)), 22, 3, withA (k, o ? 0x80 : 0x58)); c->unclip();
+        if (fabs_ (l - v) > 0.004f) { c->rect (x + w * l - 1, y + 3, 2, 16, 1, Ink); moves (x, y, w, 22); } c->text (n ? n : kParams[p].name, x + 9, y + 11, w - 16, -1, 11.5f, 1, 0xc3c9daff); char t[24]; value (p, t); if (o || w > 120) c->text (t, x + 8, y + 11, w - 16, 1, 11, 0, o ? Ink : Dim); zone (K_Knob, p, x, y, w, 22);
     }
 
     // ---- the sky
@@ -186,6 +241,7 @@ private:
     }
     void skyView (float dt)
     {
+        if (h.level() > 0.0005f || glowL > 0.01f) moves (16, 62, W - 32, 236);
         const float x = 16, y = 62, w = W - 32, hh = 236, base = y + hh - 38; c->rect (x, y, w, hh, 12, 0x0e1220ff); c->clip (x, y, w, hh);
         const int a = stepOf (P_MatA), b = stepOf (P_MatB); const float key = (float) (a * 40 + b) + h.get (P_Blur) * 7 + h.get (P_Strch) * 3; if (key != profKey) { profKey = key; profile (a, pa, false); profile (b, pb, true); }
         const float m = c01 (h.live (P_Morph)), cut = fromNorm (P_Cut, c01 (h.live (P_Cut))), lev = clampv (h.level() * 1.8f, 0.0f, 1.0f); glowL += (lev - glowL) * minf (1.0f, dt * 8); const Col tint = mixc (Ice, Rose, m); const int ft = stepOf (P_FType);
@@ -215,7 +271,7 @@ private:
         const float gx = x + 174, gw = w - 174 - 92, gy = y + 10, gh = hh - 20; jBox[0] = gx; jBox[1] = gy; jBox[2] = gw; jBox[3] = gh; for (int i = 0; i < 8; ++i) { const float q = gx + 8 + (gw - 16) * (float) i / 7; c->line (q, gy, q, gy + gh, 1, 0x1d2436ff); }
         float v[8]; for (int i = 0; i < 8; ++i) v[i] = h.get (P_J1 + i); const float cv = h.get (P_JSmo); float q[100 * 2 + 4]; for (int i = 0; i < 100; ++i) { const float t = (float) i / 99; float s = t * 7; const int k = clampv ((int) s, 0, 6); s -= (float) k; const float sm = s * s * (3 - 2 * s); s += (sm - s) * cv; q[i * 2] = gx + 8 + (gw - 16) * t; q[i * 2 + 1] = gy + gh - 10 - (v[k] + (v[k + 1] - v[k]) * s) * (gh - 20); }
         q[200] = gx + gw - 8; q[201] = gy + gh; q[202] = gx + 8; q[203] = gy + gh; c->poly (q, 102, true, 0, withA (Gold, 40), withA (Gold, 2), 0, gy, 0, gy + gh); c->poly (q, 100, false, 2, Gold, Gold, 0, 0, 1, 0);
-        const float at = c01 (h.journeyAt()), px2 = gx + 8 + (gw - 16) * at; c->line (px2, gy, px2, gy + gh, 1, withA (Ink, 90)); c->dot (px2, gy + gh - 10 - c01 (h.src (S_Journey)) * (gh - 20), 4, Ink);
+        if (h.level() > 0.0005f) moves (gx, gy, gw, gh); const float at = c01 (h.journeyAt()), px2 = gx + 8 + (gw - 16) * at; c->line (px2, gy, px2, gy + gh, 1, withA (Ink, 90)); c->dot (px2, gy + gh - 10 - c01 (h.src (S_Journey)) * (gh - 20), 4, Ink);
         for (int i = 0; i < 8; ++i) { const float nx = gx + 8 + (gw - 16) * (float) i / 7, ny = gy + gh - 10 - v[i] * (gh - 20); const bool o = over (K_Node, i); c->dot (nx, ny, o ? 7.0f : 5.5f, 0x131826ff); c->frame (nx - (o ? 6 : 4.5f), ny - (o ? 6 : 4.5f), o ? 12.0f : 9.0f, o ? 12.0f : 9.0f, 6, 2, o ? Ink : Gold); zone (K_Node, i, nx - 24, gy, 48, gh); }
         knob (P_JAmt, x + w - 44, y + 42, 23, Gold, "Moves morph");
     }
@@ -234,19 +290,39 @@ private:
     }
     void soundTab (float y)
     {
-        const float hh = H - y - 14; head ("Body", 16, y, 342, hh, Ice); static const int k1[7] = { P_Blur, P_Strch, P_Width, P_Sub, P_Spread, P_Pitch, P_VelAmt }; for (int i = 0; i < 4; ++i) knob (k1[i], 58 + 86 * (float) i, y + 56, 24, Ice); knob (P_Spread, 58, y + 140, 24, Ice);
-        c->text ("Layers", 104, y + 118, 120, -1, 11.5f, 0, Dim); seg (P_Layers, 104, y + 130, 110, Ice); c->text ("Octave", 228, y + 118, 110, -1, 11.5f, 0, Dim); seg (P_Oct, 228, y + 130, 118, Ice);
-        c->text ("Play", 104, y + 168, 40, -1, 11.5f, 0, Dim); seg (P_Mode, 138, y + 161, 130, Ice); c->text ("Glide", 272, y + 173, 30, -1, 11, 0, Dim); { const float v = h.get (P_Glide); c->rect (306, y + 171, 40, 4, 2, Line); c->rect (306, y + 171, 40 * v, 4, 2, Ice); c->dot (306 + 40 * v, y + 173, 5, Ink); zone (K_Knob, P_Glide, 268, y + 160, 86, 26); }
-        head ("Air", 366, y, 200, hh, Mint); field (P_AirT, 378, y + 32, 176, Mint); knob (P_AirL, 402, y + 102, 24, Mint); knob (P_AirC, 466, y + 102, 24, Mint); knob (P_AirD, 530, y + 102, 24, Mint); { static const char* const d[NumAirs] = { "Breath, tuned to the note", "Gusts that wander", "Drops on glass", "Small bells from the chord", "Embers and old records", "Shortwave hiss", "Voices with no pitch", "A rumble below it all" }; c->text (d[stepOf (P_AirT)], 378, y + 170, 176, 0, 11, 0, Faint); }
-        head ("Filter", 574, y, 260, hh, Rose); field (P_FType, 690, y + 8, 132, Rose); knob (P_Cut, 622, y + 78, 27, Rose); knob (P_Res, 704, y + 78, 27, Rose); knob (P_FEnv, 786, y + 78, 27, Rose); knob (P_Track, 622, y + 156, 20, Rose); c->text ("Envelope opens it as the", 660, y + 150, 170, -1, 11, 0, Faint); c->text ("note fades in, or shuts it", 660, y + 165, 170, -1, 11, 0, Faint);
-        head ("Shape", 842, y, 322, hh, Gold); const float ex = 858, ew = 290, ey = y + 34, eh = 74; const float A = 12 + 78 * h.get (P_Atk), D = 12 + 66 * h.get (P_Dec), S = h.get (P_Sus), R = 12 + 86 * h.get (P_Rel); const float q[12] = { ex, ey + eh, ex + A, ey, ex + A + D, ey + eh * (1 - S), ex + ew - R, ey + eh * (1 - S), ex + ew, ey + eh, ex, ey + eh }; c->poly (q, 5, true, 0, withA (Gold, 50), withA (Gold, 4), 0, ey, 0, ey + eh); c->poly (q, 5, false, 2, Gold, Gold, 0, 0, 1, 0);
+        const float hh = H - y - 14, ph = 96, py2 = y + 32;
+        // Body: how thick each partial is, and where the layers sit
+        head ("Body", 16, y, 342, hh, Ice);
+        { const float x = 26, w = 158; slab (x, py2, w, ph); const float blur = h.live (P_Blur), str = 1 + 0.16f * (h.live (P_Strch) * 2 - 1); for (int n = 1; n < 12; ++n) { const float at = x + 12 + 13.0f * (fpow ((float) n, str) - 0.3f), a = 1 / (1 + 0.28f * (float) (n - 1)), wd = 1.2f + blur * blur * 26, hi = (ph - 30) * a * (1 - 0.45f * blur); const float q[6] = { at - wd, py2 + ph - 8, at, py2 + ph - 8 - hi, at + wd, py2 + ph - 8 }; c->poly (q, 3, true, 0, withA (Ice, 150), withA (Ice, 20), 0, py2 + ph - 8 - hi, 0, py2 + ph); } pad (Cloud, x, py2, w, ph, Ice, "Stretch", "Blur"); c->unclip(); }
+        { const float x = 192, w = 156; slab (x, py2, w, ph); const int n = stepOf (P_Layers) + 1; const float wd = h.live (P_Width), sp = h.live (P_Spread); for (int k = 0; k < n; ++k) { const float pos = n == 1 ? 0 : 2 * (float) k / (float) (n - 1) - 1, cx = x + w / 2 + pos * wd * (w / 2 - 24), cy = py2 + ph / 2 + (k & 1 ? 1.0f : -1.0f) * sp * 26 + 2 * fsin (time * (1 + (float) k * 0.3f) + (float) k); c->dot (cx, cy, 15, withA (mixc (Ice, Rose, (float) k / 3), 40)); c->dot (cx, cy, 7, withA (mixc (Ice, Rose, (float) k / 3), 190)); } pad (Stereo, x, py2, w, ph, Ice, "Width", "Spread"); c->unclip(); }
+        const float r1 = py2 + ph + 8, r2 = r1 + 28; slide (P_Sub, 26, r1, 158, Ice); c->text ("Layers", 194, r1 + 11, 40, -1, 11, 0, Dim); seg (P_Layers, 236, r1, 112, Ice); seg (P_Mode, 26, r2, 158, Ice); c->text ("Octave", 194, r2 + 11, 40, -1, 11, 0, Dim); seg (P_Oct, 236, r2, 112, Ice);
+        // Air: bright to the right, busy at the top
+        head ("Air", 366, y, 200, hh, Mint); field (P_AirT, 376, y + 32, 180, Mint);
+        { const float x = 376, w = 180, ay = y + 64, ah = ph - 12; slab (x, ay, w, ah); const float d = h.live (P_AirD), t = h.live (P_AirC), lv = h.live (P_AirL); const int n = 10 + (int) (d * 60); Rng r; r.s = 991; for (int i = 0; i < n; ++i) { const float a = 0.5f + 0.5f * r.next(), b = 0.5f + 0.5f * r.next(), e = wrap01 (a + time * (0.02f + 0.05f * b)); c->dot (x + e * w, ay + ah * (1 - t * 0.7f) * (0.2f + 0.8f * b) + 6, 0.8f + 1.6f * b * (1 - 0.5f * t), withA (Mint, (int) ((40 + 170 * lv) * (0.4f + 0.6f * b)))); } pad (AirPad, x, ay, w, ah, Mint, "Tone", "Density"); c->unclip(); if (lv > 0.01f && h.level() > 0.0005f) moves (x, ay, w, ah); }
+        slide (P_AirL, 376, r2, 180, Mint, "Level"); 
+        // Filter
+        head ("Filter", 574, y, 260, hh, Rose); field (P_FType, 690, y + 5, 134, Rose);
+        { const float x = 584, w = 240; slab (x, py2, w, ph); const int ft = stepOf (P_FType); float q[2 * 82]; for (int i = 0; i < 80; ++i) { const float n = c01 (((float) i / 79 * w - 10) / (w - 20)), hz = fromNorm (P_Cut, n); q[i * 2] = x + w * (float) i / 79; q[i * 2 + 1] = maxf (py2 + 3, py2 + ph - 5 - clampv (fpow (resp (ft, hz), 0.6f), 0.0f, 2.0f) * ph * 0.46f); } q[160] = x + w; q[161] = py2 + ph; q[162] = x; q[163] = py2 + ph; c->poly (q, 82, true, 0, withA (Rose, 70), withA (Rose, 6), 0, py2, 0, py2 + ph); c->poly (q, 80, false, 2.2f, Rose, Rose, 0, 0, 1, 0); pad (FilterPad, x, py2, w, ph, Rose, ft == 4 ? "Vowel" : "Cutoff", "Peak"); c->unclip(); }
+        slide (P_FEnv, 584, r1, 240, Rose, "Opens with the note"); slide (P_Track, 584, r2, 240, Rose, "Follows the keys");
+        // Shape
+        head ("Shape", 842, y, 322, hh, Gold); const float ex = 862, ew = 282, ey = y + 42, eh = ph - 20; c->rect (852, py2, 302, ph, 8, 0x0e1220ff); const float A = 8 + 78 * h.get (P_Atk), D = 12 + 66 * h.get (P_Dec), S = h.get (P_Sus), R = 12 + 86 * h.get (P_Rel); float q[2 * 30]; int n = 0; const auto pt = [&] (float a, float b) { q[n * 2] = ex + a; q[n * 2 + 1] = ey + eh * (1 - b); ++n; };
+        pt (0, 0); pt (A, 1); for (int i = 1; i <= 10; ++i) pt (A + D * (float) i / 10, S + (1 - S) * fexp (-4 * (float) i / 10)); pt (ew - R, S); for (int i = 1; i <= 10; ++i) pt (ew - R + R * (float) i / 10, S * fexp (-4 * (float) i / 10)); const int m = n; pt (ew, 0); pt (0, 0); c->poly (q, n, true, 0, withA (Gold, 60), withA (Gold, 4), 0, ey, 0, ey + eh); c->poly (q, m, false, 2.2f, Gold, Gold, 0, 0, 1, 0);
+        { const float l = h.src (S_Env); if (l > 0.002f || envWas > 0.002f) { if (l > envWas + 1.0e-4f && l > S + 0.01f) envGo = 1; else if (l < envWas - 1.0e-5f) envGo = S > 0.002f && l < S - 0.004f ? 3 : 2; const float f = (l - S) / maxf (1 - S, 0.01f), at = envGo == 1 ? A * l : envGo == 3 ? ew - R + R * c01 (-flog2 (maxf (l / maxf (S, 0.01f), 0.001f)) * 0.1733f) : f < 0.02f ? (A + D + ew - R) / 2 : A + D * c01 (-flog2 (maxf (f, 0.001f)) * 0.1733f); c->line (ex + at, ey + eh, ex + at, ey + eh * (1 - l), 1.5f, withA (Ink, 80)); c->dot (ex + at, ey + eh * (1 - l), 4, Ink); envWas = l; moves (852, py2, 302, ph); } }
         const float nx[4] = { ex + A, ex + A + D, (ex + A + D + ex + ew - R) / 2, ex + ew - R }, ny[4] = { ey, ey + eh * (1 - S), ey + eh * (1 - S), ey + eh * (1 - S) }; for (int i = 0; i < 4; ++i) { const bool o = over (K_Env, i); if (i != 2) { c->dot (nx[i], ny[i], o ? 7 : 5.5f, Panel); c->frame (nx[i] - 4.5f, ny[i] - 4.5f, 9, 9, 5, 2, o ? Ink : Gold); } zone (K_Env, i, nx[i] - 14, ey - 8, 28, eh + 16); }
-        static const int ep[4] = { P_Atk, P_Dec, P_Sus, P_Rel }; for (int i = 0; i < 4; ++i) { const float cx = ex + 36 + 72.5f * (float) i; char t[24]; value (ep[i], t); c->text (t, cx - 36, y + 132, 72, 0, 12.5f, 1, over (K_Knob, ep[i]) || over (K_Env, i) ? Ink : 0xc3c9daff); c->text (kParams[ep[i]].name, cx - 36, y + 149, 72, 0, 11, 0, Dim); zone (K_Knob, ep[i], cx - 36, y + 122, 72, 36); } c->text ("Velocity", 858, y + 174, 50, -1, 11, 0, Dim); { const float v = h.get (P_VelAmt); c->rect (912, y + 172, 90, 4, 2, Line); c->rect (912, y + 172, 90 * v, 4, 2, Gold); c->dot (912 + 90 * v, y + 174, 5, Ink); zone (K_Knob, P_VelAmt, 858, y + 164, 160, 22); } c->text ("Pitch", 1030, y + 174, 34, -1, 11, 0, Dim); { char t[24]; value (P_Pitch, t); c->text (t, 1066, y + 174, 84, -1, 12, 1, over (K_Knob, P_Pitch) ? Ink : 0xc3c9daff); zone (K_Knob, P_Pitch, 1030, y + 164, 120, 22); }
+        static const int ep[4] = { P_Atk, P_Dec, P_Sus, P_Rel }; for (int i = 0; i < 4; ++i) { const float cx = 852 + 37.5f + 75.5f * (float) i; char t[24]; value (ep[i], t); const bool o = over (K_Knob, ep[i]) || over (K_Env, i); c->text (t, cx - 36, r1 + 5, 72, 0, 12.5f, 1, o ? Ink : 0xc3c9daff); c->text (kParams[ep[i]].name, cx - 36, r1 + 20, 72, 0, 10.5f, 0, Dim); zone (K_Knob, ep[i], cx - 36, r1 - 4, 72, 32); }
+        slide (P_VelAmt, 852, r2 + 4, 96, Gold); slide (P_Glide, 955, r2 + 4, 96, Gold); slide (P_Pitch, 1058, r2 + 4, 96, Gold);
     }
+    float resp (int t, float hz) const
+    {
+        const float fc = fromNorm (P_Cut, c01 (h.live (P_Cut))), rs = h.live (P_Res), r = hz / fc, q = 0.6f + 9 * rs * rs * rs + 1.5f * rs, d = fsqrt ((1 - r * r) * (1 - r * r) + r * r / (q * q));
+        if (t == 0) return 1 / (d * fsqrt ((1 - r * r) * (1 - r * r) + r * r / 0.42f)); if (t == 1) return 1 / d; if (t == 2) return r / (q * d) * 1.3f; if (t == 3) return r * r / d;
+        static const float F[5][3] = { { 320, 800, 2300 }, { 450, 880, 2500 }, { 760, 1250, 2600 }, { 560, 1850, 2550 }, { 310, 2250, 3000 } }; const float vp = clampv (flog2 (fc / 200) * 0.75f, 0.0f, 4.0f); const int a = clampv ((int) vp, 0, 3); const float f = vp - (float) a; float y = 0.08f; for (int k = 0; k < 3; ++k) { const float z = flog2 (hz / (F[a][k] + (F[a + 1][k] - F[a][k]) * f)) * 3.4f; y += fexp (-z * z) * (k ? 0.75f : 1.1f); } return y;
+    }
+    float envWas = 0; int envGo = 2;
     static float lfoAt (int s, float p) { switch (s) { case 0: return fsin (p * kTau); case 1: return p < 0.25f ? 4 * p : (p < 0.75f ? 2 - 4 * p : 4 * p - 4); case 2: return 1 - 2 * p; case 3: return 2 * p - 1; case 4: return p < 0.5f ? 1.0f : -1.0f; case 5: { static const float r[8] = { 0.3f, -0.7f, 0.8f, -0.2f, 0.5f, -0.9f, 0.1f, 0.6f }; return r[(int) (p * 7.99f)]; } default: return 0.6f * fsin (p * kTau) + 0.4f * fsin (p * kTau * 3 + 1); } }
     void moveTab (float y)
     {
-        const float hh = H - y - 14; for (int l = 0; l < 2; ++l)
+        const float hh = H - y - 14; moves (16, y, 510, 100); for (int l = 0; l < 2; ++l)
         {
             const float x = 16 + 190 * (float) l; const int o = l ? P_L2Shape - P_L1Shape : 0; head (l ? "LFO 2" : "LFO 1", x, y, 182, hh, l ? Rose : Ice); float q[120]; for (int i = 0; i < 60; ++i) { q[i * 2] = x + 14 + 154 * (float) i / 59; q[i * 2 + 1] = y + 62 - 22 * lfoAt (stepOf (P_L1Shape + o), (float) i / 60); } c->poly (q, 60, false, 2, l ? Rose : Ice, l ? Rose : Ice, 0, 0, 1, 0); c->dot (x + 14 + 154 * c01 (h.lfoPos (l)), y + 62 - 22 * clampv (h.src (S_L1 + l), -1.0f, 1.0f), 4, Ink);
             field (P_L1Shape + o, x + 12, y + 96, 158, Ink); field (P_L1Sync + o, x + 12, y + 126, 158, Ink); if (stepOf (P_L1Sync + o) == 0) { const float v = h.get (P_L1Hz + o); c->rect (x + 14, y + 172, 92, 4, 2, Line); c->rect (x + 14, y + 172, 92 * v, 4, 2, l ? Rose : Ice); c->dot (x + 14 + 92 * v, y + 174, 5, Ink); char t[24]; value (P_L1Hz + o, t); c->text (t, x + 112, y + 174, 60, -1, 11.5f, 0, Dim); zone (K_Knob, P_L1Hz + o, x + 8, y + 160, 166, 26); }
@@ -261,32 +337,23 @@ private:
     void spaceTab (float y)
     {
         const float hh = H - y - 14; head ("Tape", 16, y, 96, hh, Gold); knob (P_Tape, 64, y + 78, 27, Gold, "Wear"); c->text ("drift and", 16, y + 140, 96, 0, 11, 0, Faint); c->text ("soft edges", 16, y + 155, 96, 0, 11, 0, Faint);
-        head ("Ensemble", 120, y, 150, hh, Ice); knob (P_Ens, 161, y + 78, 27, Ice, "Amount"); knob (P_EnsR, 231, y + 78, 22, Ice); c->text ("three slow copies", 120, y + 148, 150, 0, 11, 0, Faint);
-        head ("Resonance", 278, y, 196, hh, Mint); knob (P_Str, 326, y + 78, 27, Mint, "Amount"); knob (P_StrD, 416, y + 78, 22, Mint); c->text ("Tuned to", 290, y + 136, 80, -1, 11, 0, Dim); field (P_StrC, 290, y + 148, 172, Mint);
-        head ("Echo", 482, y, 196, hh, Rose); knob (P_Echo, 530, y + 78, 27, Rose, "Amount"); knob (P_EchoF, 620, y + 78, 22, Rose); c->text ("Time", 494, y + 136, 80, -1, 11, 0, Dim); field (P_EchoT, 494, y + 148, 172, Rose);
-        head ("Hall", 686, y, 378, hh, Ice); knob (P_Hall, 738, y + 78, 30, Ice, "Amount"); knob (P_HallS, 822, y + 78, 24, Ice); knob (P_Shim, 896, y + 78, 24, Rose); knob (P_HallD, 974, y + 78, 24, Ice); { const bool on = h.get (P_Freeze) > 0.5f, o = hot.kind == K_Toggle; c->rect (700, y + 146, 350, 32, 8, on ? withA (Ice, 0x50) : o ? 0x222a40ff : 0x1a2032ff); c->text (on ? "Frozen. Whatever was in the hall stays there" : "Freeze the hall", 700, y + 162, 350, 0, 12.5f, 1, on ? Ink : 0xc3c9daff); zone (K_Toggle, P_Freeze, 700, y + 146, 350, 32); }
+        const float py2 = y + 32, ph = 100, r1 = py2 + ph + 8; const bool going = h.level() > 0.0003f; const auto wob = [&] (float x, float w, int n, float amp_, float rate, Col k) { for (int v = 0; v < n; ++v) { float q[2 * 40]; for (int i = 0; i < 40; ++i) { const float u = (float) i / 39; q[2 * i] = x + u * w; q[2 * i + 1] = py2 + ph / 2 + ((float) v - 0.5f * (float) (n - 1)) * 15 + amp_ * 13 * fsin (u * 7 + (float) v * 2.1f + time * rate); } c->poly (q, 40, false, 2, withA (k, 210 - 50 * v), withA (k, 210 - 50 * v), 0, 0, 1, 0); } };
+        head ("Ensemble", 120, y, 170, hh, Ice); { const float x = 130, w = 150; slab (x, py2, w, ph); wob (x, w, 3, h.live (P_Ens), 0.6f + 3 * h.live (P_EnsR), Ice); pad (EnsPad, x, py2, w, ph, Ice, "Rate", "Amount"); c->unclip(); if (going && h.get (P_Ens) > 0.01f) moves (x, py2, w, ph); } c->text ("Three slow copies", 120, r1 + 12, 170, 0, 11, 0, Faint);
+        head ("Resonance", 298, y, 196, hh, Mint); { const float x = 308, w = 176; slab (x, py2, w, ph); const float a = h.live (P_Str), rg = h.live (P_StrD); for (int v = 0; v < 4; ++v) { float q[2 * 40]; const float yy = py2 + 20 + 20 * (float) v; for (int i = 0; i < 40; ++i) { const float u = (float) i / 39; q[2 * i] = x + 6 + u * (w - 12); q[2 * i + 1] = yy + a * 7 * fsin (u * kPi) * fsin (time * (9 + 4 * (float) v)) * (going ? 0.4f + 0.6f * rg : 0.15f); } c->poly (q, 40, false, 1.6f, withA (Mint, 90 + (int) (130 * a)), withA (Mint, 60 + (int) (130 * rg)), x, 0, x + w, 0); } pad (StrPad, x, py2, w, ph, Mint, "Ring", "Amount"); c->unclip(); if (going && a > 0.01f) moves (x, py2, w, ph); } c->text ("Tuned to", 308, r1 + 12, 60, -1, 11, 0, Dim); field (P_StrC, 364, r1, 120, Mint);
+        head ("Echo", 502, y, 196, hh, Rose); { const float x = 512, w = 176; slab (x, py2, w, ph); const float a = h.live (P_Echo), fb = fromNorm (P_EchoF, c01 (h.live (P_EchoF))), st = 12 + 5.5f * (float) stepOf (P_EchoT); float g2 = 0.15f + 0.85f * a; for (int v = 0; v < 24; ++v) { const float ex = x + 14 + st * (float) v; if (ex > x + w - 6 || g2 < 0.02f) break; c->rect (ex - 2, py2 + ph - 6 - g2 * (ph - 26), 4, g2 * (ph - 26), 2, withA (Rose, v ? 190 : 255)); g2 *= fb; } pad (EchoPad, x, py2, w, ph, Rose, "Repeats", "Amount"); c->unclip(); } c->text ("Time", 512, r1 + 12, 60, -1, 11, 0, Dim); field (P_EchoT, 560, r1, 128, Rose);
+        head ("Hall", 706, y, 358, hh, Ice); { const float x = 716, w = 338; slab (x, py2, w, ph); const float a = h.live (P_Hall), sz = h.live (P_HallS), dk = h.live (P_HallD), sh = h.live (P_Shim); Rng r; r.s = 4411; for (int v = 0; v < 110; ++v) { const float u = (float) v / 109, e = fexp (-u * (7 - 6 * sz)), q = 0.55f + 0.45f * r.next(), hi = (ph - 24) * e * (0.12f + 0.88f * a) * (0.35f + 0.65f * q); c->rect (x + 4 + u * (w - 8), py2 + ph - 5 - hi, 2, hi, 1, withA (mixc (mixc (Ice, 0x4a5f9aff, dk * 0.8f), Rose, sh * u), 170)); } pad (HallPad, x, py2, w, ph, Ice, "Size", "Amount"); c->unclip(); } slide (P_Shim, 716, r1, 165, Rose); slide (P_HallD, 889, r1, 165, Ice);
+        { const bool on = h.get (P_Freeze) > 0.5f, o = hot.kind == K_Toggle; c->rect (716, r1 + 28, 338, 24, 8, on ? withA (Ice, 0x50) : o ? 0x222a40ff : 0x1a2032ff); c->text (on ? "Frozen. Whatever was in the hall stays there" : "Freeze the hall", 716, r1 + 40, 338, 0, 12.5f, 1, on ? Ink : 0xc3c9daff); zone (K_Toggle, P_Freeze, 716, r1 + 28, 338, 24); }
         head ("Low cut", 1072, y, 92, hh, Ink); knob (P_LoCut, 1118, y + 78, 24, 0xc3c9daff, "Below");
     }
 
     // ---- lists
-    bool has (const char* s) const { if (typedN == 0) return true; auto lo = [] (char ch) { return ch >= 'A' && ch <= 'Z' ? (char) (ch + 32) : ch; }; for (; *s; ++s) { int i = 0; while (i < typedN && s[i] && lo (s[i]) == lo (typed[i])) ++i; if (i == typedN) return true; } return false; }
-    bool shown (int i) const { if (typedN > 0) return has (h.soundName (i)) || has (h.soundHint (i)); return group < 0 || h.soundGroup (i) == group; }
-    void browser()
-    {
-        const float x = 16, y = 62, hh = H - y - 14; c->rect (x, y, 210, hh, 12, Panel); bool mine = false; for (int i = h.sounds(); --i >= NumPresets;) { mine = true; break; }
-        for (int g = -1; g < NumGroups + (mine ? 1 : 0); ++g) { const float yy = y + 12 + 36 * (float) (g + 1); const bool on = group == g && typedN == 0, o = hot.kind == K_Group && hot.id == g + 1; if (on || o) c->rect (x + 8, yy, 194, 32, 8, on ? 0x2a3350ff : 0x1a2032ff); c->text (g < 0 ? "Everything" : g < NumGroups ? kGroups[g].name : "My sounds", x + 20, yy + 16, 180, -1, 13.5f, on, on ? Ink : 0xc3c9daff); zone (K_Group, g + 1, x + 8, yy, 194, 32); }
-        c->text (typedN ? "Searching for" : "Type to search", x + 20, y + hh - 44, 180, -1, 11.5f, 0, Faint); if (typedN) c->text (typed, x + 20, y + hh - 24, 180, -1, 14, 1, Gold);
-        const float lx = x + 222, lw = W - 32 - 222; c->rect (lx, y, lw, hh, 12, Panel); zone (K_List, 0, lx, y, lw, hh); int n = 0; for (int i = 0; i < h.sounds(); ++i) n += shown (i); const int cols = 3; const float rh = 50, cw = (lw - 20) / cols; const float full = (float) ((n + cols - 1) / cols) * rh + 20; scroll = clampv (scroll, 0.0f, maxf (0.0f, full - hh)); c->clip (lx, y, lw, hh); int k = 0;
-        for (int i = 0; i < h.sounds(); ++i) { if (! shown (i)) continue; const float xx = lx + 10 + cw * (float) (k % cols), yy = y + 10 + rh * (float) (k / cols) - scroll; ++k; if (yy < y - rh || yy > y + hh) continue; const bool on = h.current() == i, o = hot.kind == K_Sound && hot.id == i; if (on || o) c->rect (xx + 2, yy + 2, cw - 4, rh - 4, 8, on ? 0x2a3350ff : 0x1a2032ff); c->text (h.soundName (i), xx + 14, yy + 17, cw - 26, -1, 13.5f, 1, on ? Gold : Ink); c->text (h.soundHint (i), xx + 14, yy + 34, cw - 26, -1, 11, 0, Dim); const float zy = maxf (yy, y); zone (K_Sound, i, xx, zy, cw, minf (yy + rh, y + hh) - zy); if (h.soundGroup (i) >= NumGroups) { const float qx = xx + cw - 20, qy = yy + 25; c->line (qx - 4, qy - 4, qx + 4, qy + 4, 1.6f, Faint); c->line (qx + 4, qy - 4, qx - 4, qy + 4, 1.6f, Faint); zone (K_Forget, i, qx - 12, qy - 12, 24, 24); } }
-        if (n == 0) c->text ("Nothing by that name", lx, y + 60, lw, 0, 13, 0, Dim); c->unclip();
-    }
     void popup()
     {
         const int n = (int) (kParams[menu].max - kParams[menu].min) + 1, cols = n > 24 ? 3 : n > 12 ? 2 : 1, rows = (n + cols - 1) / cols; const float cw = 136, w = cw * (float) cols + 12, hh = 25 * (float) rows + 12; float x = minf (menuX, W - w - 10), y = menuY; if (y + hh > H - 8) y = maxf (8.0f, menuY - hh - 34);
         zone (K_None, 0, 0, 0, W, H); c->rect (x - 1, y - 1, w + 2, hh + 2, 11, 0x3a4464ff); c->rect (x, y, w, hh, 10, 0x171c2bff); for (int i = 0; i < n; ++i) { const float xx = x + 6 + cw * (float) (i / rows), yy = y + 6 + 25 * (float) (i % rows); const bool on = stepOf (menu) == i, o = hot.kind == K_Item && hot.id == i; if (on || o) c->rect (xx, yy, cw, 25, 6, o ? 0x2a3350ff : 0x1f263aff); char t[40]; if (kParams[menu].choices) choice (menu, i, t); else num (t, kParams[menu].min + (float) i, 0); c->text (t, xx + 10, yy + 12.5f, cw - 14, -1, 12.5f, on, on ? Gold : Ink); zone (K_Item, i, xx, yy, cw, 25); }
     }
 
-    Host& h; Canvas* c = nullptr; Zone zones[420]; int nz = 0; Zone hot, act; bool dragging = false, moved = false, browsing = false; float mx = -1, my = -1, px = 0, py = 0, acc = 0, acc2 = 0, scroll = 0, time = 0, hist = 0, glowL = 0, menuX = 0, menuY = 0, jBox[4] = { 0, 0, 1, 100 }, profKey = -1;
-    int menu = -1, tab = 0, group = -1, typedN = 0; char typed[32] = {}; float pa[Cols] = {}, pb[Cols] = {}, sky[4][Cols], star[46][3], trail[48] = {};
+    Host& h; Canvas* c = nullptr; Zone zones[420]; int nz = 0; Zone hot, act; bool dragging = false, moved = false, browsing = false; menu::Menu<Ui> list_ { *this }; mutable int peekI = -1; mutable float peekV[NumParams]; float mx = -1, my = -1, px = 0, py = 0, acc = 0, acc2 = 0, scroll = 0, time = 0, hist = 0, glowL = 0, menuX = 0, menuY = 0, jBox[4] = { 0, 0, 1, 100 }, profKey = -1;
+    int menu = -1, tab = 0, unused_ = 0; float pa[Cols] = {}, pb[Cols] = {}, sky[4][Cols], star[46][3], trail[48] = {};
 };
 } // namespace high

@@ -37,5 +37,21 @@ int main (int argc, char** argv)
         ev (170, 525); run (12, false); shot (*e, out.getChildFile ("movement.png")); ev (270, 525); run (12, false); shot (*e, out.getChildFile ("space.png")); ev (465, 30); run (12, false); shot (*e, out.getChildFile ("sounds.png")); ev (465, 30); run (12, false); ev (80, 279); run (6, false); shot (*e, out.getChildFile ("menu.png"));
         const double t = Time::getMillisecondCounterHiRes(); for (int k = 0; k < 20; ++k) e->createComponentSnapshot (e->getLocalBounds(), true, 1.0f); std::cout << "        a full picture takes " << (Time::getMillisecondCounterHiRes() - t) / 20 << " ms" << std::endl;
     }
+    { // only the moving parts, as it happens while a note plays
+        std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); e->setSize (1180, 760); AudioBuffer<float> b (2, 512); MidiBuffer m; m.addEvent (MidiMessage::noteOn (1, 40, 0.9f), 0); for (int i = 0; i < 40; ++i) { b.clear(); p.processBlock (b, m); m.clear(); } shot (*e, out.getChildFile ("playing.png")); m.addEvent (MidiMessage::noteOff (1, 40), 0); p.processBlock (b, m);
+        Image im (Image::ARGB, 1180, 760, true); RectangleList<int> r; for (auto& q : { Rectangle<int> (16, 62, 1148, 236), Rectangle<int> (190, 316, 900, 84), Rectangle<int> (852, 578, 302, 96) }) r.add (q); const double t = Time::getMillisecondCounterHiRes(); for (int i = 0; i < 20; ++i) { Graphics g (im); g.reduceClipRegion (r); e->paintEntireComponent (g, true); } std::cout << "        the moving parts take " << (Time::getMillisecondCounterHiRes() - t) / 20 << " ms" << std::endl;
+    }
+    {
+        // drop a sound on it: a plucked note at A3, and it makes a patch that plays back in tune and as loud as the others
+        const int n = 48000; AudioBuffer<float> b (1, n); float y = 0; for (int i = 0; i < n; ++i) { const float t = (float) i / 48000, ph = std::fmod (220 * t, 1.0f); y += (2 * ph - 1 - y) * (0.03f + 0.4f * std::exp (-t * 9)); b.setSample (0, i, y * std::exp (-t * 4)); }
+        const auto f = File::createTempFile (".wav"); { WavAudioFormat w; std::unique_ptr<AudioFormatWriter> wr (w.createWriterFor (new FileOutputStream (f), 48000, 1, 24, {}, 0)); wr->writeFromAudioSampleBuffer (b, 0, n); }
+        p.loadSound (3); MemoryBlock was; p.getStateInformation (was); std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); e->setSize (1180, 760); auto* dt = dynamic_cast<FileDragAndDropTarget*> (e.get()); check (dt && dt->isInterestedInFileDrag ({ f.getFullPathName() }), "takes a dropped file");
+        dt->fileDragEnter ({}, 0, 0); shot (*e, out.getChildFile ("match_over.png")); dt->filesDropped ({ f.getFullPathName() }, 0, 0); Thread::sleep (700); shot (*e, out.getChildFile ("match_work.png")); const auto t0 = Time::getMillisecondCounter();
+        while (p.matcher.view.state == match::Working && Time::getMillisecondCounter() - t0 < 90000) MessageManager::getInstance()->runDispatchLoopUntil (50);
+        std::cout << "        " << p.matcher.view.line << "  (" << (Time::getMillisecondCounter() - t0) / 1000.0 << " s)" << std::endl; check (p.matcher.view.state == match::Done, "finds a patch"); shot (*e, out.getChildFile ("match_done.png"));
+        AudioBuffer<float> o (2, 512); MidiBuffer m; for (int i = 0; i < 400; ++i) { o.clear(); p.processBlock (o, m); Thread::sleep (1); } p.matcher.act (match::DoPatch); float pk = 0; for (int i = 0; i < 60; ++i) { o.clear(); p.processBlock (o, m); pk = jmax (pk, o.getMagnitude (0, 512)); } check (pk > 0.05f && pk < 1.3f, "hear the patch " + String (pk));
+        for (int i = 0; i < 600; ++i) { o.clear(); p.processBlock (o, m); } p.matcher.act (match::DoSample); pk = 0; for (int i = 0; i < 30; ++i) { o.clear(); p.processBlock (o, m); pk = jmax (pk, o.getMagnitude (0, 512)); } check (pk > 0.1f, "hear the sample");
+        p.matcher.act (match::DoUndo); MemoryBlock now; p.getStateInformation (now); check (now == was, "undo puts the old sound back"); f.deleteFile();
+    }
     std::cout << (failed ? "FAILED" : "All passed") << std::endl; return failed;
 }

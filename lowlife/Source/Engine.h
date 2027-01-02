@@ -54,7 +54,7 @@ public:
             trigger (n, vel); return;
         }
         auto& x = voice[0];
-        const bool held = x.gate;
+        const bool held = x.gate && heldN > 0;      // a voice left open by a chord in Poly isn't a held note
         if (heldN < 32) { for (int i = 0; i < heldN; ++i) if (heldNotes[i] == n) { for (int k = i; k < heldN - 1; ++k) { heldNotes[k] = heldNotes[k + 1]; } --heldN; break; } heldNotes[heldN++] = n; }
         x.note = n; x.target = (float) n; x.vel = vel;
         if (x.amp.stage == Env::Off || (! held && base[P_Glide] < 1)) x.pitch = (float) n;

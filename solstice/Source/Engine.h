@@ -172,7 +172,7 @@ inline const float kVowels[5][3] = { {300,870,2240}, {450,800,2540}, {730,1090,2
 class Engine
 {
 public:
-    static constexpr int Chunk = 16, MaxVoices = 6, MaxUni = 5, MaxBands = 32, LatencySamples = 35;
+    static constexpr int Chunk = 16, MaxVoices = 8, MaxUni = 5, MaxBands = 32, LatencySamples = 35;
 
     void prepare (float sampleRate)
     {
@@ -227,13 +227,14 @@ public:
         Voice* v = &voices[0];
         if (mode == 2)
         {
-            v = nullptr;
-            for (auto& c : voices) if (c.env.st == Env::Idle) { v = &c; break; }
-            if (v == nullptr) { v = &voices[0]; for (auto& c : voices) if (c.age < v->age) v = &c; }
+            // as many at once as you asked for: a free one, or the oldest
+            v = nullptr; const int most = clampv ((int) target[P_Poly], 1, (int) MaxVoices);
+            for (int i = 0; i < most; ++i) if (voices[i].env.st == Env::Idle) { v = &voices[i]; break; }
+            if (v == nullptr) { v = &voices[0]; for (int i = 1; i < most; ++i) if (voices[i].age < v->age) v = &voices[i]; }
         }
-        const bool fresh = v->env.st == Env::Idle;
+        const bool fresh = v->env.st == Env::Idle, slide = target[P_GlideOn] > 0.5f && ageCounter > 0; const float from = lead->pitch;
         v->note = note; v->vel = vel; v->age = ++ageCounter; v->gate = true;
-        if (fresh || mode == 2) v->pitch = (float) note;
+        if (fresh || mode == 2) v->pitch = slide ? from : (float) note;      // gliding on every note starts from the last one played
         if (fresh)
             for (int u = 0; u < MaxUni; ++u)
                 for (int o = 0; o < 4; ++o) { v->ph[u][o] = u == 0 ? 0.0f : wrap01 (0.37f * u); v->fb[u] = 0; }

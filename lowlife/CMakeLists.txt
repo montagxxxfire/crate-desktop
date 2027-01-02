@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Lowlife VERSION 1.1.0 LANGUAGES C CXX)
+project(Lowlife VERSION 1.2.0 LANGUAGES C CXX)
 if(APPLE)
   enable_language(OBJC OBJCXX)
 endif()
@@ -53,7 +53,7 @@ if(UNIX AND NOT APPLE)
   target_compile_definitions(Lowlife PUBLIC JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0 JUCE_USE_XCURSOR=0)
 endif()
 target_link_libraries(Lowlife
-  PRIVATE LowlifeData juce::juce_audio_processors
+  PRIVATE LowlifeData juce::juce_audio_processors juce::juce_audio_formats
   PUBLIC  juce::juce_recommended_config_flags juce::juce_recommended_lto_flags)
 
 
@@ -62,5 +62,5 @@ if(LOWLIFE_TESTS)
   juce_add_console_app(LowlifeTests PRODUCT_NAME "LowlifeTests")
   target_sources(LowlifeTests PRIVATE Tests/Main.cpp Source/Plugin.cpp Source/Editor.cpp)
   target_compile_definitions(LowlifeTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0 JUCE_USE_XCURSOR=0)
-  target_link_libraries(LowlifeTests PRIVATE LowlifeData juce::juce_audio_processors juce::juce_recommended_config_flags)
+  target_link_libraries(LowlifeTests PRIVATE LowlifeData juce::juce_audio_processors juce::juce_audio_formats juce::juce_recommended_config_flags)
 endif()

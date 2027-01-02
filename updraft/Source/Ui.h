@@ -1,6 +1,7 @@
 // Updraft's window. It draws through Canvas and talks through Host, so the plug-in and Crate's own page share all of it.
 #pragma once
 #include "Presets.h"
+#include "PresetMenu.h"
 namespace up
 {
 using Col = unsigned;      // 0xRRGGBBAA
@@ -25,7 +26,7 @@ struct Host
     virtual void dragOut (int part) = 0;                     // the mouse is moving with one of the handles held
     virtual void keep (int part) = 0;                        // one of the handles was clicked
     virtual void pickSample (int layer) = 0; virtual const char* sampleName (int layer) = 0;
-    virtual int mine() = 0; virtual const char* mineName (int i) = 0; virtual void loadMine (int i) = 0; virtual void forgetMine (int i) = 0; virtual void save() = 0; virtual unsigned random() = 0; virtual const char* dragHint() = 0;
+    virtual int mine() = 0; virtual const char* mineName (int i) = 0; virtual void loadMine (int i) = 0; virtual void forgetMine (int i) = 0; virtual bool fav (int) { return false; } virtual void setFav (int, bool) {} virtual void save() = 0; virtual unsigned random() = 0; virtual const char* dragHint() = 0;
 };
 constexpr Col Ink = 0xf3f1ffff, Muted = 0x9a96b8ff, Panel = 0x1b1a2cff, Panel2 = 0x28263eff, Line = 0x39365200 | 0xff, Dark = 0x0c0b16ff, Hot = 0xff6a5cff, Ice = 0x6fe3ffff; static const Col kLay[Layers] = { 0x6fb7ffff, 0xa98bffff, 0xff7fc4ff, 0xffb36bff, 0xff5f56ff, 0xffd166ff, 0xff8a3dff };
 static const char* const kKey[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" }; static const int kBeats[] = { 1, 2, 4, 8, 12, 16, 24, 32, 48, 64 };
@@ -34,17 +35,44 @@ class Ui
 {
 public:
     static constexpr float W = 1160, H = 744; Host& h; State s; Info info; float at = -1; int current = 0, mineAt = -1; bool playing = false, busy = false, tiles = true; float bpm = 120, t = 0, level = 0; char title[48] = {};
-    explicit Ui (Host& x) : h (x) { use (0); } bool hit (float x, float y) const { return find (x, y) >= 0; } bool soft (float, float) const { return false; } bool wantsKeys() const { return sheet; } float sheetScroll = 0; bool sheet = false;
+    explicit Ui (Host& x) : h (x) { use (0); } bool hit (float x, float y) const { return find (x, y) >= 0; } bool soft (float, float) const { return false; } bool wantsKeys() const { return sheet && list_.searching; } bool sheet = false; menu::Menu<Ui> list_ { *this };
     void use (int i) { const int root = s.root; const bool mj = s.major; s = preset (i).s; if (kept) { s.root = root; s.major = mj; } kept = true; current = clampi (i, 0, NumPresets - 1); mineAt = -1; name (preset (current).name); }
     void name (const char* n) { int i = 0; for (; n[i] && i < 47; ++i) title[i] = n[i]; for (; i < 48; ++i) title[i] = 0; }
-    void hover (float x, float y) { mx = x; my = y; } void key (int k) { if (k == 27) sheet = false; else if (k == 1 || k == 2) { use ((current + (k == 1 ? NumPresets - 1 : 1)) % NumPresets); h.changed(); h.play (0); } } void wheel (float, float, float d) { if (sheet) sheetScroll = clampf (sheetScroll - d * 40, 0, 400); }
+    void hover (float x, float y) { mx = x; my = y; } // 6 is Command+F, 1 and 2 are up and down, 27 closes; the rest is typing, once the search box has been clicked
+    void key (int k) { if (k == 6) { if (! sheet) { sheet = true; list_.open(); list_.group = -1; } list_.key (6); } else if (k == 1 || k == 2) step (k == 1 ? -1 : 1); else if (k == 27 && ! list_.searching) sheet = false; else if (sheet) list_.key (k); } void wheel (float, float, float d) { if (sheet) list_.wheel (d * 40); }
+    void step (int d) { const int n = mCount(); mLoad (sheet ? list_.step (d) : (mCurrent() + d + n) % n); }
+    // ---- what the sound list asks for
+    int mCount() const { return NumPresets + h.mine(); } bool mMine (int i) const { return i >= NumPresets; } const char* mName (int i) const { return mMine (i) ? h.mineName (i - NumPresets) : preset (i).name; } const char* mHint (int i) const { return mMine (i) ? "Saved by you" : preset (i).hint; } int mGroup (int i) const { return mMine (i) ? NumGroups : preset (i).group; } int mGroups() const { return NumGroups; } const char* mGroupName (int g) const { return g < NumGroups ? kGroup[g] : "Mine"; }
+    bool mFav (int i) const { return h.fav (i); } void mSetFav (int i, bool o) { h.setFav (i, o); } int mCurrent() const { return mineAt >= 0 ? NumPresets + mineAt : current; } void mForget (int i) { h.forgetMine (i - NumPresets); } void mLoad (int i) { if (mMine (i)) { h.loadMine (i - NumPresets); mineAt = i - NumPresets; name (h.mineName (mineAt)); } else use (i); h.changed(); h.play (0); }
+    int mTags() const { return 7; } const char* mTagName (int k) const { static const char* const n[7] = { "Short", "Long", "Tonal", "Noisy", "Drums", "Chopped", "Huge" }; return n[k]; }
+    bool mTagged (int i, int k) const
+    {
+        if (mMine (i)) return false; const State& q = preset (i).s; const auto uses = [&] (unsigned r, unsigned l) { for (int a = 0; a < Layers; ++a) if (q.l[a].on && (((a < Rises ? r : l) >> q.l[a].type) & 1)) return true; return false; };
+        switch (k) { case 0: return q.beats <= 8; case 1: return q.beats >= 32 || q.tail >= 5; case 2: return uses (0x1246, 0x60); case 3: return uses (0x401, 0x8); case 4: return uses (0x10, 0); case 5: return q.m[4] > 0.25f; default: return q.m[7] > 0.7f || q.m[6] > 0.65f; }
+    }
+    void mArt (int i, float x, float y, float w, float hh, Col c, bool big)
+    {
+        if (mMine (i)) { gg->dot (x + w / 2, y + hh / 2, big ? 12 : 4, c); return; } const State& q = preset (i).s; const int n = big ? 60 : 20; float v[2 * 64]; const float rise = (float) q.beats * 0.5f, land = hasHit (q.mode) ? q.tail : 0, pk = q.mode == RiseOnly ? 1 : q.mode == HitOnly || q.mode == Fall || q.mode == HitFall ? 0.04f : q.mode == Whoosh ? 0.55f : clampf (rise / (rise + land), 0.35f, 0.85f);
+        for (int k = 0; k < n; ++k) { const float u = (float) k / (float) (n - 1); const float e = u < pk ? powf_ (u / pk, 1.8f) * (q.mode == RiseHit ? 0.72f : 1) : q.mode == Whoosh ? powf_ (1 - (u - pk) / (1 - pk), 1.5f) : expf_ (-(u - pk) / (1 - pk + 0.001f) * 3.4f); v[2 * k] = x + u * w; v[2 * k + 1] = y + hh - clampf (e, 0, 1) * hh; } v[2 * n] = x + w; v[2 * n + 1] = y + hh; v[2 * n + 2] = x; v[2 * n + 3] = y + hh; gg->poly (v, n + 2, true, 0, withA (c, big ? 130 : 200), withA (c, 30), 0, y, 0, y + hh); gg->poly (v, n, false, big ? 2.2f : 1.5f, c, c, 0, 0, 1, 0);
+    }
+    bool mFact (int i, int k, const char*& title_, char* o) const
+    {
+        if (mMine (i)) return false; const State& q = preset (i).s; const auto parts = [&] (int a, int b) { int n = 0; for (; a < b; ++a) if (q.l[a].on) { if (n++) menu::add (", ", o); menu::add ((a < Rises ? kRise : kHit)[q.l[a].type].name, o); } };
+        switch (k)
+        {
+            case 0: title_ = "Shape"; menu::add (kMode[q.mode], o); if (q.mode != HitOnly) { char b[12]; num (b, q.beats % 4 ? q.beats : q.beats / 4); menu::add (", ", o); menu::add (b, o); menu::add (q.beats % 4 ? " beats" : q.beats == 4 ? " bar" : " bars", o); } return true;
+            case 1: title_ = "Rising"; if (hasRise (q.mode)) parts (0, Rises); return true; case 2: title_ = "Landing"; if (hasHit (q.mode)) parts (Rises, Layers); return true;
+            case 3: { title_ = "Character"; int n = 0; for (int t2 = 0; t2 < mTags(); ++t2) if (mTagged (i, t2)) { if (n++) menu::add (", ", o); menu::add (mTagName (t2), o); } return true; } default: return false;
+        }
+    }
+    Canvas* gg = nullptr;
     void mark() { if (undoN == 16) { for (int i = 1; i < 16; ++i) past[i - 1] = past[i]; --undoN; } past[undoN++] = s; } void undo() { if (undoN) { s = past[--undoN]; h.changed(); } }
     void down (float x, float y, int mods, int clicks)
     {
-        mx = x; my = y; px = x; py = y; moved = false; act = {}; const int i = find (x, y); if (i < 0) { sheet = false; return; } act = zones[i]; const int a = act.a, b = act.b; (void) mods;
+        mx = x; my = y; px = x; py = y; moved = false; act = {}; const int i = find (x, y); if (i < 0) { sheet = false; return; } if (sheet && zones[i].k == ZNone) { act = zones[i]; return; } act = zones[i]; const int a = act.a, b = act.b; (void) mods;
         switch (act.k)
         {
-            case ZSheet: sheet = ! sheet; act = {}; break; case ZStep: use ((current + a + NumPresets) % NumPresets); h.changed(); h.play (0); break; case ZPreset: if (b) { if (b == 2) { h.forgetMine (a); break; } h.loadMine (a); mineAt = a; name (h.mineName (a)); } else use (a); h.changed(); h.play (0); break;
+            case ZSheet: sheet = ! sheet; if (sheet) list_.open(); act = {}; break; case ZStep: step (a); break;
             case ZDice: mark(); dice(); h.changed(); h.play (0); break; case ZSeed: mark(); s.seed = h.random() | 1; h.changed(); h.play (0); break; case ZSave: h.save(); break; case ZUndo: undo(); break;
             case ZMode: mark(); s.mode = a; h.changed(); h.play (0); break; case ZRoot: mark(); acc = (float) s.root; if (b) { s.root = clampi (s.root + b, 33, 56); h.changed(); } break; case ZScale: mark(); s.major = ! s.major; h.changed(); break;
             case ZPic: break; case ZPeak: mark(); acc = (float) s.beats; break; case ZTail: mark(); acc = s.tail; break; case ZGap: mark(); acc = s.gap; if (clicks > 1) { s.gap = 0; h.changed(); act = {}; } break; case ZBeats: mark(); stepBeats (a); h.changed(); break;
@@ -55,14 +83,14 @@ public:
     }
     void move (float x, float y, int mods)
     {
-        mx = x; my = y; if (! act.k) return; if (absf (x - px) + absf (y - py) > 4) moved = true; if (! moved) return; const float fine = mods & 1 ? 0.25f : 1, d = (py - y + (x - px) * 0.5f) / 170 * fine; const int a = act.a;
+        if (sheet && act.k == ZNone) { if (absf (y - py) > 4) moved = true; if (moved) { list_.scroll -= y - my; } mx = x; my = y; return; } mx = x; my = y; if (! act.k) return; if (absf (x - px) + absf (y - py) > 4) moved = true; if (! moved) return; const float fine = mods & 1 ? 0.25f : 1, d = (py - y + (x - px) * 0.5f) / 170 * fine; const int a = act.a;
         switch (act.k)
         {
             case ZDrag: { const int p = act.a; act = {}; h.dragOut (p); break; } case ZMacro: s.m[a] = clampf (acc + d, 0, 1); h.changed(); break; case ZKnob: { float v = clampf (acc + d * (act.b == 5 ? 2 : 1), act.b == 5 ? -1 : 0, act.b == 3 ? 0.9f : 1); if (act.b == 5 && absf (v) < 0.06f) v = 0; *knob (a, act.b) = v; h.changed(); break; } case ZRoot: if (! act.b) { s.root = clampi ((int) (acc + (py - y) / 12), 33, 56); h.changed(); } break;
             case ZPeak: { const float b = acc * powf_ (2, (x - px) / 130); int best = 0; for (int i = 0; i < 10; ++i) if (absf ((float) kBeats[i] - b) < absf ((float) kBeats[best] - b)) best = i; if (kBeats[best] != s.beats) { s.beats = kBeats[best]; h.changed(); } break; } case ZTail: s.tail = clampf (acc * powf_ (2, (x - px) / 120), 0.3f, 12); h.changed(); break; case ZGap: { float g = clampf (acc + (px - x) / 60, 0, 4); g = (float) (int) (g * 4 + 0.5f) / 4; if (g > (float) s.beats * 0.5f) g = (float) s.beats * 0.5f; if (g != s.gap) { s.gap = g; h.changed(); } break; } default: break;
         }
     }
-    void up (float x, float) { if (act.k == ZPic && ! moved) h.play (0); else if (act.k == ZDrag && ! moved) h.keep (act.a); else if (moved && (act.k == ZPeak || act.k == ZTail || act.k == ZGap)) h.play (0); (void) x; act = {}; }
+    void up (float x, float y) { if (sheet && act.k == ZNone) { if (! moved) list_.click (x, y); act = {}; return; } if (act.k == ZPic && ! moved) h.play (0); else if (act.k == ZDrag && ! moved) h.keep (act.a); else if (moved && (act.k == ZPeak || act.k == ZTail || act.k == ZGap)) h.play (0); (void) x; act = {}; }
     int solo = -1;
     void draw (Canvas& g, float dt)
     {
@@ -123,7 +151,7 @@ private:
     void mini (Canvas& g, const char* n, float x, float y, int k, int a, int b) { const bool o = over (x, y, 20, 22); g.rect (x, y, 20, 22, 6, o ? 0x4a466cff : Panel2); g.text (n, x, y + 11, 20, 0, 11, 1, Ink); add (k, a, b, x, y, 20, 22); }
     void list (Canvas& g)
     {
-        g.rect (0, 54, W, H - 54, 0, 0x0c0b16f0); zn = 0; add (ZNone, 0, 0, 0, 0, 1, 1); btn (g, "Close", 90, 14, 300, 34, ZSheet, 0, true); int col = 0; const float cw = 123; const int groups = NumGroups + 1; for (int q = 0; q < groups; ++q) { const float x = 20 + (float) col * (cw + 2), y0 = 74; const bool m = q == NumGroups; g.text (m ? "Mine" : kGroup[q], x + 8, y0, cw - 10, -1, 12.5f, 1, m ? Ice : mixc (kLay[q % 4], Ink, 0.3f)); int k = 0; const int n = m ? h.mine() : NumPresets; if (m && n == 0) g.text ("Press Save to keep one", x + 8, y0 + 26, cw - 12, -1, 10.5f, 0, Muted); for (int i = 0; i < n; ++i) { if (! m && preset (i).group != q) continue; const float y = y0 + 16 + (float) k * 42; if (y > H - 44) break; ++k; const bool o = mx >= x && mx < x + cw - 4 && my >= y && my < y + 39, on = m ? mineAt == i : mineAt == -1 && current == i; g.rect (x, y, cw - 4, 39, 8, on ? 0x46427aff : o ? Panel2 : 0x17162880); g.text (m ? h.mineName (i) : preset (i).name, x + 8, y + 13, cw - 20, -1, 12, 1, Ink); g.text (m ? "saved by you" : preset (i).hint, x + 8, y + 28, cw - 16, -1, 9, 0, Muted); add (ZPreset, i, m, x, y, cw - 4, 39); if (m && o) { g.text ("x", x + cw - 22, y + 13, 14, 0, 11, 1, Muted); add (ZPreset, i, 2, x + cw - 24, y, 20, 20); } } ++col; }
+        gg = &g; static const menu::Look lk { 0x17162aff, 0x211f38ff, 0x39365200 | 0xff, Ink, Muted, Hot, Dark, Panel2 }; g.rect (0, 54, W, H - 54, 0, 0x12111fff); add (ZNone, 0, 0, 0, 56, W, H - 56); list_.draw (g, lk, 16, 58, W - 32, H - 72, mx, my, t);
     }
     int hot = -1;
 };

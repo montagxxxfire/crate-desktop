@@ -115,4 +115,23 @@ struct Env   // linear attack, a hold at full level, exponential decay and relea
     }
 };
 
+// the Pattern's shapes, 0..1 along
+inline float patternShape (int shape, float p)
+{
+    auto fall = [] (float x) { x = 1 - x; return x * x; };                            // shots stay up, then drop
+    auto shot = [] (float x) { return x < 0.4f ? 1.0f : (1 - x) * (1 - x) * 2.7778f; };
+    switch (shape)
+    {
+        case 0: return fall (p);
+        case 1: return p * p;
+        case 2: { const float s = fsin (kPi * p); return s * s; }
+        case 3: return shot (wrap01 (p * 1.9999f));
+        case 4: return shot (wrap01 (p * 2.9999f));
+        case 5: return shot (wrap01 (p * 7.9999f)) * (1 - 0.35f * p);
+        case 6: return p < 0.5f ? shot (p * 2) : shot (wrap01 (p * 3.9999f));
+        case 7: return wrap01 (p * 3.9999f) < 0.5f ? 1.0f : 0.0f;
+        case 8: return 0.5f - 0.5f * fcos (2 * kPi * p);
+        default: { unsigned h = (unsigned) (int) (p * 7.9999f) * 2654435761u + 0x9e3779b9u; h = (h ^ (h >> 15)) * 2246822519u; return (float) ((h >> 12) & 0xfff) / 4095.0f; }
+    }
+}
 } // namespace gun

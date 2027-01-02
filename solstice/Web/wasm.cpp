@@ -1,5 +1,6 @@
 // The same engine for the browser. Build: see Web/build.sh
 #define SOL_WASM 1
+extern "C" { double log2 (double); double pow (double, double); }
 #include "../Source/Engine.h"
 extern "C" {
 void* memset (void* d, int c, __SIZE_TYPE__ n) { auto* p = (unsigned char*) d; while (n--) *p++ = (unsigned char) c; return d; }

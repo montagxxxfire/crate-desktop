@@ -327,6 +327,21 @@ Pick::Pick (SolsticeEditor& e, int p, On o, const String& l) : editor (e), param
     {
         PopupMenu m;
         m.setLookAndFeel (&getLookAndFeel());
+        if (param == sol::P_Mode)
+        {
+            // one menu for everything about how notes share the synth: how many, and when they slide
+            auto& st = editor.proc.state; auto* mode = st.getParameter ("mode"); auto* many = st.getParameter ("poly"); auto* when = st.getParameter ("gwhen");
+            const int md = roundToInt (mode->convertFrom0to1 (mode->getValue())), n = roundToInt (many->convertFrom0to1 (many->getValue())); const bool every = when->getValue() > 0.5f;
+            m.addItem (1, "Mono: one note, every note starts again", true, md == 0); m.addItem (2, "Legato: one note, joined notes slide", true, md == 1); m.addSeparator();
+            for (int k = 2; k <= 8; ++k) m.addItem (10 + k, String (k) + " voices", true, md == 2 && n == k); m.addSeparator();
+            m.addItem (30, "Glide between joined notes only", true, ! every); m.addItem (31, "Glide into every note", true, every);
+            m.showMenuAsync (PopupMenu::Options().withTargetComponent (button), [mode, many, when] (int c)
+            {
+                const auto put = [] (RangedAudioParameter* q, float v) { q->beginChangeGesture(); q->setValueNotifyingHost (q->convertTo0to1 (v)); q->endChangeGesture(); };
+                if (c == 1 || c == 2) put (mode, (float) (c - 1)); else if (c > 10 && c < 20) { put (many, (float) (c - 10)); put (mode, 2); } else if (c >= 30) put (when, (float) (c - 30));
+            });
+            return;
+        }
         const auto names = StringArray::fromTokens (sol::kParams[param].choices, "|", "");
         auto* q = editor.proc.state.getParameter (sol::kParams[param].id);
         const int now = roundToInt (q->convertFrom0to1 (q->getValue()));
@@ -345,7 +360,8 @@ void Pick::paint (Graphics& g) { g.setColour (inkOf (on)); g.setFont (makeFont (
 void Pick::refresh()
 {
     layer.refresh();
-    const auto t = editor.proc.state.getParameter (sol::kParams[param].id)->getCurrentValueAsText();
+    auto t = editor.proc.state.getParameter (sol::kParams[param].id)->getCurrentValueAsText();
+    if (param == sol::P_Mode && t == "Poly") { auto* q = editor.proc.state.getParameter ("poly"); t = String (roundToInt (q->convertFrom0to1 (q->getValue()))) + " voices"; }
     if (button.getButtonText() != t) { button.setButtonText (t); button.setTitle (label + ": " + t); }
 }
 

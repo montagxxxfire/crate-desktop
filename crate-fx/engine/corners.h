@@ -85,16 +85,7 @@ inline void write(const Patch& q, char* out, int cap) {
     static const uint8_t PL[] = { X_, Y_, MV, MR, MA, MIX, OUT }; for (int p : PL) if (fabsF(q.v[p] - defOf(p)) > .0005f) { t.ch(' '); code(p, t); if (lists(p)) t.ch('#').i(pickAt(p, q.v[p])); else num(q.v[p]); }
 }
 
-struct Preset { const char* name; const char* group; const char* text; float x, y; };    // x, y: a good place to hear it
-inline const Preset* presets(int& n) {
-    static const Preset t[] = {
-        { "First Touch", "Start here", "1gr.5,.35 2tb.6,.45 3ec.5,.5 4sp.6,.6", .75f, .75f }, { "Build And Drop", "Start here", "1hp.6,.35 2rp.55,0 3ec.5,.6 4sp.8,.7", .85f, .8f }, { "Filter Pad", "Start here", "1fl.3,.5 2hp.55,.4 3ec.4,.5 4sp.6,.6", .15f, .8f }, { "Dirt Box", "Start here", "1tb.5,.5 2fu.6,.5 3cr.5,.4 4fd.6,.4", .8f, .8f }, { "Space Box", "Start here", "1ec.6,.55 2sp.75,.7 3fz.6,.3 4wd.8,.3", .85f, .85f },
-        { "Glass Rain", "Pieces", "1gr.25,.7 2pt.35,.75 3ec.3,.6 4sp.7,.9", .2f, .8f }, { "Broken Loop", "Pieces", "1rp.55,0 2bk.5,.3 3cr.6,.5 4ec.25,.5", .2f, .8f }, { "Falling Up", "Pieces", "1pt.2,.75 2gr.55,.5 3ec.5,.7 4sp.7,.6", .2f, .85f }, { "Frozen Lake", "Pieces", "1fz.7,.4 2fz.3,.1 3gr.8,.3 4sp.9,.7", .15f, .85f }, { "Down The Drain", "Pieces", "1rp.4,.5 2pt0,.25 3fl.25,.5 4ec.6,.7", .15f, .8f }, { "Mosaic", "Pieces", "1gr.65,.9 2rp.7,0 3bk.6,.5 4wd.8,.4", .2f, .8f }, { "Choir Of One", "Pieces", "1pt.6,.5 2pt.75,.75 3fz.6,.5 4sp.8,.6", .2f, .8f },
-        { "Slow Burn", "Heat", "1tp.45,.5 2tb.6,.7 3fl.4,.3 4fu.5,.5", .85f, .85f }, { "Bit Furnace", "Heat", "1cr.5,.3 2cr.85,.7 3mt.3,.6 4sc.5,.4", .8f, .8f }, { "Scrapyard", "Heat", "1mt.35,.7 2fd.6,.6 3bk.4,.4 4fu.7,.5", .8f, .8f }, { "Blown Cone", "Heat", "1fu.3,.7 2cl.5,.6 3fl.2,.6 4sp.25,.3", .2f, .85f }, { "Reese Shredder", "Heat", "1sc.5,.6 2fd.65,.5 3rp.65,0 4wd.8,.2", .8f, .8f },
-        { "Dub Siren", "Space", "1ec.65,.85 2sc.6,.5 3fl.35,.6 4sp.7,.35", .2f, .8f }, { "Cathedral", "Space", "1sp1,.6 2fz.6,.5 3ec.9,.5 4pt.35,.75", .15f, .85f }, { "Tape Ghost", "Space", "1tp.3,.5 2ec.7,.7 3bk.8,.2 4sp.5,.3", .8f, .8f }, { "Halo", "Space", "1wd.8,.6 2pt.3,.75 3sp.7,.9 4fz.8,.6", .8f, .8f },
-        { "Orbit", "Moves by itself", "1gr.5,.5 2tb.6,.5 3ec.4,.5 4sp.6,.6 mv#0 mr#3 ma.75", .5f, .5f }, { "Random Access", "Moves by itself", "1rp.6,0 2cr.6,.5 3gr.35,.7 4bk.5,.3 mv#6 mr#5 ma1", .5f, .5f }, { "Talking Steel", "Moves by itself", "1sc.35,.6 2sc.7,.6 3fl.3,.7 4fl.55,.7 mv#2 mr#6 ma.95", .5f, .72f }, { "Slow Tide", "Moves by itself", "1fz.6,.4 2sp.8,.6 3gr.7,.4 4fl.35,.3 mv#4 mr#0 ma.9", .5f, .5f }, { "Corner Shop", "Moves by itself", "1gr.4,.5 2fd.6,.4 3cr.5,.4 4ec.3,.6 mv#5 mr#3 ma.9", .5f, .5f } };
-    n = (int)(sizeof(t) / sizeof(t[0])); return t;
-}
+#include "xy_presets.h"
 
 // ---- the sound ----------------------------------------------------------------------------------------------------------------------
 // a delay whose time can change without clicks, a room with a size, a stutter and a peaky filter; the rest comes from the grain and heat engine

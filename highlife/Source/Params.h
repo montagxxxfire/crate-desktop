@@ -11,7 +11,7 @@ struct ParamDef
     const char* unit;
     const char* choices;  // "A|B|C" for a menu, nullptr for a knob
 };
-#define HI_MATS   "Saw|Square|Triangle|Sine|Strings|Brass|Organ|Flute|Reed|Choir ah|Choir oo|Whisper|Glass|Bell|Gong|Ice|Bowed metal|Wine glass|Harmonium|Hollow pipe|Kalimba|Swarm|Radio|Whale|Deep sea|Aurora|Rust|Insect|Cathedral|Dust"
+#define HI_MATS   "Saw|Square|Triangle|Sine|Strings|Brass|Organ|Flute|Reed|Choir ah|Choir oo|Whisper|Glass|Bell|Gong|Ice|Bowed metal|Wine glass|Harmonium|Hollow pipe|Kalimba|Swarm|Radio|Whale|Deep sea|Aurora|Rust|Insect|Cathedral|Dust|Piano|Electric piano|Clav|Guitar|Harpsichord|Vibraphone|Pulse|Sync"
 #define HI_AIR    "Breath|Wind|Rain|Sparkle|Crackle|Radio|Ghost choir|Undertow"
 #define HI_RATES  "Free|32 bars|16 bars|8 bars|4 bars|2 bars|1 bar|1/2|1/4|1/8|1/8T|1/16"
 #define HI_JRATES "32 bars|16 bars|8 bars|4 bars|2 bars|1 bar|1/2"
@@ -33,8 +33,8 @@ struct ParamDef
  X(Bend,  "bend", "Bend range", "Voice", 0,24,2,0, "st1", nullptr) \
  X(VelAmt,"vel",  "Velocity", "Voice", 0,1,.35f,0, "%", nullptr) \
  X(Vol,   "vol",  "Volume", "Voice", -36,12,0,0, "dB", nullptr) \
- X(MatA,  "mata", "From",   "Sound", 0,29,4,0, "", HI_MATS) \
- X(MatB,  "matb", "To",     "Sound", 0,29,9,0, "", HI_MATS) \
+ X(MatA,  "mata", "From",   "Sound", 0,37,4,0, "", HI_MATS) \
+ X(MatB,  "matb", "To",     "Sound", 0,37,9,0, "", HI_MATS) \
  X(Morph, "mrph", "Morph",  "Sound", 0,1,0,0, "%", nullptr) \
  X(Blur,  "blur", "Blur",   "Sound", 0,1,.35f,0, "%", nullptr) \
  X(Strch, "strc", "Stretch","Sound", -1,1,0,0, "%", nullptr) \
@@ -90,7 +90,7 @@ enum Param
 #undef X
     P_Mod1                                  // eight rows of source, target, amount
 };
-constexpr int NumMods = 8, NumParams = P_Mod1 + NumMods * 3, NumMacros = 8, NumMats = 30, NumAirs = 8;
+constexpr int NumMods = 8, NumParams = P_Mod1 + NumMods * 3, NumMacros = 8, NumMats = 38, NumAirs = 8;
 #define HI_M(N) { "x" #N "s", "Source", "Mod " #N, 0,9,0,0, "", HI_SRCS }, { "x" #N "d", "Goes to", "Mod " #N, 0,19,0,0, "", HI_DESTS }, { "x" #N "a", "Amount", "Mod " #N, -1,1,0,0, "%", nullptr },
 inline const ParamDef kParams[NumParams] = {
 #define X(e, ...) { __VA_ARGS__ },

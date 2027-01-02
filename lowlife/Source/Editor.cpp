@@ -10,7 +10,8 @@ Colour col (low::Col c) { return Colour ((uint8) (c >> 24), (uint8) (c >> 16), (
 
 struct JuceCanvas : low::Canvas
 {
-    Graphics* g = nullptr; Typeface::Ptr face[2]; Rectangle<float> need; bool out (float x, float y, float w, float h) const { return ! need.intersects (Rectangle<float> (x, y, jmax (0.1f, w), jmax (0.1f, h))); }
+    Graphics* g = nullptr; Typeface::Ptr face[2]; bool out (float x, float y, float w, float h) const { return ! g->clipRegionIntersects (Rectangle<float> (x - 1, y - 1, jmax (0.1f, w) + 2, jmax (0.1f, h) + 2).getSmallestIntegerContainer()); }
+    bool sees (float x, float y, float w, float h) override { return ! out (x, y, w, h); }
     JuceCanvas() { face[0] = Typeface::createSystemTypefaceFor (BinaryData::OutfitRegular_ttf, BinaryData::OutfitRegular_ttfSize); face[1] = Typeface::createSystemTypefaceFor (BinaryData::OutfitBold_ttf, BinaryData::OutfitBold_ttfSize); }
     void rect (float x, float y, float w, float h, float r, low::Col c) override { if (w <= 0 || h <= 0 || out (x, y, w, h)) return; g->setColour (col (c)); if (r > 0.5f) g->fillRoundedRectangle (x, y, w, h, jmin (r, w / 2, h / 2)); else g->fillRect (x, y, w, h); }
     void frame (float x, float y, float w, float h, float r, float lw, low::Col c) override { if (out (x, y, w, h)) return; g->setColour (col (c)); g->drawRoundedRectangle (x, y, w, h, r, lw); }
@@ -63,10 +64,21 @@ struct PluginHost : low::Host
     bool riff() override { return p.riff; }
     void setRiff (bool o) override { p.riff = o; }
     unsigned random() override { return (unsigned) rnd.nextInt (1 << 30); }
+    const match::View* matching() override { p.matcher.tick(); return &p.matcher.view; }
+    std::unique_ptr<FileChooser> chooser;
+    void matchDo (int what) override
+    {
+        if (what != match::DoPick) { p.matcher.act (what); return; }
+        chooser = std::make_unique<FileChooser> ("Choose a sound to match", File::getSpecialLocation (File::userMusicDirectory), "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.ogg;*.m4a;*.caf"); Component::SafePointer<Component> safe (&owner); auto& proc = p;
+        chooser->launchAsync (FileBrowserComponent::openMode | FileBrowserComponent::canSelectFiles, [safe, &proc] (const FileChooser& c) { if (safe != nullptr && c.getResult().existsAsFile()) proc.matcher.open (c.getResult(), proc.songBpm()); });
+    }
+    StringArray favs; bool favsRead = false; File favFile() const { return LowlifeProcessor::folder().getChildFile ("favorites.txt"); }
+    bool fav (int i) override { if (! favsRead) { favsRead = true; favs.addLines (favFile().loadFileAsString()); } return favs.contains (p.sounds[(size_t) i].name); }
+    void setFav (int i, bool o) override { fav (i); const auto& n = p.sounds[(size_t) i].name; if (o) favs.addIfNotAlreadyThere (n); else favs.removeString (n); favFile().getParentDirectory().createDirectory(); favFile().replaceWithText (favs.joinIntoString ("\n")); }
     void save() override
     {
         auto* w = new AlertWindow ("Save this sound", "It stays in My sounds, in every project.", MessageBoxIconType::NoIcon, &owner);
-        w->addTextEditor ("name", "My " + (p.current >= 0 && p.current < low::NumSounds ? p.sounds[(size_t) p.current].name : String ("sound")));
+        w->addTextEditor ("name", p.matcher.view.made[0] ? String::fromUTF8 (p.matcher.view.made) : "My " + (p.current >= 0 && p.current < low::NumSounds ? p.sounds[(size_t) p.current].name : String ("sound")));
         w->addButton ("Save", 1, KeyPress (KeyPress::returnKey)); w->addButton ("Cancel", 0, KeyPress (KeyPress::escapeKey));
         Component::SafePointer<Component> safe (&owner); auto& proc = p;
         w->enterModalState (true, ModalCallbackFunction::create ([w, safe, &proc] (int ok) { if (ok == 1 && safe != nullptr) proc.saveSound (w->getTextEditorContents ("name")); }), true);
@@ -74,7 +86,7 @@ struct PluginHost : low::Host
 };
 }
 
-class LowlifeEditor : public AudioProcessorEditor, private Timer
+class LowlifeEditor : public AudioProcessorEditor, public FileDragAndDropTarget
 {
 public:
     explicit LowlifeEditor (LowlifeProcessor& q) : AudioProcessorEditor (q), proc (q), host (q, *this), ui (host)
@@ -82,39 +94,49 @@ public:
         setOpaque (true); setWantsKeyboardFocus (true); proc.read (host.r);
         bool empty = true; for (float v : host.r.val) { if (v != 0) empty = false; } if (empty) for (int i = 0; i < low::NumParams; ++i) host.r.val[i] = low::fromNorm (i, host.get (i));
         setResizable (true, true); getConstrainer()->setFixedAspectRatio (1280.0 / 840.0); setResizeLimits (760, 499, 2560, 1680);
-        const float z = proc.zoom; setSize (roundToInt (1280 * z), roundToInt (840 * z)); last = Time::getMillisecondCounterHiRes(); startTimerHz (30);
+        const float z = proc.zoom; setSize (roundToInt (1280 * z), roundToInt (840 * z)); last = Time::getMillisecondCounterHiRes();
     }
-    ~LowlifeEditor() override { proc.riff = false; }
+    ~LowlifeEditor() override { proc.riff = false; proc.matcher.over (false); }
     void paint (Graphics& g) override
     {
-        const auto now = Time::getMillisecondCounterHiRes(); const float s = (float) getWidth() / ui.W; g.addTransform (AffineTransform::scale (s)); canvas.g = &g; canvas.need = g.getClipBounds().toFloat().expanded (2); ui.draw (canvas, (float) (now - last) / 1000); last = now; cost += (Time::getMillisecondCounterHiRes() - now - cost) * 0.3; doneAt = Time::getMillisecondCounterHiRes();
+        const auto now = Time::getMillisecondCounterHiRes(); const float s = (float) getWidth() / ui.W; g.addTransform (AffineTransform::scale (s)); canvas.g = &g; ui.draw (canvas, (float) (now - last) / 1000); last = now; cost += (Time::getMillisecondCounterHiRes() - now - cost) * 0.3; doneAt = Time::getMillisecondCounterHiRes();
     }
+    bool isInterestedInFileDrag (const StringArray& f) override { return f.size() > 0 && proc.matcher.takes (f[0]); }
+    void fileDragEnter (const StringArray&, int, int) override { proc.matcher.over (true); touched = Time::getMillisecondCounterHiRes(); repaint(); }
+    void fileDragExit (const StringArray&) override { proc.matcher.over (false); touched = Time::getMillisecondCounterHiRes(); repaint(); }
+    void filesDropped (const StringArray& f, int, int) override { proc.matcher.over (false); for (auto& x : f) if (proc.matcher.takes (x)) { proc.matcher.open (File (x), proc.songBpm()); break; } touched = Time::getMillisecondCounterHiRes(); repaint(); }
     void resized() override { proc.zoom = (float) getWidth() / 1280.0f; }
     void mouseDown (const MouseEvent& e) override { const auto q = at (e); ui.down (q.x, q.y, mods (e), e.getNumberOfClicks()); }
     void mouseDrag (const MouseEvent& e) override { const auto q = at (e); ui.move (q.x, q.y, mods (e)); }
     void mouseUp (const MouseEvent& e) override { const auto q = at (e); ui.up (q.x, q.y); touched = Time::getMillisecondCounterHiRes(); }
     void mouseMove (const MouseEvent& e) override { const auto q = at (e); ui.move (q.x, q.y, 0); touched = Time::getMillisecondCounterHiRes(); setMouseCursor (ui.hit (q.x, q.y) ? MouseCursor::PointingHandCursor : MouseCursor::NormalCursor); }
     void mouseExit (const MouseEvent&) override { ui.hover (-1, -1); touched = Time::getMillisecondCounterHiRes(); }
-    void mouseWheelMove (const MouseEvent& e, const MouseWheelDetails& d) override { const auto q = at (e); ui.wheel (q.x, q.y, ui.wantsKeys() ? d.deltaY * 6 : (d.deltaY > 0 ? 1.0f : -1.0f)); }
+    void mouseWheelMove (const MouseEvent& e, const MouseWheelDetails& d) override { const auto q = at (e); ui.wheel (q.x, q.y, ui.listOpen() ? d.deltaY * 6 : (d.deltaY > 0 ? 1.0f : -1.0f)); }
+    // The computer keyboard belongs to the DAW, so you can play notes on it. Only Command+F, and typing in the search box, are ours
     bool keyPressed (const KeyPress& k) override
     {
+        touched = Time::getMillisecondCounterHiRes(); if (k == KeyPress ('f', ModifierKeys::commandModifier, 0)) { ui.key (6); return true; }
         if (! ui.wantsKeys()) return false;
-        if (k == KeyPress::escapeKey) ui.key (27); else if (k == KeyPress::backspaceKey) ui.key (8); else if (k == KeyPress::upKey) ui.key (1); else if (k == KeyPress::downKey) ui.key (2); else if (k.getTextCharacter() >= 32 && k.getTextCharacter() < 127) ui.key ((int) k.getTextCharacter()); else return false;
+        if (k == KeyPress::escapeKey) ui.key (27); else if (k == KeyPress::returnKey) ui.key (13); else if (k == KeyPress::backspaceKey) ui.key (8); else if (k == KeyPress::upKey) ui.key (1); else if (k == KeyPress::downKey) ui.key (2); else if (k.getTextCharacter() >= 32 && k.getTextCharacter() < 127) ui.key ((int) k.getTextCharacter()); else return false;
         return true;
     }
+    bool keyStateChanged (bool) override { return ui.wantsKeys(); }
 private:
-    void timerCallback() override
+    // Called as the screen refreshes. Only the parts that are moving are redrawn each time; the whole window is redrawn when you touch it or a
+    // sound loads, and now and then to catch what the DAW changes. Drawing never gets more than about a third of the time, however busy the DAW
+    void frame()
     {
-        // The picture at the top moves while it plays. Everything under it is redrawn a few times a second, or when you touch it. And drawing
-        // never gets more than about a fifth of the time, whatever the computer: a busy DAW slows the picture down instead of the other way round
-        const auto now = Time::getMillisecondCounterHiRes(); if (! isShowing() || now - doneAt < cost * 4) return;
-        proc.read (host.r); const bool busy = isMouseButtonDown (true); if (host.r.level > 1.0e-4f || proc.riff) awake = now;
-        if (proc.current != seen || busy) { seen = proc.current; touched = now; } const bool full = busy || now - touched < 250 || now - wholeAt > (now - awake < 1500 ? 160 : 700);
-        if (full) { wholeAt = now; repaint(); } else if (now - awake < 1500) repaint (0, 0, getWidth(), roundToInt (212.0f * (float) getWidth() / ui.W));
+        const auto now = Time::getMillisecondCounterHiRes(); if (! isShowing() || now - doneAt < cost * 2) return;
+        proc.read (host.r); const bool busy = isMouseButtonDown (true);
+        if (proc.matcher.view.state == match::Working || proc.matcher.view.state != stage) { stage = proc.matcher.view.state; touched = now; }
+        if (proc.current != seen || busy) { seen = proc.current; touched = now; } if (host.r.level > 1.0e-4f || proc.riff) awake = now;
+        if (busy || now - touched < 250 || now - wholeAt > (now - awake < 1500 ? 330 : 700)) { wholeAt = now; repaint(); return; }
+        const float s = (float) getWidth() / ui.W; for (int i = 0; i < ui.nMoving; ++i) { const auto& m = ui.moving[i]; repaint (Rectangle<float> (m.x * s, m.y * s, m.w * s, m.h * s).getSmallestIntegerContainer()); }
     }
     Point<float> at (const MouseEvent& e) const { return e.position * (ui.W / (float) getWidth()); }
     static int mods (const MouseEvent& e) { return (e.mods.isShiftDown() ? 1 : 0) | (e.mods.isAltDown() ? 2 : 0); }
-    LowlifeProcessor& proc; PluginHost host; low::Ui ui; JuceCanvas canvas; double last = 0, awake = 0, cost = 0, doneAt = 0, wholeAt = 0, touched = 0; int seen = -99;
+    LowlifeProcessor& proc; PluginHost host; low::Ui ui; JuceCanvas canvas; double last = 0, awake = 0, cost = 0, doneAt = 0, wholeAt = 0, touched = 0; int seen = -99, stage = 0;
+    VBlankAttachment screen { this, [this] { frame(); } };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LowlifeEditor)
 };
 AudioProcessorEditor* LowlifeProcessor::createEditor() { return new LowlifeEditor (*this); }

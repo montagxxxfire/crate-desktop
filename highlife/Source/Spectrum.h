@@ -43,7 +43,16 @@ inline float matAmp (int m, int h, float f)
         case 26: return fpow (n, -0.25f) * (0.1f + 0.9f * hash01 (h, 26) * hash01 (h, 27)) * (0.3f + bumpHz (f, 3000, 1500)) / (1 + fpow (f / 9000, 4));                                               // Rust
         case 27: return bumpHz (f, 4200, 500) + 0.8f * bumpHz (f, 5600, 380) + (h == 1 ? 0.15f : 0) + 0.004f;                           // Insect
         case 28: return ((h & (h - 1)) == 0 ? 1.0f : h % 3 == 0 ? 0.35f : 0.06f) * fpow (n, -0.45f) / (1 + fpow (f / 5200, 3));         // Cathedral
-        default: return fpow (n, -0.1f) * hash01 (h, 29) * (0.15f + bumpHz (f, 2500, 2500));                                           // Dust
+        case 29: return fpow (n, -0.1f) * hash01 (h, 29) * (0.15f + bumpHz (f, 2500, 2500));                                           // Dust
+        // the everyday ones
+        case 30: return fpow (n, -1.05f) * (0.75f + 0.5f * hash01 (h, 30)) * (h % 8 == 0 ? 0.35f : 1.0f) / (1 + fpow (f / 2600, 2));           // Piano: the hammer sits an eighth of the way along
+        case 31: return h == 1 ? 1.0f : h == 2 ? 0.34f : h == 3 ? 0.13f : h == 4 ? 0.07f : h == 7 ? 0.16f : h == 14 ? 0.07f : 0.012f / n;      // Electric piano: a tine and its ring
+        case 32: return fabs_ (fsin (n * 0.44f)) * fpow (n, -0.45f) * (0.35f + 1.2f * bumpHz (f, 1900, 1100)) / (1 + fpow (f / 5500, 3));     // Clav
+        case 33: return fabs_ (fsin (n * 0.60f)) * fpow (n, -1.1f) * (1 + 0.8f * bumpHz (f, 210, 90) + 0.4f * bumpHz (f, 2600, 900)) / (1 + fpow (f / 4200, 3)) + 0.002f / n;     // Guitar
+        case 34: return fabs_ (fsin (n * 0.36f)) * fpow (n, -0.35f) * (0.25f + bumpHz (f, 3200, 2200)) / (1 + fpow (f / 9000, 4));             // Harpsichord
+        case 35: return h == 1 ? 1.0f : h == 2 ? 0.02f : h == 4 ? 0.3f : h == 10 ? 0.1f : 0.001f;                                               // Vibraphone
+        case 36: return fabs_ (fsin (n * 0.47f)) / n * 1.4f;                                                                                    // Pulse: a narrow one
+        default: { const float d = (n - 5.4f) / 1.7f, e = (n - 11) / 2.2f; return 0.5f / n + 0.75f * fexp (-d * d) + 0.35f * fexp (-e * e); }  // Sync
     }
 }
 // where partial h sits, in multiples of the note
@@ -58,13 +67,15 @@ inline float matRatio (int m, int h)
         case 15: return h == 1 ? 1.0f : n * (1 + 0.012f * (hash01 (h, 150) - 0.3f) * fsqrt (n));
         case 16: return h == 1 ? 1.0f : fpow (n, 1.045f);
         case 17: return h == 2 ? 2.32f : h == 4 ? 4.25f : n;
+        case 30: return n * fsqrt (1 + 0.00042f * n * n) / fsqrt (1.00042f);      // stiff strings run sharp
+        case 32: case 33: case 34: return n * fsqrt (1 + 0.00012f * n * n);
         case 20: return h == 2 ? 2.0f : h == 3 ? 5.4f : h == 4 ? 8.9f : n;
         case 21: return n + 0.10f * (hash01 (h, 210) - 0.5f) * n;
         case 26: return n * (1 + 0.08f * (hash01 (h, 260) - 0.5f));
         default: return n;
     }
 }
-inline float matBlur (int m) { static const float b[NumMats] = { 1, 1, 1, .6f, 1.7f, 1.2f, .5f, .9f, .8f, 1.8f, 1.6f, 5, .7f, .5f, .8f, .9f, 1.6f, .45f, 1, 1, .5f, 2.6f, 3.2f, 2.2f, 2.6f, 2.4f, 2.8f, 2.2f, 1.3f, 9 }; return b[m]; }
+inline float matBlur (int m) { static const float b[NumMats] = { 1, 1, 1, .6f, 1.7f, 1.2f, .5f, .9f, .8f, 1.8f, 1.6f, 5, .7f, .5f, .8f, .9f, 1.6f, .45f, 1, 1, .5f, 2.6f, 3.2f, 2.2f, 2.6f, 2.4f, 2.8f, 2.2f, 1.3f, 9, .5f, .35f, .45f, .5f, .4f, .3f, 1, 1 }; return b[m]; }
 
 struct Recipe { int a = 4, b = 9; float blur = 0.35f, stretch = 0; bool operator== (const Recipe& o) const { return a == o.a && b == o.b && blur == o.blur && stretch == o.stretch; } };
 

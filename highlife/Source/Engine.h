@@ -41,7 +41,8 @@ public:
             int best = 0; float lowest = 99; for (int v = 0; v < MaxVoices; ++v) { if (voice[v].note == n && voice[v].env.stage != Env::Off && ! voice[v].gate) { best = v; break; } const float q = voice[v].env.stage == Env::Off ? -1 : voice[v].env.v + (voice[v].gate ? 2 : 0) + (float) voice[v].age * 1e-9f; if (q < lowest) { lowest = q; best = v; } }
             auto& x = voice[best]; fresh (x, n); x.note = n; x.target = x.pitch = (float) n; x.vel = vel; x.gate = true; x.env.on (false); last = best; touch (n, vel); return;
         }
-        auto& x = voice[0]; const bool held = x.gate; if (heldN < 32) { drop (n); notes[heldN++] = n; }
+        auto& x = voice[0]; const bool held = x.gate && heldN > 0;      // a voice left open by a chord in Poly isn't a held note
+        if (heldN < 32) { drop (n); notes[heldN++] = n; }
         if (x.env.stage == Env::Off) { fresh (x, n); x.pitch = (float) n; } if (! held && base[P_Glide] < 1) x.pitch = (float) n;
         x.note = n; x.target = (float) n; x.vel = vel; x.gate = true; last = 0; if (mode == 0 || ! held) { x.env.on (false); touch (n, vel); }
     }
