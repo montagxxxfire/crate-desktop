@@ -4,6 +4,9 @@ import os
 R={k:i for i,k in enumerate('noise saws endless siren roll metal voices ticks engine tremolo wind data climb own'.split())};H={k:i for i,k in enumerate('boom slam subdrop crash clang stab braam glass thunder blast own'.split())};M={k:i for i,k in enumerate('risehit rise hit fall hitfall whoosh'.split())}
 r=lambda t,l=.7,a=.5,b=.4,s=0,c=.5,o=0:(R[t],l,a,b,s,c,o)
 h=lambda t,l=.7,a=.5,b=.4,o=0:(H[t],l,a,b,0,.5,o)
+# a drawn curve on a layer: which (loud, high, open), its shape, and how far down and up it goes
+W={k:i for i,k in enumerate('straight late early steps waves hill down'.split())};V={'loud':0,'high':1,'open':2}
+d=lambda layer,*c:layer+tuple((V[a],W[b],(list(x)+[0,1])[0] if x else 0,x[1] if len(x)>1 else 1) for a,b,*x in c)
 G=[('Festival',[
  ('Hands Up','Saws, snares, and everyone knows what’s next','risehit',32,3,.5,[.6,.25,.6,.65,0,0,.4,.6],[r('saws',.7,.55,.5),r('noise',.6,.6,.2),r('roll',.75,.6,.3)],[h('boom',.8,.5,.5),h('crash',.7,.7,.6),h('stab',.5,.5,.6)]),
  ('Main Stage','Sixteen beats of pure noise and hope','risehit',16,3,0,[.7,.35,.65,.7,0,0,.45,.65],[r('noise',.75,.7,.35),r('saws',.65,.6,.6),r('siren',.35,.5,.3,.3)],[h('slam',.8,.4,.5),h('crash',.75,.8,.7)]),
@@ -66,17 +69,53 @@ G=[('Festival',[
  ('Orchestra Hit','That one, but ours','hit',4,2.5,0,[.5,.2,.6,.6,0,0,.5,.6],[],[h('stab',1,.6,.7),h('slam',.5,.3,.4),h('crash',.35,.5,.5)]),
  ('Fly By','Left to right, quickly','whoosh',4,1,0,[.6,.15,.6,.9,0,0,.35,.5],[r('noise',.85,.6,.3,0,.4),r('wind',.5,.6,.3)],[]),
  ('Camera Move','A small swish','whoosh',2,.5,0,[.4,0,.7,.7,0,0,.2,.3],[r('noise',.8,.6,.1,0,.3)],[]),
- ('Ship Passing','Slow and heavy','whoosh',8,2,0,[.35,.3,.3,.8,0,0,.6,.6],[r('engine',.7,.3,.3,0,.4,-1),r('wind',.5,.4,.3)],[])])]
-o=['// Made by Presets/gen.py. Change that, not this.','#pragma once','#include "Core.h"','namespace up','{','struct Preset { const char* name; const char* hint; int group; State s; };',f'constexpr int NumGroups = {len(G)}, NumPresets = {sum(len(g[1]) for g in G)};','static const char* const kGroup[NumGroups] = { '+', '.join(f'"{g[0]}"' for g in G)+' };','inline const Preset& preset (int i)','{','    static const auto L = [] (int t, float l, float a, float b, float st, float c, int oct) { Layer q; q.type = t; q.on = l > 0; q.level = l > 0 ? l : 0.7f; q.a = a; q.b = b; q.start = st; q.curve = c; q.oct = oct; return q; };','    static const auto S = [] (int mode, int beats, float tail, float gap, float m0, float m1, float m2, float m3, float m4, float m5, float m6, float m7, Layer a, Layer b, Layer c, Layer d, Layer e, Layer f, Layer g) { State s; s.mode = mode; s.beats = beats; s.tail = tail; s.gap = gap; const float m[Macros] = { m0, m1, m2, m3, m4, m5, m6, m7 }; for (int i = 0; i < Macros; ++i) s.m[i] = m[i]; const Layer l[Layers] = { a, b, c, d, e, f, g }; for (int i = 0; i < Layers; ++i) s.l[i] = l[i]; return s; };','    static const Preset P[NumPresets] = {']
+ ('Ship Passing','Slow and heavy','whoosh',8,2,0,[.35,.3,.3,.8,0,0,.6,.6],[r('engine',.7,.3,.3,0,.4,-1),r('wind',.5,.4,.3)],[])]),
+('From the keys',[
+ ('Key Lift','Saws that climb from the note you hold','rise',16,1,0,[.45,.2,.6,.65,0,0,.45,.5],[r('saws',.8,.55,.5),r('noise',.45,.6,.2)],[],'keys'),
+ ('Play Me Up','Two bars, and every key is a new one','risehit',8,3,0,[.5,.2,.6,.6,0,0,.45,.55],[r('climb',.8,.6,.5),r('saws',.5,.5,.4)],[h('stab',.8,.6,.6),h('boom',.7,.5,.3)],'keys'),
+ ('Brass Keys','Low brass on every note','hit',4,5,0,[.5,.3,.45,.6,0,0,.55,.8],[],[h('braam',.95,.75,.5),h('boom',.6,.7,.2)],'keys'),
+ ('Stab Organ','A chord that lands where you press','hit',4,2,0,[.5,.15,.6,.6,0,0,.45,.5],[],[h('stab',1,.55,.65),h('crash',.25,.4,.6)],'keys'),
+ ('Bell Tower','Struck metal, tuned','hit',4,6,0,[.5,.05,.55,.7,0,0,.7,.5],[],[h('clang',1,.95,.4),h('glass',.25,.6,.3)],'keys'),
+ ('Sub on Keys','A floor for each note','hit',4,2.5,0,[.5,.3,.3,.2,0,0,.15,.8],[],[h('subdrop',1,.7,.3),h('slam',.45,.3,.4)],'keys'),
+ ('Choir on Keys','Ooh to ahh to eee, in your key','rise',8,1.5,0,[.2,0,.6,.75,0,0,.7,.4],[d(r('voices',.9,.6,.5),('loud','early',.15,1)),r('tremolo',.35,.5,.2)],[],'keys'),
+ ('Slow Siren Keys','Follows your hand and then runs off','fall',8,1.5,0,[.5,.3,.5,.55,0,0,.5,.4],[r('siren',.8,.5,.4),r('endless',.4,.5,.4)],[],'keys')]),
+('Drawn by hand',[
+ ('Staircase','Four steps, each one louder','risehit',16,3,0,[.6,.25,.6,.6,0,0,.4,.6],[d(r('saws',.8,.6,.4),('loud','steps',.15,1),('high','steps')),d(r('noise',.5,.6,.2),('loud','steps',.05,1))],[h('slam',.8,.5,.5),h('crash',.6,.6,.6)]),
+ ('Tide','Comes in and goes out on the way','risehit',32,4,.5,[.4,.1,.6,.75,0,0,.65,.5],[d(r('wind',.8,.5,.4),('loud','waves')),d(r('tremolo',.6,.5,.3),('loud','waves',.1,1),('open','waves',.35,1))],[h('crash',.6,.9,.5),h('boom',.7,.6,.2)]),
+ ('Up and Over','Goes up, comes down, lands anyway','risehit',16,3,0,[.6,.2,.55,.6,0,0,.5,.6],[d(r('siren',.6,.5,.2),('high','hill')),d(r('noise',.7,.6,.3),('open','straight',.25,1))],[h('boom',.9,.6,.4),h('crash',.6,.7,.6)]),
+ ('Opening Night','A dark filter, all the way open by the drop','risehit',16,3,0,[.3,.35,.65,.7,0,0,.4,.6],[d(r('saws',.85,.9,.5),('open','late',.2,1),('loud','early',.3,1)),d(r('roll',.45,.6,.3),('open','late',.3,1))],[h('stab',.75,.6,.7),h('slam',.7,.4,.5)]),
+ ('Closing Door','Shuts on you, then opens the floor','risehit',8,3,.25,[.3,.2,.6,.6,0,0,.5,.8],[d(r('noise',.9,.8,.3),('open','down',.15,1),('loud','early',.2,1))],[h('boom',1,.8,.4),h('clang',.4,.6,.2)]),
+ ('Backwards Ladder','Falls while it gets louder','risehit',16,3,0,[.75,.3,.55,.6,0,0,.45,.6],[d(r('climb',.8,.6,.5),('high','down')),r('metal',.55,.6,.4)],[h('thunder',.7,.7,.4),h('boom',.8,.6,.3)]),
+ ('Morse','Three swells and a slam','risehit',8,2,0,[.5,.5,.6,.5,.3,0,.3,.7],[d(r('engine',.8,.6,.4),('loud','waves')),d(r('data',.5,.6,.3),('loud','waves'))],[h('slam',1,.6,.6),h('blast',.5,.5,.4)]),
+ ('Long Fuse','Nothing, nothing, nothing, everything','risehit',32,4,0,[.7,.4,.6,.7,0,0,.5,.8],[d(r('noise',.9,.7,.3),('loud','late',0,1),('open','late',.2,1)),d(r('endless',.5,.5,.4),('loud','late')),r('ticks',.35,.4,.5)],[h('boom',1,.9,.5),h('crash',.7,.9,.6)])]),
+('Jungle and breaks',[
+ ('Rewind Selecta','Sirens and a dub chamber','risehit',16,5,.5,[.5,.35,.5,.65,0,.2,.7,.6],[r('siren',.65,.5,.7),d(r('noise',.55,.5,.5),('loud','waves'))],[h('thunder',.7,.8,.5),h('subdrop',.8,.6,.5)]),
+ ('Sub Pressure','It gets lower as it gets closer','risehit',8,2.5,0,[.6,.45,.3,.4,0,0,.3,.85],[d(r('engine',.8,.35,.3,0,.4,-1),('high','down')),r('noise',.3,.3,.1,.3)],[h('subdrop',1,.8,.7),h('slam',.6,.5,.5)]),
+ ('Dust and Steel','Old cymbals, played the wrong way','risehit',8,2,0,[.3,.4,.55,.55,0,.15,.4,.5],[r('metal',.85,.45,.5),r('roll',.5,.4,.6,.4)],[h('crash',.8,.6,.5),h('boom',.7,.4,.5)]),
+ ('Ragga Alarm','Short, loud, twice as fast by the end','risehit',4,2,0,[.6,.5,.6,.5,.5,0,.35,.6],[r('siren',.8,.7,.6),r('ticks',.45,.6,.5)],[h('blast',.8,.5,.4),h('boom',.85,.5,.5)]),
+ ('Deep Water','A pad that surfaces','rise',32,2,0,[.2,0,.5,.8,0,0,.75,.3],[d(r('voices',.6,.4,.6),('open','late',.25,1)),r('wind',.5,.4,.3),r('endless',.35,.3,.1)],[])]),
+('Trap and hip-hop',[
+ ('Two Beat Tag','In and out before the line starts','risehit',2,1.5,0,[.6,.3,.6,.6,0,0,.3,.6],[r('noise',.85,.7,.3)],[h('boom',.9,.5,.5),h('glass',.4,.4,.6)]),
+ ('Eight Oh Hate','A sub that slides off the table','hit',4,3,0,[.5,.6,.3,.3,0,0,.1,1],[],[h('subdrop',1,.9,.9),h('slam',.7,.5,.6)]),
+ ('Haunted Hallway','A music box going upstairs','risehit',8,4,.5,[.35,0,.6,.7,0,0,.75,.5],[r('climb',.7,.7,.9),r('voices',.4,.3,.8)],[h('clang',.6,.8,.6),h('boom',.8,.7,.2)]),
+ ('Tape Stop','Runs out of battery','fall',4,1,0,[.9,.4,.45,.4,0,0,.2,.4],[r('saws',.8,.5,.3),r('engine',.5,.4,.2)],[]),
+ ('Drill Sergeant','A roll that turns into a wall','risehit',8,2,.25,[.7,.4,.5,.5,0,0,.25,.7],[d(r('roll',.95,.6,.3),('high','down')),r('noise',.4,.5,.1,.5)],[h('slam',.9,.6,.7),h('subdrop',.8,.7,.6)]),
+ ('Money Counter','Ticks, faster, gone','risehit',4,1.5,0,[.6,.1,.75,.7,0,.2,.3,.45],[r('ticks',.9,.7,.7),r('data',.4,.7,.5,.4)],[h('clang',.6,.4,.8),h('boom',.7,.4,.4)])])]
+o=['// Made by Presets/gen.py. Change that, not this.','#pragma once','#include "Core.h"','namespace up','{','inline Layer drawn (Layer q, int lane, int k, float lo, float hi) { for (int i = 0; i < Pts; ++i) q.c[lane][i] = lo + (hi - lo) * shapeAt (k, (float) i / (Pts - 1)); q.drawn |= 1 << lane; return q; } inline State fromKeys (State s) { s.follow = true; return s; }','struct Preset { const char* name; const char* hint; int group; State s; };',f'constexpr int NumGroups = {len(G)}, NumPresets = {sum(len(g[1]) for g in G)};','static const char* const kGroup[NumGroups] = { '+', '.join(f'"{g[0]}"' for g in G)+' };','inline const Preset& preset (int i)','{','    static const auto L = [] (int t, float l, float a, float b, float st, float c, int oct) { Layer q; q.type = t; q.on = l > 0; q.level = l > 0 ? l : 0.7f; q.a = a; q.b = b; q.start = st; q.curve = c; q.oct = oct; return q; };','    static const auto S = [] (int mode, int beats, float tail, float gap, float m0, float m1, float m2, float m3, float m4, float m5, float m6, float m7, Layer a, Layer b, Layer c, Layer d, Layer e, Layer f, Layer g) { State s; s.mode = mode; s.beats = beats; s.tail = tail; s.gap = gap; const float m[Macros] = { m0, m1, m2, m3, m4, m5, m6, m7 }; for (int i = 0; i < Macros; ++i) s.m[i] = m[i]; const Layer l[Layers] = { a, b, c, d, e, f, g }; for (int i = 0; i < Layers; ++i) s.l[i] = l[i]; return s; };','    static const Preset P[NumPresets] = {']
 f=lambda v:(('%g'%v)+('' if '.' in '%g'%v else '.')+'f')
 for gi,(gn,P) in enumerate(G):
-  for n,hint,mode,beats,tail,gap,m,rs,hs in P:
+  for n,hint,mode,beats,tail,gap,m,rs,hs,*more in P:
     assert len(m)==8,n; rs=list(rs)+[(0,0,.5,.4,0,.5,0)]*(4-len(rs)); hs=list(hs)+[(0,0,.5,.4,0,.5,0)]*(3-len(hs))
     for k,x in enumerate(rs):
       if x[1]==0: rs[k]=([0,1,4,2][k],0,.5,.4,0,.5,0)
     for k,x in enumerate(hs):
       if x[1]==0: hs[k]=([0,3,5][k],0,.5,.4,0,.5,0)
-    L=', '.join('L (%d, %s, %s, %s, %s, %s, %d)'%(t,f(l),f(a),f(b),f(s),f(c),oc) for t,l,a,b,s,c,oc in rs+hs)
-    o.append(f'        {{ "{n}", "{hint}", {gi}, S ({M[mode]}, {beats}, {f(tail)}, {f(gap)}, '+', '.join(f(x) for x in m)+f', {L}) }},')
+    def one(x):
+      t,l,a,b,s,c,oc=x[:7];q='L (%d, %s, %s, %s, %s, %s, %d)'%(t,f(l),f(a),f(b),f(s),f(c),oc)
+      for lane,k,lo,hi in x[7:]: q=f'drawn ({q}, {lane}, {k}, {f(lo)}, {f(hi)})'
+      return q
+    q=f'S ({M[mode]}, {beats}, {f(tail)}, {f(gap)}, '+', '.join(f(x) for x in m)+', '+', '.join(map(one,rs+hs))+')'
+    if more: q=f'fromKeys ({q})'
+    o.append(f'        {{ "{n}", "{hint}", {gi}, {q} }},')
 o+=['    };','    return P[i < 0 || i >= NumPresets ? 0 : i];','}','} // namespace up','']
 open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../Source/Presets.h'),'w').write('\n'.join(o));print(sum(len(g[1]) for g in G),'sounds')
