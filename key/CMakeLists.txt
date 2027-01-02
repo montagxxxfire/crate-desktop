@@ -24,7 +24,16 @@ if(APPLE)
 elseif(UNIX)
     list(APPEND DEFS JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0 JUCE_USE_XCURSOR=0 JUCE_USE_XINPUT=0)
 endif()
-juce_add_plugin(CrateKey COMPANY_NAME "Crate" BUNDLE_ID "com.crate.key" PLUGIN_MANUFACTURER_CODE Crte PLUGIN_CODE Ckey FORMATS ${FORMATS} PRODUCT_NAME "Crate Key"
+# Pro Tools (AAX), on the Mac and Windows, only when AAX_SDK_PATH is a folder with Avid's AAX SDK in it. Without it, everything below is as it was
+set(AAX_SDK_PATH "" CACHE PATH "Avid's AAX SDK, to build for Pro Tools as well")
+set(AAX_ARGS)
+if((APPLE OR WIN32) AND AAX_SDK_PATH AND EXISTS "${AAX_SDK_PATH}/Interfaces/AAX.h" AND EXISTS "${AAX_SDK_PATH}/Interfaces/ACF")
+    juce_set_aax_sdk_path("${AAX_SDK_PATH}")
+    list(APPEND FORMATS AAX)
+    set(AAX_ARGS AAX_IDENTIFIER "com.crate.key" AAX_CATEGORY AAX_ePlugInCategory_Effect)
+endif()
+
+juce_add_plugin(CrateKey COMPANY_NAME "Crate" BUNDLE_ID "com.crate.key" PLUGIN_MANUFACTURER_CODE Crte PLUGIN_CODE Ckey FORMATS ${FORMATS} ${AAX_ARGS} PRODUCT_NAME "Crate Key"
     DESCRIPTION "Hears what key a track is in" IS_SYNTH FALSE NEEDS_MIDI_INPUT TRUE NEEDS_MIDI_OUTPUT FALSE COPY_PLUGIN_AFTER_BUILD FALSE VST3_CATEGORIES Fx Analyzer AU_MAIN_TYPE kAudioUnitType_MusicEffect)
 juce_generate_juce_header(CrateKey)
 target_sources(CrateKey PRIVATE Source/Plugin.cpp)

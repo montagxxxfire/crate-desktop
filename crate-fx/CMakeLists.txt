@@ -33,9 +33,18 @@ if(UNIX AND NOT APPLE)
   list(APPEND DEFS JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0 JUCE_USE_XCURSOR=0 JUCE_USE_XINPUT=0 JUCE_ALSA=0 JUCE_JACK=0)
 endif()
 
+# Pro Tools (AAX), on the Mac and Windows, only when AAX_SDK_PATH is a folder with Avid's AAX SDK in it. Without it, everything below is as it was
+set(AAX_SDK_PATH "" CACHE PATH "Avid's AAX SDK, to build for Pro Tools as well")
+set(AAX_ARGS)
+if((APPLE OR WIN32) AND AAX_SDK_PATH AND EXISTS "${AAX_SDK_PATH}/Interfaces/AAX.h" AND EXISTS "${AAX_SDK_PATH}/Interfaces/ACF")
+    juce_set_aax_sdk_path("${AAX_SDK_PATH}")
+    list(APPEND FORMATS AAX)
+    set(AAX_ARGS AAX_IDENTIFIER "com.crate.bass" AAX_CATEGORY AAX_ePlugInCategory_Effect)
+endif()
+
 # Keep BUNDLE_ID and both codes: projects made when this was called Crate Bass or Crate Dubplate find it by them.
 juce_add_plugin(CrateBass PRODUCT_NAME "Crate FX" COMPANY_NAME "Crate" BUNDLE_ID com.crate.bass
-  DESCRIPTION "Every Crate effect in one plug-in" PLUGIN_MANUFACTURER_CODE Crte PLUGIN_CODE Crbs FORMATS ${FORMATS}
+  DESCRIPTION "Every Crate effect in one plug-in" PLUGIN_MANUFACTURER_CODE Crte PLUGIN_CODE Crbs FORMATS ${FORMATS} ${AAX_ARGS}
   IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE NEEDS_MIDI_OUTPUT FALSE COPY_PLUGIN_AFTER_BUILD ${CRATE_BASS_COPY}
   # A plain audio effect. With MIDI input the Audio Unit becomes a "music effect", which Logic lists with the instruments.
   VST3_CATEGORIES Fx Distortion AU_MAIN_TYPE kAudioUnitType_Effect)

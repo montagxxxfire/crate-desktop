@@ -55,3 +55,12 @@ THE LOOP
 THE EIGHT DIALS
 
 They change every sound at once, and your DAW can automate them: Tune, Grip, Ring, Nerves, Dirt, Motion, Echo and Space. Double-click any dial to put it back.
+
+PRO TOOLS
+
+Pro Tools only opens AAX plug-ins. Crate can build this one as AAX too, on a Mac.
+1. In Finder, make a folder called AAX SDK inside Music/Crate.
+2. Avid's AAX SDK goes in it. You can leave the folder empty, because the tools Crate downloads come with a copy. To use your own, sign in at developer.avid.com/aax, download the AAX SDK (2.6.1 or later), unzip it and put it in there.
+3. In Crate, open Preferences > My plug-ins and press Install or Reinstall. It takes longer than before.
+4. If Crate says the Pro Tools version is in Music/Crate/AAX plug-ins, drag it to /Library/Application Support/Avid/Audio/Plug-Ins. Your Mac asks for your password.
+It isn't signed, so it only opens in Pro Tools Developer, Avid's version for testing, which you get with an Avid developer account. Ordinary Pro Tools won't open it until it's signed with PACE's tools. They're free, but you apply through Avid, PACE has to approve you, and you need an iLok USB key.

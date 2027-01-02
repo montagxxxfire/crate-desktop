@@ -106,3 +106,31 @@ workflows:
     artifacts:
       - dist/*.apk
       - dist/SHA256-android.txt
+
+  iphone-app:
+    name: iPhone and iPad app (unsigned ipa)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: '26.1'
+      node: 22
+    scripts:
+      - name: The app
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          xcodebuild -project ios/Crate.xcodeproj -target Crate -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= SYMROOT="$PWD/ios/build" build
+      - name: The ipa   # unsigned: AltStore, Sideloadly or Xcode signs it with your own Apple ID as it installs
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          V=$(node -p "require('./package.json').version")
+          A=ios/build/Release-iphoneos/Crate.app
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$A/Info.plist")" = "$V" ]
+          cmp "$A/app/crate.html" app/crate.html
+          mkdir -p dist/Payload && cp -R "$A" dist/Payload/
+          (cd dist && zip -qry "Crate-$V-iphone-unsigned.ipa" Payload && shasum -a 256 *.ipa | tee SHA256-iphone.txt)
+    artifacts:
+      - dist/*.ipa
+      - dist/SHA256-iphone.txt

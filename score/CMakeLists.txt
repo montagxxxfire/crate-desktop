@@ -18,12 +18,21 @@ set(FORMATS VST3)
 if(APPLE)
     list(APPEND FORMATS AU)
 endif()
+# Pro Tools (AAX), on the Mac and Windows, only when AAX_SDK_PATH is a folder with Avid's AAX SDK in it. Without it, everything below is as it was
+set(AAX_SDK_PATH "" CACHE PATH "Avid's AAX SDK, to build for Pro Tools as well")
+set(AAX_ARGS)
+if((APPLE OR WIN32) AND AAX_SDK_PATH AND EXISTS "${AAX_SDK_PATH}/Interfaces/AAX.h" AND EXISTS "${AAX_SDK_PATH}/Interfaces/ACF")
+    juce_set_aax_sdk_path("${AAX_SDK_PATH}")
+    list(APPEND FORMATS AAX)
+    set(AAX_ARGS AAX_IDENTIFIER "com.crate.score" AAX_CATEGORY AAX_ePlugInCategory_SWGenerators)
+endif()
+
 juce_add_plugin(CrateScore
     COMPANY_NAME "Crate"
     BUNDLE_ID "com.crate.score"
     PLUGIN_MANUFACTURER_CODE Crte
     PLUGIN_CODE Cscr
-    FORMATS ${FORMATS}
+    FORMATS ${FORMATS} ${AAX_ARGS}
     PRODUCT_NAME "Crate Score"
     DESCRIPTION "Pick a score, play the chords, and a whole ensemble follows"
     IS_SYNTH TRUE

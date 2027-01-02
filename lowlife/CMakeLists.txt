@@ -29,6 +29,15 @@ if(APPLE)
   list(APPEND FORMATS AU)
 endif()
 
+# Pro Tools (AAX), on the Mac and Windows, only when AAX_SDK_PATH is a folder with Avid's AAX SDK in it. Without it, everything below is as it was
+set(AAX_SDK_PATH "" CACHE PATH "Avid's AAX SDK, to build for Pro Tools as well")
+set(AAX_ARGS)
+if((APPLE OR WIN32) AND AAX_SDK_PATH AND EXISTS "${AAX_SDK_PATH}/Interfaces/AAX.h" AND EXISTS "${AAX_SDK_PATH}/Interfaces/ACF")
+    juce_set_aax_sdk_path("${AAX_SDK_PATH}")
+    list(APPEND FORMATS AAX)
+    set(AAX_ARGS AAX_IDENTIFIER "com.crate.lowlife" AAX_CATEGORY AAX_ePlugInCategory_SWGenerators)
+endif()
+
 juce_add_plugin(Lowlife
   PRODUCT_NAME "Lowlife"
   COMPANY_NAME "Crate"
@@ -36,7 +45,7 @@ juce_add_plugin(Lowlife
   BUNDLE_ID com.crate.lowlife
   PLUGIN_MANUFACTURER_CODE Crte
   PLUGIN_CODE Lowl
-  FORMATS ${FORMATS}
+  FORMATS ${FORMATS} ${AAX_ARGS}
   IS_SYNTH TRUE
   NEEDS_MIDI_INPUT TRUE
   VST3_CATEGORIES Instrument Synth
