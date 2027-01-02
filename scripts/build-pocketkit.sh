@@ -9,6 +9,8 @@ OUT="$ROOT/dist-pocketkit"
 [ "$(uname)" = Darwin ] || { echo "PocketKit's Mac plugins build on macOS only"; exit 1; }
 mkdir -p "$WORK/pocketkit"
 rsync -a --delete --exclude JUCE --exclude build "$ROOT/pocketkit/" "$WORK/pocketkit/"
+mkdir -p "$WORK/drums"   # its Full designer compiles from these sources. Crate Kick and Crate Snare themselves are not built here
+rsync -a --delete --exclude JUCE --exclude build "$ROOT/drums/" "$WORK/drums/"
 INSTALL=0 ARCHS="arm64;x86_64" bash "$WORK/pocketkit/build.sh"
 ART="$WORK/pocketkit/build/PocketKit_artefacts/Release"
 rm -rf "$OUT"; mkdir -p "$OUT"
