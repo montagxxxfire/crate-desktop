@@ -332,61 +332,71 @@ struct Voice
     }
 };
 
-// the room: noise that dies away, played back by splitting it into blocks. Its delay hides inside the 18 ms before a hall answers
+// the room: noise that dies away, played back by splitting it into blocks. Its delay hides inside the 18 ms before a hall answers.
+// The work for the next block is done a little at a time, so no single buffer has to do it all, and a room that has gone quiet rests
 class Hall
 {
 public:
-    void prepare (double rate) { sr = rate; order = sr > 100000 ? 12 : sr > 50000 ? 11 : 10; N = 1 << order; B = N / 2; fft = std::make_unique<juce::dsp::FFT> (order); for (auto& c : ch) { c.in.assign ((size_t) N, 0.0f); c.out.assign ((size_t) N, 0.0f); c.ola.assign ((size_t) B, 0.0f); c.acc.assign ((size_t) N * 2, 0.0f); }
-        work.assign ((size_t) N * 2, 0.0f); pre.setSize (2, juce::jmax (1, (int) (0.018 * sr) - B + 1)); pre.clear(); pp = 0; pos = 0; secs = -1; }
-    struct IR { std::vector<std::vector<float>> h[2]; int parts = 0; };
+    void prepare (double rate) { sr = rate; order = sr > 100000 ? 12 : sr > 50000 ? 11 : 10; N = 1 << order; B = N / 2; fft = std::make_unique<juce::dsp::FFT> (order); for (auto& c : ch) { c.in.assign ((size_t) N, 0.0f); c.out.assign ((size_t) N, 0.0f); c.ola.assign ((size_t) B, 0.0f); c.acc.assign ((size_t) N + 2, 0.0f); }
+        work.assign ((size_t) N * 2, 0.0f); pre.setSize (2, juce::jmax (1, (int) (0.018 * sr) - B + 1)); pre.clear(); pp = 0; pos = 0; done = 1; still = 1 << 30; }
+    struct IR { std::vector<float> h[2]; int parts = 0; };      // each part: B + 1 real numbers, then B + 1 imaginary ones
     static std::shared_ptr<IR> make (double seconds, double sr, int order)
     {
         auto ir = std::make_shared<IR>(); const int N = 1 << order, B = N / 2, n = (int) std::ceil (seconds * sr); ir->parts = (n + B - 1) / B;
         juce::Random R (4711); std::vector<float> x[2]; double e = 0;
         for (auto& c : x) { c.resize ((size_t) n); for (int i = 0; i < n; ++i) { const double k = 1.0 - (double) i / n; c[(size_t) i] = (float) ((R.nextDouble() * 2 - 1) * k * k * k); e += c[(size_t) i] * c[(size_t) i]; } }
         const double power = std::max (0.000125, std::sqrt (e / (2.0 * n))); const float scale = (float) (0.00125 / power * 44100.0 / sr);
-        juce::dsp::FFT f (order);
-        for (int c = 0; c < 2; ++c) for (int p = 0; p < ir->parts; ++p) { std::vector<float> b ((size_t) N * 2, 0.0f); for (int i = 0; i < B && p * B + i < n; ++i) b[(size_t) i] = x[c][(size_t) (p * B + i)] * scale; f.performRealOnlyForwardTransform (b.data(), true); b.resize ((size_t) N + 2); ir->h[c].push_back (std::move (b)); }
+        juce::dsp::FFT f (order); std::vector<float> b;
+        for (int c = 0; c < 2; ++c) { ir->h[c].assign ((size_t) (ir->parts * (N + 2)), 0.0f); for (int p = 0; p < ir->parts; ++p) { b.assign ((size_t) N * 2, 0.0f); for (int i = 0; i < B && p * B + i < n; ++i) b[(size_t) i] = x[c][(size_t) (p * B + i)] * scale; f.performRealOnlyForwardTransform (b.data(), true); split (b.data(), ir->h[c].data() + p * (N + 2), B + 1); } }
         return ir;
     }
     int fftOrder() const { return order; }
     // call before audio, or swap while running: the old tail is let go
-    void set (std::shared_ptr<IR> i) { ir = std::move (i); hist = 0; for (auto& c : ch) { c.X.assign ((size_t) (ir ? ir->parts : 0), std::vector<float> ((size_t) N + 2, 0.0f)); } }
-    void reset() { for (auto& c : ch) { std::fill (c.in.begin(), c.in.end(), 0.0f); std::fill (c.out.begin(), c.out.end(), 0.0f); std::fill (c.ola.begin(), c.ola.end(), 0.0f); for (auto& x : c.X) std::fill (x.begin(), x.end(), 0.0f); } pre.clear(); pos = 0; }
+    void set (std::shared_ptr<IR> i) { ir = std::move (i); hist = 0; done = 1; still = 1 << 30; for (auto& c : ch) { c.X.assign ((size_t) ((ir ? ir->parts : 0) * (N + 2)), 0.0f); std::fill (c.acc.begin(), c.acc.end(), 0.0f); std::fill (c.out.begin(), c.out.end(), 0.0f); std::fill (c.ola.begin(), c.ola.end(), 0.0f); } }
+    void reset() { for (auto& c : ch) for (auto* v : { &c.in, &c.out, &c.ola, &c.X, &c.acc }) std::fill (v->begin(), v->end(), 0.0f); pre.clear(); pos = 0; done = 1; still = 1 << 30; }
     void process (float* l, float* r, int n)
     {
-        if (ir == nullptr) { juce::FloatVectorOperations::clear (l, n); juce::FloatVectorOperations::clear (r, n); return; }
+        if (ir == nullptr || ir->parts == 0) { juce::FloatVectorOperations::clear (l, n); juce::FloatVectorOperations::clear (r, n); return; }
         float* d[2] = { l, r }; const int P = pre.getNumSamples();
-        for (int i = 0; i < n; ++i)
+        { const auto a = juce::FloatVectorOperations::findMinAndMax (l, n), b = juce::FloatVectorOperations::findMinAndMax (r, n); const float pk = juce::jmax (-a.getStart(), a.getEnd(), -b.getStart(), b.getEnd()); if (pk > 1.0e-9f) { still = 0; } else if (still > tail()) { juce::FloatVectorOperations::clear (l, n); juce::FloatVectorOperations::clear (r, n); return; } else still += n; }
+        for (int i = 0; i < n;)
         {
-            for (int c = 0; c < 2; ++c) { auto& q = ch[c]; float* pb = pre.getWritePointer (c); const float x = pb[pp]; pb[pp] = d[c][i]; q.in[(size_t) pos] = x; d[c][i] = q.out[(size_t) pos]; }
-            if (++pp >= P) pp = 0;
-            if (++pos >= B) { pos = 0; block(); }
+            const int m = juce::jmin (n - i, B - pos);
+            for (int k = 0; k < m; ++k, ++i, ++pos)
+            {
+                for (int c = 0; c < 2; ++c) { auto& q = ch[c]; float* pb = pre.getWritePointer (c); const float x = pb[pp]; pb[pp] = d[c][i]; q.in[(size_t) pos] = x; d[c][i] = q.out[(size_t) pos]; }
+                if (++pp >= P) pp = 0;
+            }
+            ahead (1 + (int) ((juce::int64) (ir->parts - 1) * pos / B));
+            if (pos >= B) { pos = 0; block(); }
         }
     }
 private:
+    int tail() const { return ir->parts * B + N * 2 + pre.getNumSamples(); }
+    static void split (const float* a, float* o, int n) { for (int k = 0; k < n; ++k) { o[k] = a[2 * k]; o[n + k] = a[2 * k + 1]; } }
+    static void mac (const float* __restrict x, const float* __restrict h, float* __restrict o, int n)
+    {
+        const float* __restrict xi = x + n; const float* __restrict hi = h + n; float* __restrict oi = o + n;
+        for (int k = 0; k < n; ++k) { o[k] += x[k] * h[k] - xi[k] * hi[k]; oi[k] += x[k] * hi[k] + xi[k] * h[k]; }
+    }
+    // the parts of the next block that only need what has already been heard. In the block to come, today's newest is one older
+    void ahead (int to) { const int parts = ir->parts, M = N + 2; for (; done < to; ++done) for (int c = 0; c < 2; ++c) mac (ch[c].X.data() + ((hist + done - 1) % parts) * M, ir->h[c].data() + done * M, ch[c].acc.data(), B + 1); }
     void block()
     {
-        const int parts = ir->parts; if (parts == 0) return;
-        hist = (hist + parts - 1) % parts;
+        const int parts = ir->parts, M = N + 2; ahead (parts); hist = (hist + parts - 1) % parts;
         for (int c = 0; c < 2; ++c)
         {
             auto& q = ch[c]; std::fill (work.begin(), work.end(), 0.0f); std::copy (q.in.begin(), q.in.begin() + B, work.begin());
-            fft->performRealOnlyForwardTransform (work.data(), true);
-            std::copy (work.begin(), work.begin() + N + 2, q.X[(size_t) hist].begin());
-            std::fill (q.acc.begin(), q.acc.end(), 0.0f); float* a = q.acc.data();
-            for (int p = 0; p < parts; ++p)
-            {
-                const float* x = q.X[(size_t) ((hist + p) % parts)].data(); const float* h = ir->h[c][(size_t) p].data();
-                for (int k = 0; k < N + 2; k += 2) { a[k] += x[k] * h[k] - x[k + 1] * h[k + 1]; a[k + 1] += x[k] * h[k + 1] + x[k + 1] * h[k]; }
-            }
-            fft->performRealOnlyInverseTransform (a);
-            for (int i = 0; i < B; ++i) { q.out[(size_t) i] = a[i] + q.ola[(size_t) i]; q.ola[(size_t) i] = a[B + i]; }
+            fft->performRealOnlyForwardTransform (work.data(), true); float* x = q.X.data() + hist * M; split (work.data(), x, B + 1); mac (x, ir->h[c].data(), q.acc.data(), B + 1);
+            for (int k = 0; k <= B; ++k) { work[(size_t) (2 * k)] = q.acc[(size_t) k]; work[(size_t) (2 * k + 1)] = q.acc[(size_t) (B + 1 + k)]; } std::fill (work.begin() + M, work.end(), 0.0f); std::fill (q.acc.begin(), q.acc.end(), 0.0f);
+            fft->performRealOnlyInverseTransform (work.data());
+            for (int i = 0; i < B; ++i) { q.out[(size_t) i] = work[(size_t) i] + q.ola[(size_t) i]; q.ola[(size_t) i] = work[(size_t) (B + i)]; }
         }
+        done = 1;
     }
-    struct Ch { std::vector<float> in, out, ola, acc; std::vector<std::vector<float>> X; } ch[2];
+    struct Ch { std::vector<float> in, out, ola, acc, X; } ch[2];
     std::unique_ptr<juce::dsp::FFT> fft; std::shared_ptr<IR> ir; std::vector<float> work; juce::AudioBuffer<float> pre;
-    double sr = 44100, secs = -1; int order = 10, N = 1024, B = 512, pos = 0, pp = 0, hist = 0;
+    double sr = 44100; int order = 10, N = 1024, B = 512, pos = 0, pp = 0, hist = 0, done = 1, still = 1 << 30;
 };
 
 // gentle glue on the whole ensemble, with the same make-up level Crate's has
