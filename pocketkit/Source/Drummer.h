@@ -153,6 +153,13 @@ inline DrumSpec makeDrummer (int family, int bars, double bpm, juce::uint32 seed
 }
 // ---- grooves: a player, a take of theirs, and what was asked for --------------------------------------------
 inline DrumSpec grooveSpec (const Groove& q, double bpm) { auto d = makeDrummer (q.family, q.bars, bpm, q.seed); if (q.kit >= 0) usePreset (d, true, q.kit); if (q.tape >= 0) usePreset (d, false, q.tape); for (auto& x : q.set) { const auto& w = drummerParams()[x.first]; d.p[x.first] = juce::jlimit (w.lo, w.hi, x.second); } d.groove = juce::String::fromUTF8 (q.name); compose (d); return d; }
+// a groove's first bar, and what it's like, for the list
+struct GrooveCard { juce::String name; juce::uint8 v[4][16] {}; int family = 0, mine = -1, tags = 0; };      // v: kick, snare, hats, toms and cymbals, how hard
+inline GrooveCard grooveCard (const DrumSpec& d)
+{
+    GrooveCard c; c.family = juce::jlimit (0, (int) families().size() - 1, d.family); int hits = 0, ghosts = 0, open = 0, stick = 0, ride = 0; for (int l = 0; l < kNumLanes; ++l) for (int s = 0; s < 16; ++s) if (const float v = d.v[l][s]; v > 0) { const int q = partOf (l); c.v[q][s] = std::max (c.v[q][s], (juce::uint8) (40 + 215 * v)); ++hits; ghosts += l == lnSnare && v < 0.4f; open += l == lnOpen; stick += l == lnStick && v > 0.5f; ride += l == lnRide; }
+    c.tags = (hits > 27 ? 1 : 0) | (hits < 18 ? 2 : 0) | (d.p[dSwing] > 0.11f ? 4 : 0) | (d.p[dSwing] < 0.035f ? 8 : 0) | (ghosts >= 4 ? 16 : 0) | (ride > 3 ? 32 : 0) | (open > 1 ? 64 : 0) | (stick > 0 ? 128 : 0); return c;
+}
 // changing one part by hand, a bar or the lot at a time
 enum LaneTool { ltClear, ltEighths, ltSixteenths, ltOffbeats, ltBeats, ltEarlier, ltLater, ltSofter, ltLouder, ltHuman, ltThin, ltMore, ltMirror };
 inline void laneTool (DrumSpec& d, int l, int bar, int tool, juce::uint32 seed)      // bar -1: every bar

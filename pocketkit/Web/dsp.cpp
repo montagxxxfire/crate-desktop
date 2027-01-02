@@ -51,7 +51,7 @@ X void info()
 {
     text_ = "{\"genres\":["; for (int g = 0; g < pk::kNumGenres; ++g) { if (g) text_ += ','; q (pk::genreProfile (g).name); }
     text_ += "],\"styles\":["; for (size_t i = 0; i < styles().size(); ++i) { const auto& s = styles()[i]; if (i) text_ += ','; text_ += '['; num (s.genre); text_ += ','; q (s.name); text_ += ','; q (s.about); text_ += ','; num (flavourOf (s)); text_ += ','; num (s.bpmLo); text_ += ','; num (s.bpmHi); text_ += ','; num (familyFor (s.genre, s.name)); text_ += ']'; }
-    text_ += "],\"families\":["; for (size_t i = 0; i < families().size(); ++i) { const auto& f = families()[i]; if (i) text_ += ','; text_ += '['; q (f.name); text_ += ','; q (f.about); text_ += ']'; } text_ += ']'; presets ("kits", kitPresets()); presets ("tapes", tapePresets());
+    text_ += "],\"families\":["; for (size_t i = 0; i < families().size(); ++i) { const auto& f = families()[i]; if (i) text_ += ','; text_ += '['; q (f.name); text_ += ','; q (f.about); text_ += ','; num (f.group); text_ += ']'; } text_ += "],\"groups\":["; for (int i = 0; i < kGrooveGroups; ++i) { if (i) text_ += ','; q (grooveGroups()[i]); } text_ += ']'; presets ("kits", kitPresets()); presets ("tapes", tapePresets());
     text_ += ",\"dp\":["; for (int i = 0; i < kNumDP; ++i) { const auto& p = drummerParams()[i]; if (i) text_ += ','; text_ += '['; q (p.id); text_ += ','; q (p.name); for (float v : { p.lo, p.hi, p.def }) { text_ += ','; num (v); } text_ += ','; q (p.unit); text_ += ','; num (p.tab); text_ += ','; q (p.tip); text_ += ']'; } text_ += ']';
     text_ += ",\"inst\":["; for (size_t i = 0; i < instruments().size(); ++i) { if (i) text_ += ','; text_ += '['; q (instruments()[i].name); text_ += ','; num ((int) instruments()[i].body); text_ += ']'; } text_ += ']';
     for (int sn = 0; sn < 2; ++sn)
@@ -79,8 +79,17 @@ X void match (float rate) { put (matchDesign (take(), own[0], rate)); }
 constexpr int kHead = 10;
 static void putDrum() { const auto& d = drum; const float h[kHead] = { (float) d.bars, (float) d.family, (float) d.kit, (float) d.tape, (float) d.fill, (float) (d.seed & 0xffff), (float) (d.seed >> 16), (float) (d.kitSeed & 0xffff), (float) (d.kitSeed >> 16), (float) d.bpm }; int k = 0; for (float x : h) in_[k++] = x; for (float x : d.p) in_[k++] = x; for (auto& l : d.v) for (float x : l) in_[k++] = x; for (auto& l : d.art) for (auto x : l) in_[k++] = x; }
 static void takeDrum() { auto& d = drum; d.bars = juce::jlimit (1, 4, (int) in_[0]); d.family = juce::jlimit (0, (int) families().size() - 1, (int) in_[1]); d.kit = (int) in_[2]; d.tape = (int) in_[3]; d.fill = juce::jlimit (-1, kNumFills - 1, (int) in_[4]); d.seed = (juce::uint32) in_[5] | (juce::uint32) in_[6] << 16; d.kitSeed = (juce::uint32) in_[7] | (juce::uint32) in_[8] << 16; d.bpm = juce::jlimit (40.0, 240.0, (double) in_[9]); int k = kHead; for (int i = 0; i < kNumDP; ++i) { const auto& p = drummerParams()[i]; d.p[i] = juce::jlimit (p.lo, p.hi, in_[k++]); } for (auto& l : d.v) for (float& x : l) x = juce::jlimit (0.0f, 1.0f, in_[k++]); for (auto& l : d.art) for (auto& x : l) x = (juce::uint8) juce::jlimit (0, kNumArts - 1, (int) in_[k++]); }
-X void drummer (int family, int bars, float bpm, unsigned seed) { drum = makeDrummer (family, juce::jlimit (1, 4, bars), bpm, seed); putDrum(); }
-X void retake() { takeDrum(); compose (drum); putDrum(); }
+// the parts being kept: 1 kick, 2 snare, 4 hats, 8 toms. holding() is called with the old take in in(), before asking for another player or groove
+static DrumSpec was; static int kept = 0; static void keepThem() { for (int p = 0; p < 4; ++p) if ((kept >> p) & 1) takePart (drum, was, p); kept = 0; }
+X void holding (int k) { takeDrum(); was = drum; kept = k & 15; }
+X void drummer (int family, int bars, float bpm, unsigned seed) { drum = makeDrummer (family, juce::jlimit (1, 4, bars), bpm, seed); keepThem(); putDrum(); }
+X void retake (int k) { takeDrum(); drum.keep = k & 15; compose (drum); drum.keep = 0; putDrum(); }
+X void groove (int i, float bpm) { drum = grooveSpec (grooves()[(size_t) juce::jlimit (0, (int) grooves().size() - 1, i)], bpm); keepThem(); putDrum(); }
+X void borrow (int part, int family, unsigned seed) { takeDrum(); takePart (drum, makeDrummer (family, drum.bars, drum.bpm, seed), part & 3); putDrum(); }
+X void lane (int l, int bar, int tool, unsigned seed) { takeDrum(); laneTool (drum, juce::jlimit (0, kNumLanes - 1, l), bar, tool, seed); putDrum(); }
+X void sameBar (int from) { takeDrum(); for (int b = 0; b < drum.bars; ++b) if (b != from) copyBar (drum, juce::jlimit (0, 3, from), b); putDrum(); }
+// every groove: its name, who plays it, what it's like, and its first bar as four rows of sixteen letters
+X void grooveList() { text_ = "["; bool first = true; for (auto& z : grooves()) { const auto c = grooveCard (grooveSpec (z, 120)); if (! first) text_ += ','; first = false; text_ += '['; q (z.name); text_ += ','; num (z.family); text_ += ','; num (c.tags); text_ += ",\""; for (auto& r : c.v) for (auto v : r) text_ += (char) (v ? 'a' + v / 11 : '.'); text_ += "\"]"; } text_ += ']'; }
 X void drumPreset (int kit, int i) { takeDrum(); usePreset (drum, kit != 0, i); putDrum(); }
 X int playDrummer() { takeDrum(); auto p = play (drum, cache); in_[0] = (float) p.cuts.size(); for (size_t i = 0; i < p.cuts.size() && i < 200; ++i) in_[1 + i] = p.cuts[i]; return done (std::move (p.audio)); }
 X int drumHit (int lane, int art, float vel, int take) { takeDrum(); return done (padHit (drum, cache, pieceFor (lane, art), vel, take)); }

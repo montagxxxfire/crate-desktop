@@ -173,7 +173,21 @@ function init() {
     return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
   });
   const toBuf = (data, enc) => typeof data === 'string' ? Buffer.from(data, enc === 'base64' ? 'base64' : 'utf8') : Buffer.from(data);
-  handle('fs:writeFile', (_e, p, data, enc) => fsp.writeFile(resolvePath(p), toBuf(data, enc)));
+  // a file is written beside the old one and then takes its place, so being cut off half way never leaves half a file
+  let wrote = 0;
+  handle('fs:writeFile', async (_e, p, data, enc) => {
+    const f = resolvePath(p), buf = toBuf(data, enc), old = await fsp.lstat(f).catch(() => null);
+    if (old && !old.isFile()) return fsp.writeFile(f, buf);
+    const part = path.join(path.dirname(f), `.crate-${process.pid}-${++wrote}.part`);
+    try {
+      await fsp.writeFile(part, buf, old ? { mode: old.mode & 0o777 } : {});
+      await fsp.rename(part, f);
+    } catch (e) {
+      await fsp.unlink(part).catch(() => {});
+      if (e.code === 'ENOENT' || e.code === 'ENOSPC') throw e;
+      await fsp.writeFile(f, buf);       // a folder where new names aren't allowed
+    }
+  });
   handle('fs:appendFile', (_e, p, data, enc) => fsp.appendFile(resolvePath(p), toBuf(data, enc)));
   handle('fs:readdir', async (_e, p) => (await fsp.readdir(resolvePath(p), { withFileTypes: true })).map(d => ({
     name: d.name, isFile: d.isFile(), isDirectory: d.isDirectory(), isSymbolicLink: d.isSymbolicLink()

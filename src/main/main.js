@@ -6,7 +6,7 @@
 
 const path = require('node:path');
 const fs = require('node:fs');
-const { app, BrowserWindow, protocol, net, screen } = require('electron');
+const { app, BrowserWindow, protocol, net, screen, dialog } = require('electron');
 const { pathToFileURL } = require('node:url');
 const host = require('./host');
 const winopts = require('./window-options');
@@ -25,6 +25,10 @@ function entryPage() {
 }
 
 let mainWindow = null;
+// one thing going wrong in the background shouldn't close the window you're working in
+const oops = e => { console.error('Crate:', e); if (!mainWindow && !SMOKE && app.isReady()) { dialog.showErrorBox('Crate couldn’t open', String(e && e.message || e)); app.exit(1); } };
+process.on('uncaughtException', oops);
+process.on('unhandledRejection', oops);
 const first = extras.early({ smoke: SMOKE });
 if (!first) app.quit();
 
@@ -110,6 +114,25 @@ function createWindow() {
       e.preventDefault();
       if (/^https?:/i.test(url)) require('electron').shell.openExternal(url);
     }
+  });
+
+  // the page stopped: bring it back, with everything that was saved. Not for ever, if it keeps stopping
+  let fell = [];
+  win.webContents.on('render-process-gone', (_e, d) => {
+    if (d.reason === 'clean-exit' || win.isDestroyed()) return;
+    console.error('Crate page stopped:', d.reason, d.exitCode);
+    const now = Date.now(); fell = fell.filter(t => now - t < 120000); fell.push(now);
+    if (fell.length <= 3) { setTimeout(() => { if (!win.isDestroyed()) win.webContents.reload(); }, 300); return; }
+    dialog.showMessageBox(win, { type: 'warning', message: 'Crate keeps stopping', detail: 'Your work is saved. Try opening it again, or quit and restart your computer.', buttons: ['Open again', 'Quit'], defaultId: 0 })
+      .then(r => { if (r.response === 1) app.quit(); else { fell = []; if (!win.isDestroyed()) win.webContents.reload(); } });
+  });
+  let asking = false;
+  win.on('unresponsive', async () => {
+    if (asking || SMOKE || win.isDestroyed()) return;
+    asking = true;
+    const r = await dialog.showMessageBox(win, { type: 'question', message: 'Crate is taking a while', detail: 'It may be working on something big. You can wait, or open it again with what was last saved.', buttons: ['Wait', 'Open again'], defaultId: 0, cancelId: 0 });
+    asking = false;
+    if (r.response === 1 && !win.isDestroyed()) win.webContents.forcefullyCrashRenderer();
   });
 
   extras.attach(win);

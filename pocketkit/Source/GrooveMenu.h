@@ -6,7 +6,7 @@
 
 namespace pkit
 {
-struct GrooveCard { juce::String name; juce::uint8 v[4][16] {}; int family = 0, mine = -1, tags = 0; };      // v: kick, snare, hats, toms and cymbals, how hard
+// GrooveCard is in Drummer.h
 class GrooveMenu : public juce::Component
 {
 public:
@@ -58,11 +58,7 @@ public:
 private:
     enum { kAll = -1, kFavs = -2, kMine = -3, kTags = 8 }; static const char* tagName (int i) { static const char* n[kTags] = { "Busy", "Sparse", "Swung", "Straight", "Ghost notes", "Ride", "Open hats", "Side stick" }; return n[i]; }
     static juce::File favFile() { return Library::dataDir().getChildFile ("groove favorites.txt"); } float groupH() const { return std::min (34.0f, (float) left.getHeight() / (float) (kGrooveGroups + 3)); } static int groupAt (int i) { return i == 0 ? kAll : i == 1 ? kFavs : i == 2 ? kMine : i - 3; } static juce::String groupName (int id) { return id == kAll ? "All" : id == kFavs ? "Favorites" : id == kMine ? "Mine" : grooveGroups()[id]; }
-    static GrooveCard card (const DrumSpec& d)
-    {
-        GrooveCard c; c.family = juce::jlimit (0, (int) families().size() - 1, d.family); int hits = 0, ghosts = 0, open = 0, stick = 0, ride = 0; for (int l = 0; l < kNumLanes; ++l) for (int s = 0; s < 16; ++s) if (const float v = d.v[l][s]; v > 0) { const int q = partOf (l); c.v[q][s] = std::max (c.v[q][s], (juce::uint8) (40 + 215 * v)); ++hits; ghosts += l == lnSnare && v < 0.4f; open += l == lnOpen; stick += l == lnStick && v > 0.5f; ride += l == lnRide; }
-        c.tags = (hits > 27 ? 1 : 0) | (hits < 18 ? 2 : 0) | (d.p[dSwing] > 0.11f ? 4 : 0) | (d.p[dSwing] < 0.035f ? 8 : 0) | (ghosts >= 4 ? 16 : 0) | (ride > 3 ? 32 : 0) | (open > 1 ? 64 : 0) | (stick > 0 ? 128 : 0); return c;
-    }
+    static GrooveCard card (const DrumSpec& d) { return grooveCard (d); }
     void build()
     {
         if (built) return; built = true; static const std::vector<GrooveCard> made = [] { std::vector<GrooveCard> v; for (auto& q : grooves()) { const auto d = grooveSpec (q, 120); v.push_back (card (d)); v.back().name = d.groove; } return v; }(); cards = made; int i = 0; for (auto& m : proc.myGrooves()) { GrooveCard c; if (auto x = juce::parseXML (m.file)) c = card (DrumSpec::fromTree (juce::ValueTree::fromXml (*x))); c.name = m.name; c.mine = i++; cards.push_back (c); } sift();
