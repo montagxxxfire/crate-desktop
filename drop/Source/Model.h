@@ -102,8 +102,8 @@ inline Shape shapeOf (const Move& m, int u, const Line& N)
 }
 
 // ---- what a voice plays with ----------------------------------------------------------------------------------------
-enum Kind { kLow, kSol, kSample, kHost, kHigh };      // the numbers are saved with a project, so new ones go on the end
-inline bool isSynth (int kind) { return kind == kLow || kind == kSol || kind == kHigh; }
+enum Kind { kLow, kSol, kSample, kHost, kHigh, kHil };      // the numbers are saved with a project, so new ones go on the end
+inline bool isSynth (int kind) { return kind == kLow || kind == kSol || kind == kHigh || kind == kHil; }
 struct Source
 {
     int kind = kLow; String name, ident, mine;      // ident: a sample's file, or what the DAW calls a plug-in. mine: a synth sound you saved, as its own file holds it

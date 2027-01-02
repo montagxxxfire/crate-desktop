@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Longlight VERSION 1.1.0 LANGUAGES C CXX)
+project(Longlight VERSION 2.0.0 LANGUAGES C CXX)
 if(APPLE)
   enable_language(OBJC OBJCXX)
 endif()

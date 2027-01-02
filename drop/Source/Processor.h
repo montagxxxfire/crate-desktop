@@ -17,7 +17,7 @@ public:
 
     // ---- the drop. All of this belongs to the window's thread
     Drop d; juce::AudioProcessorValueTreeState params; juce::ChangeBroadcaster changed; int version = 0;
-    enum SoundsFrom { both, lowOnly, solOnly, highOnly }; int soundsFrom = both;
+    enum SoundsFrom { both, lowOnly, solOnly, highOnly, hilOnly }; int soundsFrom = both;
     void fresh (const String& style); void blank(); void vary(); void second(); void mark(); bool canUndo() const { return ! past.empty(); } bool canRedo() const { return ! future.empty(); } void undo(); void redo();
     void push();                                                     // after changing d: the audio side gets the new drop
     void setSource (int v, const Source&); void setMacro (int v, int m, float x); void stepSound (int v, int by); Source rollSource (int v) const; void stepHit (int row, int by); void undoableKit() { loadKit(); }
