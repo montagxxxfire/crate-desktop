@@ -6,6 +6,7 @@
 #include "Library.h"
 #include "Produced.h"
 #include "Drummer.h"
+#include "Studio.h"
 #include "Faces.h"
 #include "Grow.h"
 
@@ -63,6 +64,8 @@ public:
     int style = 3;
     DrumSpec drummer; bool haveDrummer = false;      // haveDrummer: there is a take
     Design designs[2];                // kick, snare
+    // the full designers. While one is on, its finished sound is the design on the pad, and its curves and the simple page's are the same
+    std::unique_ptr<DrumStudio> studio[2]; bool studioOn[2] {}; juce::AudioBuffer<float> studioHit[2]; DrumStudio& openStudio (int which); void pollStudio();
     int genre = 1, selected = 0;
     juce::String selectedSound;       // the sound chosen on the map (not saved)
     double genreBpm = 90;
@@ -126,6 +129,8 @@ public:
     // ---- acoustic drummer ----
     bool drummerOn() const { return brk.builtin == -2; }
     void newTake (int family = -1);   // a new performance; -1: the way of playing that suits the style
+    void useGroove (const DrumSpec&); // one from the list, or one of yours
+    struct MyGroove { juce::String name; juce::File file; }; juce::Array<MyGroove> myGrooves() const; static juce::File grooveDir() { return Library::musicDir().getChildFile ("Grooves"); } juce::File saveGroove (const juce::String& name); bool loadGroove (const juce::File&);
     void retake();                    // the same take again, with the player's settings as they are now
     void drummerChanged (bool parts = true, bool sound = true);      // worked out in the background; heard as soon as it's ready
     void drummerNow();                // the same, at once
@@ -190,7 +195,7 @@ private:
     void timerCallback() override;
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
     static BusesProperties buses();
-    juce::ValueTree toTree() const;
+    juce::ValueTree toTree (bool whole = false) const;
     void fromTree (const juce::ValueTree&, bool soundsOnly);
     void refreshPad (int v);
     void refreshLoop(); void refreshBreak();

@@ -4,7 +4,7 @@
 namespace pkit
 {
 Editor::Editor (Processor& p)
-    : AudioProcessorEditor (p), proc (p), map (p, filter), list (p, filter), rows (p), kick (p, 0), snare (p, 1), breaks (p), loops (p), drums (p), facesV (p), jungle (p),
+    : AudioProcessorEditor (p), proc (p), map (p, filter), list (p, filter), rows (p), kick (p, 0), snare (p, 1), breaks (p), loops (p), drums (p), full (p), facesV (p), jungle (p),
       dragM ("Drag MIDI", [this] { return proc.dragMidi(); }), dragA ("Drag audio", [this] { proc.atTempo(); return proc.dragAudio(); }),
       dragR ("Drag rack", [this] { proc.atTempo(); const auto f = proc.dragRack(); if (! f.existsAsFile()) say ("The rack needs Ableton Live on this computer. The sounds and MIDI are in Music/PocketKit/Exports"); return f; }),
       dragL ("Drag to Logic", [this] { proc.atTempo(); const auto x = proc.exportLogic(); proc.logicNotes = true; say ("Drop it below the last track in Logic and choose Drum Machine Designer. Then drag the MIDI onto that track"); return x.sounds; })
@@ -61,6 +61,7 @@ Editor::Editor (Processor& p)
     rows.say = kick.say = snare.say = breaks.say = loops.say = drums.say = [this] (const juce::String& s) { say (s); };
 
     drums.onEdit = [this] { showPage (3); };
+    addChildComponent (full); full.say = [this] (const juce::String& t) { say (t); }; full.onClose = [this] { const int w = full.which; full.shut(); if (w >= 0) { (w == 0 ? kick : snare).refresh(); syncAll(); } }; kick.onFull = [this] { full.open (0); resized(); }; snare.onFull = [this] { full.open (1); resized(); };
     barsBox.addItem ("1 bar", 1); barsBox.addItem ("2 bars", 2); barsBox.addItem ("3 bars", 3); barsBox.addItem ("4 bars", 4);
     barsBox.onChange = [this] { if (barsBox.getSelectedId() != proc.engine.pattern.bars) { rows.bar = std::min (rows.bar, barsBox.getSelectedId() - 1); proc.setBars (barsBox.getSelectedId()); } };
     for (int i = 0; i < kMaxBars; ++i) { auto* c = barChips.add (new Chip (juce::String (i + 1))); c->setTooltip ("Edit bar " + juce::String (i + 1)); c->onClick = [this, i] { rows.bar = i; syncAll(); }; addAndMakeVisible (c); }
@@ -101,7 +102,7 @@ Editor::~Editor() { proc.removeChangeListener (this); proc.library->removeChange
 
 void Editor::showPage (int i)
 {
-    const bool tall = i >= 6, wasTall = page >= 6; page = i; proc.recording = false; jungle.leave();
+    if (full.isVisible()) full.shut(); const bool tall = i >= 6, wasTall = page >= 6; page = i; proc.recording = false; jungle.leave();
     for (int k = 0; k < kPages; ++k) pages[k]->setToggleState (k == i, juce::dontSendNotification);
     for (juce::Component* c : std::initializer_list<juce::Component*> { &map, &list, &search, &folders, &swap, &hover }) c->setVisible (i == 0);
     for (auto* c : types) c->setVisible (i == 0);
@@ -136,7 +137,7 @@ void Editor::filterChanged()
 }
 void Editor::changeListenerCallback (juce::ChangeBroadcaster* b)
 {
-    if (b == &proc) { syncAll(); return; }
+    if (b == &proc) { syncAll(); full.sync(); return; }
     const auto now = proc.library->sounds();
     if (now.get() != lastSet || ! proc.library->busy()) { lastSet = now.get(); map.refresh(); list.refresh(); rows.repaint(); }
     repaint (statusArea);
@@ -324,7 +325,7 @@ void Editor::paint (juce::Graphics& g)
 
 void Editor::resized()
 {
-    proc.windowSize = { getWidth(), getHeight() };
+    proc.windowSize = { getWidth(), getHeight() }; full.setBounds (getLocalBounds().withTrimmedTop (50));
     auto r = getLocalBounds();
     auto put = [] (juce::Rectangle<int>& a, juce::Component& c, int w, int gap = 6) { c.setBounds (a.removeFromLeft (w)); a.removeFromLeft (gap); };
     auto putR = [] (juce::Rectangle<int>& a, juce::Component& c, int w, int gap = 6) { c.setBounds (a.removeFromRight (w)); a.removeFromRight (gap); };

@@ -17,7 +17,9 @@ add_subdirectory("${JUCE_DIR}" JUCE)
 juce_add_binary_data(PocketKitData SOURCES "${PK}/Assets/Inter-Regular.ttf" "${PK}/Assets/Inter-SemiBold.ttf" "${PK}/Assets/Sora-Bold.ttf")
 set_target_properties(PocketKitData PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-set(PK_SOURCES "${PK}/Source/PluginProcessor.cpp" "${PK}/Source/PluginEditor.cpp" "${PK}/Source/Library.cpp")
+set(PK_SOURCES "${PK}/Source/PluginProcessor.cpp" "${PK}/Source/PluginEditor.cpp" "${PK}/Source/Library.cpp" "${PK}/Source/StudioKick.cpp" "${PK}/Source/StudioSnare.cpp")
+set(DRUMS_DIR "${PK}/../drums/Source")      # Crate Kick and Crate Snare are built in
+set_source_files_properties("${PK}/Source/StudioKick.cpp" "${PK}/Source/StudioSnare.cpp" PROPERTIES COMPILE_DEFINITIONS "DRUMS_PROCESSOR_H=\"${DRUMS_DIR}/Processor.h\";DRUMS_PROCESSOR_CPP=\"${DRUMS_DIR}/Processor.cpp\";DRUMS_EDITOR_CPP=\"${DRUMS_DIR}/Editor.cpp\"")
 if(ANDROID)
     set(TARGET juce_jni)          # the name JUCE's own Java class loads
     juce_add_gui_app(${TARGET} PRODUCT_NAME "juce_jni" COMPANY_NAME "Crate" BUNDLE_ID "app.crate.pocketkit")

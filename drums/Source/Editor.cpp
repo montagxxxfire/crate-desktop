@@ -259,6 +259,10 @@ void Editor::resized()
     if (sel == 0) { auto b = bar; for (auto* c : chips) put (b, *c, c->idealWidth() + 10); drive.setBounds (b.removeFromRight (108)); b.removeFromRight (6); click.setBounds (b.removeFromRight (120)); b.removeFromRight (6); match.setBounds (b.removeFromRight (112)); b.removeFromRight (12); up.setBounds (b.removeFromRight (28)); noteBox = b.removeFromRight (92); down.setBounds (b.removeFromRight (28)); }
     else if (sel < 5) { auto b = bar; put (b, load, 58, 12); put (b, rWholeB, 60, 4); put (b, rClickB, 54, 4); put (b, rBodyB, 54, 4); put (b, rTailB, 48, 12); put (b, line, 74, 4); put (b, tune, 54, 4); put (b, flip, 48, 4); put (b, copy, 92); clear.setBounds (b.removeFromRight (76)); b.removeFromRight (6); follow.setBounds (b.removeFromRight (110)); }
     feelBox = bottom.removeFromLeft (juce::jlimit (320, 460, getWidth() * 36 / 100)); bottom.removeFromLeft (8); playBox = bottom; { auto f = feelBox.reduced (8, 0).withTrimmedTop (22).withTrimmedBottom (6); const int w = f.getWidth() / 6; for (auto* k : feel) k->setBounds (f.removeFromLeft (w)); }
+    
+   #ifdef CRATE_EMBEDDED
+    for (auto* b : { &follows, &poly, &gate }) b->setVisible (false); live[3]->setVisible (false);      // the kit decides these
+   #endif
     auto q = playBox.reduced (8, 0).withTrimmedRight (14); auto head = q.removeFromTop (26).withTrimmedTop (4).withTrimmedLeft (44); put (head, follows, 96); put (head, poly, 70); put (head, gate, 124); q.removeFromBottom (6); auto lk = q.removeFromLeft (std::min (280, q.getWidth() / 2)); const int w = lk.getWidth() / 5; for (auto* k : live) k->setBounds (lk.removeFromLeft (w)); q.removeFromLeft (8); keys.setBounds (q.withTrimmedTop (4));
 }
 bool Editor::keyPressed (const juce::KeyPress& k)

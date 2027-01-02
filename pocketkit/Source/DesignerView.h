@@ -8,7 +8,7 @@ namespace pkit
 class DesignerView : public juce::Component, private juce::Timer
 {
 public:
-    std::function<void (const juce::String&)> say;
+    std::function<void (const juce::String&)> say; std::function<void()> onFull;
 
     DesignerView (Processor& p, int w) : proc (p), which (w), snare (w == 1)
     {
@@ -20,7 +20,8 @@ public:
             c->onClick = [this, e] { active = e; syncChips(); repaint(); };
             addAndMakeVisible (c);
         }
-        for (auto* b : { &play, &random, &match, &save, &down, &up, &clickMenu, &driveMenu, &use }) addAndMakeVisible (b);
+        for (auto* b : { &play, &random, &match, &save, &down, &up, &clickMenu, &driveMenu, &use, &full }) addAndMakeVisible (b);
+        full.setColour (juce::TextButton::buttonColourId, padColour (Processor::designPad (w)).darker (0.9f)); full.setTooltip (snare ? "Everything in Crate Snare: four samples stacked on this sound, the finish, macros and its presets" : "Everything in Crate Kick: four samples stacked on this sound, the finish, macros and its presets"); full.onClick = [this] { if (onFull) onFull(); };
         addAndMakeVisible (presets);
         presets.setTextWhenNothingSelected ("Presets");
         const auto& ps = snare ? snarePresets() : kickPresets();
@@ -94,7 +95,7 @@ public:
         auto top = r.removeFromTop (30);
         auto put = [&] (juce::Component& c, int w) { c.setBounds (top.removeFromLeft (w).reduced (0, 1)); top.removeFromLeft (6); };
         put (use, 140); put (play, 60); put (presets, 150); put (random, 74); put (match, 106);
-        auto sv = top.removeFromRight (104); save.setBounds (sv.reduced (0, 1));
+        auto sv = top.removeFromRight (104); save.setBounds (sv.reduced (0, 1)); top.removeFromRight (6); full.setBounds (top.removeFromRight (118).reduced (0, 1));
         r.removeFromTop (6);
         // knobs in one row along the bottom, with the two choosers over their groups
         auto kr = r.removeFromBottom (r.getHeight() > 260 ? 62 : 54);
@@ -322,6 +323,6 @@ private:
     juce::OwnedArray<Chip> chips;
     juce::OwnedArray<Knob> knobs;
     juce::ComboBox presets;
-    juce::TextButton use, play { "Play" }, random { "Random" }, match { "Match sample" }, save { "Save to map" }, down { "-" }, up { "+" }, clickMenu, driveMenu;
+    juce::TextButton use, play { "Play" }, random { "Random" }, match { "Match sample" }, save { "Save to map" }, full { "Full designer" }, down { "-" }, up { "+" }, clickMenu, driveMenu;
 };
 } // namespace pkit

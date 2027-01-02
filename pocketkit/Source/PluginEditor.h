@@ -3,6 +3,30 @@
 #include "BreakView.h"
 #include "DesignerView.h"
 #include "DrummerView.h"
+
+namespace pkit
+{
+// Crate Kick or Crate Snare, over the lower part of the window
+class StudioView : public juce::Component
+{
+public:
+    std::function<void()> onClose; std::function<void (const juce::String&)> say; int which = -1;
+    explicit StudioView (Processor& p) : proc (p)
+    {
+        for (auto* b : { &back, &use, &save }) addAndMakeVisible (b); back.onClick = [this] { if (onClose) onClose(); };
+        use.setTooltip ("Switch the pad between this sound and what it played before"); use.onClick = [this] { const int v = Processor::designPad (which); proc.mark(); if (proc.pads[v].source == srcDesign) proc.setSource (v, proc.pads[v].path.isNotEmpty() ? srcSample : srcSynth); else proc.useDesign (which); sync(); };
+        save.setTooltip ("Save as a WAV in Music/PocketKit/Designed. It joins the sound map, so any pad can use it"); save.onClick = [this] { const auto f = proc.saveDesign (which); if (say) say (f.existsAsFile() ? "Saved " + f.getFileNameWithoutExtension() + ". It's joining the map now" : "Couldn't save the sound"); };
+    }
+    void open (int w) { shut(); which = w; auto& s = proc.openStudio (w); inside = &s.window(); addAndMakeVisible (inside); setVisible (true); toFront (false); resized(); sync(); }
+    void shut() { if (inside != nullptr) { removeChildComponent (inside); inside = nullptr; } if (which >= 0 && proc.studio[which] != nullptr) proc.studio[which]->closeWindow(); which = -1; setVisible (false); }
+    void sync() { if (which < 0) return; const bool on = proc.pads[Processor::designPad (which)].source == srcDesign; use.setToggleState (on, juce::dontSendNotification); use.setButtonText (on ? (which ? "On the Snare pad" : "On the Kick pad") : (which ? "Use on Snare pad" : "Use on Kick pad")); }
+    ~StudioView() override { shut(); }
+    void paint (juce::Graphics& g) override { g.fillAll (look::deep); g.setColour (look::muted); g.setFont (font (12)); g.drawText ("The same curves as the simple page. Everything here plays on the pad as you change it", 300, 0, getWidth() - 430, 36, juce::Justification::centredLeft, true); }
+    void resized() override { auto r = getLocalBounds(); auto t = r.removeFromTop (36).reduced (14, 4); back.setBounds (t.removeFromLeft (110)); t.removeFromLeft (8); use.setBounds (t.removeFromLeft (140)); save.setBounds (t.removeFromRight (104)); if (inside != nullptr) inside->setBounds (r); }
+private:
+    Processor& proc; juce::Component* inside = nullptr; juce::TextButton back { "Back to the kit" }, use, save { "Save to map" };
+};
+} // namespace pkit
 #include "FacesView.h"
 #include "GrowPanel.h"
 #include "JungleView.h"
@@ -38,7 +62,7 @@ private:
     juce::TooltipWindow tips { this, 700 };
     Filter filter;
     MapView map; SoundList list; RowsView rows;
-    DesignerView kick, snare; BreakView breaks; LoopView loops; DrummerView drums; FacesView facesV; JungleView jungle;
+    DesignerView kick, snare; BreakView breaks; LoopView loops; DrummerView drums; StudioView full; FacesView facesV; JungleView jungle;
     GrowPanel grow; int growing = 0; void openGrow (int v); static constexpr int kPages = 6 + pk::kNumFaces;
     int page = 0;
 

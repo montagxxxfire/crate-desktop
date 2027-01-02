@@ -202,4 +202,6 @@ void Processor::setStateInformation (const void* d, int n)
 juce::AudioProcessorEditor* Processor::createEditor() { return new Editor (*this); }
 } // namespace drum
 
+#ifndef CRATE_EMBEDDED
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new drum::Processor(); }
+#endif

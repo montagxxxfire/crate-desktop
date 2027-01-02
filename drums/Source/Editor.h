@@ -63,7 +63,11 @@ public:
     std::function<void()> rename;
 private:
     void timerCallback() override; void build(); void presetMenu(); void clickMenu(); void save(); int tileAt (juce::Point<int>) const;
-    pkit::KitLook look_; juce::TooltipWindow tips { this, 600 };
+    pkit::KitLook look_;
+   #ifndef CRATE_EMBEDDED
+    juce::TooltipWindow tips { this, 600 };
+   #endif
+   
     Plot plot; Keys keys; juce::OwnedArray<Tile> tiles; juce::OwnedArray<Knob> knobs, feel, live; juce::OwnedArray<Chip> chips;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> att; std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> batt;
     juce::TextButton preset, pPrev { "<" }, pNext { ">" }, bSave { "Save" }, bNew { "New" }, bVary { "Vary" }, bUndo { "Undo" }, bRedo { "Redo" }, bWav { "Save WAV" }, click, drive, down { "-" }, up { "+" }, match { "Match sample" };

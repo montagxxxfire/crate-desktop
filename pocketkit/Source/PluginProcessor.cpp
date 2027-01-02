@@ -80,7 +80,7 @@ Processor::Processor() : AudioProcessor (buses()), apvts (*this, nullptr, "PARAM
     startTimer (40);
 }
 Processor::~Processor() { stopTimer(); worker.quit(); }
-void Processor::timerCallback() { DrumResult d; if (worker.collect (d)) takeResult (d); if (++ticks % 6 == 0) { engine.tidy(); atTempo(); } }
+void Processor::timerCallback() { pollStudio(); DrumResult d; if (worker.collect (d)) takeResult (d); if (++ticks % 6 == 0) { engine.tidy(); atTempo(); } }
 void Processor::atTempo()
 {
     // the loop is worked out for one tempo, so it keeps its pitch; do it again when the song's changes
@@ -834,6 +834,7 @@ void Processor::preview (const juce::String& path) { if (auto d = readSound (juc
 // ---- designers ------------------------------------------------------------------------------------------
 juce::AudioBuffer<float> Processor::renderedDesign (int w) const
 {
+    if (studioOn[w] && studioHit[w].getNumSamples() > 0) return studioHit[w];
     const auto& d = designs[w];
     SampleData::Ptr c;
     if ((int) std::round (d.p[w == 0 ? (int) kClickType : (int) sSnapType]) == 4 && juce::File::isAbsolutePath (d.clickPath)) c = readSound (juce::File (d.clickPath), 1.0);
@@ -843,8 +844,24 @@ void Processor::useDesign (int w) { setSource (designPad (w), srcDesign); }
 void Processor::designChanged (int w, bool audition)
 {
     const int v = designPad (w);
+    if (studioOn[w] && studio[w] != nullptr) { studio[w]->setDesign (designs[w], audition); if (pads[v].source != srcDesign) useDesign (w); changedKit(); return; }
     if (pads[v].source != srcDesign) useDesign (w); else { refreshPad (v); changedKit(); }
     if (audition && engine.playStep < 0) engine.hit (v, 0.95f);
+}
+DrumStudio& Processor::openStudio (int w)
+{
+    if (studio[w] == nullptr) studio[w] = w == 0 ? makeKickStudio() : makeSnareStudio();
+    if (! studioOn[w]) { studio[w]->begin (designs[w]); studioHit[w] = studio[w]->hit(); studioOn[w] = true; if (pads[designPad (w)].source == srcDesign) refreshPad (designPad (w)); }
+    return *studio[w];
+}
+void Processor::pollStudio()
+{
+    for (int w = 0; w < 2; ++w)
+    {
+        if (! studioOn[w] || studio[w] == nullptr) continue; const int note = studio[w]->takeAsk(), v = designPad (w);
+        if (studio[w]->changed()) { studioHit[w] = studio[w]->hit(); designs[w] = studio[w]->design(); designs[w].name = studio[w]->name(); if (pads[v].source != srcDesign) useDesign (w); else refreshPad (v); changedKit(); }
+        if (note < 0 || engine.playStep >= 0) continue; if (studio[w]->isHome (note) && pads[v].source == srcDesign) engine.hit (v, 0.95f); else { SampleData::Ptr s = new SampleData(); s->rate = kDesignRate; s->audio = studio[w]->hit (note); engine.playPreview (s); }
+    }
 }
 bool Processor::matchPad (int w)
 {
@@ -925,10 +942,20 @@ static void goDrummer (BreakState& b, const DrumSpec& d) { if (b.builtin != -2) 
 void Processor::newTake (int family)
 {
     const bool first = ! haveDrummer; const int bars = first ? 4 : drummer.bars; const auto seed = (juce::uint32) random.nextInt() | 1u; family = family >= 0 ? family : first ? familyFor (genre, styles()[(size_t) style].name) : drummer.family;
-    if (first || family != drummer.family) drummer = makeDrummer (family, bars, bpm(), seed);
+    const DrumSpec was = drummer; drummer.groove = {};
+    if (first || family != drummer.family) { drummer = makeDrummer (family, bars, bpm(), seed); if (! first && was.keep) { drummer.keep = was.keep; for (int p = 0; p < 4; ++p) if ((was.keep >> p) & 1) takePart (drummer, was, p); } }
     else { drummer.seed = seed; drummer.bpm = bpm(); compose (drummer); }       // another take on the same kit, with your settings
     haveDrummer = true; takeCuts.clear(); goDrummer (brk, drummer); brk.cuts.clear(); set ("break_on", 1); drummerChanged(); refreshBreak(); changedKit();
 }
+// what you've chosen to keep stays; the rest becomes the new groove
+void Processor::useGroove (const DrumSpec& q)
+{
+    const DrumSpec was = drummer; const bool had = haveDrummer; drummer = q; drummer.bpm = bpm(); drummer.keep = had ? was.keep : 0; if (had) for (int p = 0; p < 4; ++p) if ((was.keep >> p) & 1) takePart (drummer, was, p);
+    haveDrummer = true; takeCuts.clear(); brk.builtin = 0; goDrummer (brk, drummer); brk.cuts.clear(); set ("break_on", 1); drummerChanged(); refreshBreak(); changedKit();
+}
+juce::Array<Processor::MyGroove> Processor::myGrooves() const { juce::Array<MyGroove> o; auto f = grooveDir().findChildFiles (juce::File::findFiles, false, "*.groove"); f.sort(); for (auto& x : f) o.add ({ x.getFileNameWithoutExtension(), x }); return o; }
+juce::File Processor::saveGroove (const juce::String& name) { const auto n = juce::File::createLegalFileName (name.trim()); if (n.isEmpty() || ! haveDrummer) return {}; grooveDir().createDirectory(); drummer.groove = name.trim(); auto f = grooveDir().getChildFile (n + ".groove"); auto x = drummer.toTree().createXml(); return x != nullptr && x->writeTo (f) ? f : juce::File(); }
+bool Processor::loadGroove (const juce::File& f) { auto x = juce::parseXML (f); if (x == nullptr) return false; auto t = juce::ValueTree::fromXml (*x); if (! t.hasType ("DRUMMER")) return false; auto d = DrumSpec::fromTree (t); d.groove = f.getFileNameWithoutExtension(); d.keep = 0; useGroove (d); return true; }
 void Processor::retake() { compose (drummer); goDrummer (brk, drummer); set ("break_on", 1); drummerChanged (true, false); }
 void Processor::kitToPads() { if (! haveDrummer) { drummer = makeDrummer (familyFor (genre, styles()[(size_t) style].name), 4, bpm(), (juce::uint32) random.nextInt() | 1u); haveDrummer = true; } for (int v = 0; v < kPads; ++v) if (! pads[v].locked) setSource (v, srcAcoustic); drummerChanged (false, true); changedKit(); }
 juce::File Processor::drummerMidi() const
@@ -1076,7 +1103,7 @@ static pk::VoiceParams textParam (const juce::String& s)
     if (a.size() >= 7) { p.level = a[0].getFloatValue(); p.tune = a[1].getFloatValue(); p.decay = a[2].getFloatValue(); p.tone = a[3].getFloatValue(); p.punch = a[4].getFloatValue(); p.grit = a[5].getFloatValue(); p.pan = a[6].getFloatValue(); }
     return p;
 }
-juce::ValueTree Processor::toTree() const
+juce::ValueTree Processor::toTree (bool whole) const
 {
     juce::ValueTree t ("POCKETKIT");
     t.setProperty ("version", 3, nullptr); t.setProperty ("style", style, nullptr);
@@ -1128,6 +1155,7 @@ juce::ValueTree Processor::toTree() const
     if (loop.made) t.appendChild (spec.toTree(), nullptr);
     if (haveDrummer) t.appendChild (drummer.toTree(), nullptr);
     t.appendChild (designs[0].toTree(), nullptr); t.appendChild (designs[1].toTree(), nullptr);
+    for (int w = 0; w < 2; ++w) if (studioOn[w] && studio[w] != nullptr) { juce::ValueTree q ("STUDIO"); q.setProperty ("which", w, nullptr); if (whole) { juce::MemoryBlock m; studio[w]->save (m); q.setProperty ("data", juce::var (m), nullptr); } t.appendChild (q, nullptr); }
     return t;
 }
 void Processor::fromTree (const juce::ValueTree& t, bool soundsOnly)
@@ -1162,6 +1190,12 @@ void Processor::fromTree (const juce::ValueTree& t, bool soundsOnly)
         if (const auto dt = t.getChildWithName ("DRUMMER"); dt.isValid()) { const auto was = drummer.toTree(); drummer = DrumSpec::fromTree (dt); haveDrummer = true; if (! was.isEquivalentTo (drummer.toTree())) { drumTake = nullptr; for (auto& q : drumPads) q = nullptr; } } else if (! soundsOnly) haveDrummer = false;
         designs[0] = Design::fromTree (t.getChildWithName ("KICK"), kickPresets()[0]);
         designs[1] = Design::fromTree (t.getChildWithName ("SNARE"), snarePresets()[0]);
+        // an undo step only says that a full designer was on; its own Undo looks after what's inside it
+        for (int w = 0; w < 2; ++w)
+        {
+            juce::ValueTree q; for (auto x : t) if (x.hasType ("STUDIO") && (int) x.getProperty ("which") == w) q = x; if (! q.isValid()) { studioOn[w] = false; continue; }
+            if (studio[w] == nullptr) studio[w] = w == 0 ? makeKickStudio() : makeSnareStudio(); studioOn[w] = true; if (auto* m = q.getProperty ("data").getBinaryData()) studio[w]->load (*m); else studio[w]->setDesign (designs[w], false); studioHit[w] = studio[w]->hit();
+        }
         if (! soundsOnly)
         {
             genre = juce::jlimit (0, pk::kNumGenres - 1, (int) t.getProperty ("genre", 1)); genreBpm = (double) t.getProperty ("genreBpm", 90.0); logicNotes = (bool) t.getProperty ("logicNotes", false);
@@ -1210,7 +1244,7 @@ void Processor::fromTree (const juce::ValueTree& t, bool soundsOnly)
     if (! soundsOnly) { refreshLoop(); refreshBreak(); }
     changedKit();
 }
-void Processor::getStateInformation (juce::MemoryBlock& m) { juce::MemoryOutputStream o (m, false); toTree().writeToStream (o); }
+void Processor::getStateInformation (juce::MemoryBlock& m) { juce::MemoryOutputStream o (m, false); toTree (true).writeToStream (o); }
 void Processor::setStateInformation (const void* d, int n) { if (n > 0) fromTree (juce::ValueTree::readFromData (d, (size_t) n), false); }
 
 void Processor::mark() { undoStack.push_back (toTree()); if (undoStack.size() > 40) undoStack.erase (undoStack.begin()); }
@@ -1228,7 +1262,7 @@ bool Processor::saveKit (const juce::String& name)
     auto n = juce::File::createLegalFileName (name.trim());
     if (n.isEmpty()) return false;
     kitDir().createDirectory();
-    if (auto x = toTree().createXml()) return x->writeTo (kitDir().getChildFile (n + ".pocketkit"));
+    if (auto x = toTree (true).createXml()) return x->writeTo (kitDir().getChildFile (n + ".pocketkit"));
     return false;
 }
 bool Processor::loadKit (const juce::File& f)

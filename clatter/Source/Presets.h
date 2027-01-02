@@ -4,9 +4,9 @@
 namespace cl
 {
 struct Sound { const char* name; const char* hint; int group; float trim; const float* set; };      // set: which setting, its value, and so on, then -1
-struct Lane { int sound; const char* steps; const float* set; }; struct Kit { const char* name; const char* hint; int group; float trim; int rate; float swing; const float* glo; const float* mac; Lane l[Pads]; };
-static const char* const kSoundGroup[] = { "Skins", "Woods", "Metals", "Glass", "Shakers", "Claps and snaps", "Bells and bars", "Clicks and ticks", "Zaps and blips", "Odd objects" }; constexpr int SoundGroups = 10;
-static const char* const kKitGroup[] = { "Hands", "Shakers and tops", "House and garage", "Trap and drill", "Breaks and footwork", "Metal and machines", "Strange and slow", "Melodic" }; constexpr int KitGroups = 8;
+struct Lane { int sound; const char* steps; const float* set; }; struct Kit { const char* name; const char* hint; int group; float trim; int rate; float swing; float rec[3]; const float* glo; const float* mac; Lane l[Pads]; };
+static const char* const kSoundGroup[] = { "Skins", "Woods", "Metals", "Glass", "Shakers", "Claps and snaps", "Bells and bars", "Clicks and ticks", "Zaps and blips", "Odd objects", "Acoustic hands", "Acoustic shakers and sticks" }; constexpr int SoundGroups = 12;
+static const char* const kKitGroup[] = { "Jungle hands", "Latin hands", "Afro-Caribbean", "Funk hands", "House hands", "Round the table", "Shakers and tops", "House and garage", "Trap and drill", "Breaks and footwork", "Metal and machines", "Strange and slow", "Melodic" }; constexpr int KitGroups = 13;
 static const float s0[] = { 1, 0, 2, 50, 3, 0.5f, 4, 0.3f, 5, 0.3f, 6, 0.35f, 8, 0.12f, 18, 0.12f, 20, 0.35f, 23, 0.12f, -1 };
 static const float s1[] = { 1, 0, 2, 57, 3, 0.46f, 4, 0.34f, 5, 0.35f, 6, 0.42f, 8, 0.1f, 18, 0.12f, 20, 0.42f, 23, 0.1f, -1 };
 static const float s2[] = { 1, 0, 2, 60, 3, 0.26f, 4, 0.75f, 5, 0.85f, 6, 0.85f, 37, 0.35f, 18, 0.4f, 20, 0.68f, 21, 0.8f, 23, 0.14f, -1 };
@@ -134,6 +134,52 @@ static const float s123[] = { 1, 4, 2, 45, 3, 0.5f, 4, 0.2f, 0, 0, 18, 1, 19, 2,
 static const float s124[] = { 1, 0, 2, 49, 3, 0.3f, 4, 0.5f, 5, 0.5f, 6, 0.7f, 7, -0.25f, 18, 0.2f, 20, 0.5f, 23, 0.1f, -1 };
 static const float s125[] = { 1, 1, 2, 86, 3, 0.14f, 4, 0.5f, 6, 0.9f, 0, 0.7f, 18, 0.4f, 20, 0.75f, 23, 0.03f, 24, 3, 25, 0.55f, 26, 0.6f, -1 };
 static const float s126[] = { 1, 0, 2, 54, 3, 0.1f, 4, 0.2f, 6, 0.2f, 0, 0.5f, 18, 0.15f, 19, 1, 20, 0.4f, 23, 0.06f, 38, 0.5f, -1 };
+static const float s127[] = { 1, 0, 2, 46, 3, 0.68f, 4, 0.24f, 5, 0.32f, 6, 0.34f, 8, 0.1f, 9, 0.2f, 18, 0.06f, 20, 0.35f, 23, 0.1f, 47, 0.5f, 46, 0.25f, -1 };
+static const float s128[] = { 1, 0, 2, 52, 3, 0.64f, 4, 0.3f, 5, 0.34f, 6, 0.4f, 8, 0.08f, 9, 0.18f, 18, 0.06f, 20, 0.42f, 23, 0.09f, 47, 0.5f, 46, 0.25f, -1 };
+static const float s129[] = { 1, 0, 2, 58, 3, 0.6f, 4, 0.36f, 5, 0.38f, 6, 0.48f, 8, 0.07f, 9, 0.16f, 18, 0.07f, 20, 0.5f, 23, 0.08f, 47, 0.45f, 46, 0.25f, -1 };
+static const float s130[] = { 1, 0, 2, 71, 3, 0.46f, 4, 0.45f, 5, 0.5f, 6, 0.6f, 18, 0.08f, 20, 0.6f, 23, 0.06f, 47, 0.4f, 46, 0.25f, -1 };
+static const float s131[] = { 1, 0, 2, 64, 3, 0.52f, 4, 0.4f, 5, 0.42f, 6, 0.52f, 18, 0.07f, 20, 0.5f, 23, 0.07f, 47, 0.45f, 46, 0.25f, -1 };
+static const float s132[] = { 1, 0, 2, 54, 3, 0.56f, 4, 0.42f, 5, 0.55f, 6, 0.5f, 8, 0.1f, 9, 0.15f, 18, 0.08f, 20, 0.5f, 23, 0.08f, 47, 0.55f, 46, 0.25f, -1 };
+static const float s133[] = { 1, 0, 2, 36, 3, 0.7f, 4, 0.16f, 5, 0.1f, 6, 0.3f, 8, 0.16f, 9, 0.25f, 10, 0.22f, 12, 36, 13, 5, 15, 0.42f, 47, 0.6f, 46, 0.15f, -1 };
+static const float s134[] = { 1, 0, 2, 48, 3, 0.58f, 4, 0.2f, 5, 0.12f, 6, 0.34f, 8, 0.14f, 9, 0.2f, 47, 0.6f, 46, 0.2f, -1 };
+static const float s135[] = { 1, 0, 2, 74, 3, 0.36f, 4, 0.8f, 5, 0.92f, 6, 0.85f, 18, 0.12f, 20, 0.75f, 23, 0.05f, 47, 0.35f, 46, 0.25f, -1 };
+static const float s136[] = { 1, 0, 2, 44, 3, 0.52f, 4, 0.2f, 5, 0.35f, 6, 0.42f, 8, 0.1f, 18, 0.1f, 19, 1, 20, 0.4f, 23, 0.12f, 47, 0.65f, 46, 0.3f, -1 };
+static const float s137[] = { 1, 8, 2, 43, 3, 0.44f, 4, 0.14f, 5, 0.25f, 6, 0.3f, 10, 0.18f, 12, 43, 13, 5, 15, 0.28f, 47, 0.75f, 46, 0.2f, -1 };
+static const float s138[] = { 1, 8, 2, 62, 3, 0.18f, 4, 0.6f, 5, 0.85f, 6, 0.75f, 18, 0.38f, 19, 0, 20, 0.6f, 23, 0.14f, 47, 0.5f, 46, 0.25f, -1 };
+static const float s139[] = { 1, 4, 2, 45, 3, 0.54f, 4, 0.08f, 5, 0.3f, 6, 0.25f, 8, -0.35f, 9, 0.32f, 47, 0.35f, 46, 0.25f, -1 };
+static const float s140[] = { 1, 0, 2, 50, 3, 0.06f, 4, 0.2f, 0, 0.35f, 18, 0.8f, 19, 1, 20, 0.52f, 21, 0.8f, 23, 0.12f, 47, 0.6f, 46, 0.35f, -1 };
+static const float s141[] = { 1, 0, 2, 33, 3, 0.74f, 4, 0.1f, 5, 0.08f, 6, 0.2f, 8, 0.1f, 10, 0.3f, 12, 33, 13, 3, 15, 0.5f, 47, 0.5f, 46, 0.12f, -1 };
+static const float s142[] = { 1, 0, 2, 67, 3, 0.44f, 4, 0.75f, 5, 0.7f, 6, 0.8f, 7, 0.1f, 18, 0.1f, 19, 5, 20, 0.6f, 23, 0.1f, 47, 0.45f, 46, 0.25f, -1 };
+static const float s143[] = { 1, 0, 2, 80, 3, 0.24f, 4, 0.75f, 5, 0.7f, 6, 0.95f, 37, 0.3f, 18, 0.12f, 20, 0.75f, 23, 0.04f, 47, 0.35f, 46, 0.25f, -1 };
+static const float s144[] = { 1, 0, 2, 56, 3, 0.4f, 4, 0.35f, 5, 0.4f, 6, 0.5f, 18, 0.55f, 19, 5, 20, 0.84f, 21, 0.6f, 23, 0.2f, 47, 0.5f, 46, 0.3f, -1 };
+static const float s145[] = { 1, 5, 2, 83, 3, 0.12f, 4, 0.75f, 5, 0.6f, 6, 0.95f, 18, 0.12f, 19, 5, 20, 0.7f, 23, 0.05f, 47, 0.2f, 46, 0.2f, -1 };
+static const float s146[] = { 1, 0, 2, 65, 3, 0.62f, 4, 0.8f, 5, 0.5f, 6, 0.88f, 7, 0.1f, 18, 0.12f, 19, 5, 20, 0.6f, 23, 0.14f, 47, 0.5f, 46, 0.15f, -1 };
+static const float s147[] = { 0, 0.5f, 1, 4, 2, 69, 3, 0.2f, 4, 0.2f, 10, 0.7f, 11, 1, 12, 69, 13, -10, 14, 0.3f, 15, 0.3f, 18, 0.12f, 19, 4, 20, 0.5f, 23, 0.2f, 46, 0.35f, -1 };
+static const float s148[] = { 0, 0, 18, 0.85f, 19, 3, 20, 0.8f, 21, 0.62f, 22, 0.26f, 23, 0.2f, 46, 0.35f, 47, 0.06f, -1 };
+static const float s149[] = { 0, 0.12f, 1, 4, 2, 82, 3, 0.1f, 4, 0.4f, 18, 0.85f, 19, 3, 20, 0.74f, 21, 0.5f, 22, 0.16f, 23, 0.16f, 26, 0.3f, 46, 0.35f, -1 };
+static const float s150[] = { 1, 0, 2, 55, 0, 0.3f, 3, 0.16f, 4, 0.3f, 6, 0.5f, 18, 0.85f, 19, 3, 20, 0.78f, 21, 0.7f, 22, 0.08f, 23, 0.26f, 47, 0.4f, 46, 0.35f, -1 };
+static const float s151[] = { 0, 0.08f, 1, 2, 2, 95, 3, 0.2f, 4, 0.95f, 18, 0.85f, 19, 5, 20, 0.86f, 21, 0.55f, 22, 0.14f, 23, 0.22f, 46, 0.35f, -1 };
+static const float s152[] = { 0, 0.2f, 1, 2, 2, 94, 3, 0.24f, 4, 0.95f, 18, 0.9f, 19, 5, 20, 0.82f, 21, 0.7f, 23, 0.34f, 24, 2, 25, 0.3f, 47, 0.35f, 46, 0.25f, -1 };
+static const float s153[] = { 0, 0.1f, 1, 1, 2, 80, 3, 0.1f, 18, 0.9f, 19, 0, 20, 0.7f, 21, 0.4f, 23, 0.05f, 24, 4, 25, 0.34f, 26, 0.5f, 46, 0.25f, -1 };
+static const float s154[] = { 0, 0.08f, 1, 1, 2, 78, 3, 0.1f, 18, 0.9f, 19, 0, 20, 0.68f, 21, 0.4f, 23, 0.06f, 24, 8, 25, 0.46f, 26, 0.5f, 46, 0.25f, -1 };
+static const float s155[] = { 1, 1, 2, 86, 3, 0.14f, 4, 0.6f, 5, 0.5f, 6, 0.9f, 47, 0.12f, 46, 0.2f, -1 };
+static const float s156[] = { 1, 1, 2, 69, 3, 0.16f, 4, 0.55f, 5, 0.7f, 6, 0.9f, 18, 0.14f, 20, 0.6f, 23, 0.06f, 47, 0.45f, 46, 0.2f, -1 };
+static const float s157[] = { 1, 4, 2, 80, 3, 0.16f, 4, 0.42f, 5, 0.45f, 6, 0.78f, 47, 0.16f, 46, 0.2f, -1 };
+static const float s158[] = { 1, 2, 2, 90, 3, 0.1f, 4, 0.7f, 5, 0.5f, 6, 0.9f, 0, 0.7f, 18, 0.3f, 20, 0.8f, 23, 0.04f, 24, 2, 25, 0.24f, 47, 0.25f, 46, 0.35f, -1 };
+static const float s159[] = { 1, 1, 2, 89, 3, 0.12f, 4, 0.65f, 5, 0.6f, 6, 0.95f, 18, 0.12f, 20, 0.75f, 23, 0.03f, 24, 2, 25, 0.14f, 46, 0.3f, -1 };
+static const float s160[] = { 0, 0, 1, 2, 18, 0.9f, 19, 5, 20, 0.84f, 21, 0.7f, 23, 0.1f, 33, 0.95f, 46, 0.2f, 47, 0.05f, -1 };
+static const float s161[] = { 0, 0.08f, 1, 2, 2, 92, 3, 0.12f, 4, 0.9f, 6, 0.9f, 18, 0.9f, 19, 5, 20, 0.9f, 21, 0.6f, 23, 0.1f, 46, 0.25f, -1 };
+static const float s162[] = { 1, 9, 2, 83, 3, 0.5f, 4, 0.85f, 5, 0.4f, 6, 0.85f, 18, 0.2f, 19, 5, 20, 0.85f, 23, 0.5f, 46, 0.15f, -1 };
+static const float s163[] = { 1, 5, 2, 86, 3, 0.56f, 4, 0.95f, 5, 0.7f, 6, 0.95f, 0, 0.35f, 18, 0.5f, 19, 5, 20, 0.88f, 21, 0.8f, 23, 0.52f, 46, 0.2f, -1 };
+static const float s164[] = { 0, 0, 18, 0.9f, 19, 0, 20, 0.62f, 21, 0.7f, 23, 0.14f, 24, 2, 25, 0.1f, 47, 0.3f, 46, 0.3f, -1 };
+static const float s165[] = { 0, 0, 18, 0.8f, 19, 0, 20, 0.6f, 21, 0.5f, 22, 0.6f, 23, 0.42f, 46, 0.3f, -1 };
+static const float s166[] = { 1, 0, 2, 56, 0, 0.5f, 3, 0.16f, 4, 0.4f, 6, 0.5f, 18, 0.75f, 19, 0, 20, 0.66f, 21, 0.8f, 23, 0.12f, 47, 0.4f, 46, 0.3f, -1 };
+static const float s167[] = { 1, 0, 2, 57, 0, 0.8f, 3, 0.3f, 4, 0.8f, 5, 0.8f, 6, 0.95f, 37, 0.3f, 18, 0.85f, 19, 0, 20, 0.66f, 21, 0.9f, 23, 0.24f, 47, 0.55f, 46, 0.15f, -1 };
+static const float s168[] = { 0, 0, 18, 0.9f, 19, 0, 20, 0.54f, 21, 0.42f, 23, 0.26f, 24, 4, 25, 0.26f, 47, 0.3f, 44, 0.3f, 46, 0.35f, -1 };
+static const float s169[] = { 1, 5, 2, 71, 3, 0.3f, 4, 0.55f, 5, 0.3f, 6, 0.72f, 7, -0.08f, 47, 0.14f, 46, 0.15f, -1 };
+static const float s170[] = { 1, 9, 2, 76, 3, 0.34f, 4, 0.5f, 5, 0.4f, 6, 0.7f, 47, 0.08f, 46, 0.15f, -1 };
+static const float s171[] = { 1, 2, 2, 95, 3, 0.56f, 4, 0.9f, 5, 0.3f, 6, 0.8f, 0, 0.7f, 46, 0.15f, -1 };
+static const float s172[] = { 0, 0.05f, 1, 1, 2, 84, 3, 0.12f, 18, 0.95f, 19, 2, 20, 0.72f, 21, 0.35f, 23, 0.56f, 26, 0.5f, 47, 0.2f, -1 };
 static const Sound kSound[] = {
     { "Low conga", "Open palm, deep and round", 0, 1.494f, s0 },
     { "High conga", "The smaller drum, open", 0, 1.632f, s1 },
@@ -262,452 +308,839 @@ static const Sound kSound[] = {
     { "Plastic bucket", "Busker, tube station", 9, 0.907f, s124 },
     { "Bones", "Two of them", 9, 2.806f, s125 },
     { "Ghost note", "You only notice it gone", 9, 5.960f, s126 },
-}; constexpr int NumSounds = 127;
-static const float g0[] = { 8, 0.35f, 10, 0.7f, -1 };
-static const float m0[] = { -1 };
-static const float k0_0[] = { 39, -0.2f, -1 };
-static const float k0_1[] = { 39, 0.15f, -1 };
-static const float k0_2[] = { 39, 0.1f, -1 };
-static const float k0_3[] = { 39, -0.1f, -1 };
-static const float k0_4[] = { 39, 0.5f, 38, 0.55f, -1 };
-static const float k0_5[] = { 39, -0.5f, 38, 0.5f, 40, 0.4f, 41, 3, -1 };
-static const float k0_6[] = { 39, 0.35f, 38, 0.5f, -1 };
-static const float k0_7[] = { 39, -0.35f, 38, 0.3f, -1 };
-static const float g1[] = { 8, 0.45f, -1 };
-static const float m1[] = { -1 };
-static const float k1_0[] = { -1 };
-static const float k1_1[] = { 39, 0.2f, -1 };
-static const float k1_2[] = { 39, -0.15f, 38, 0.6f, -1 };
-static const float k1_3[] = { 39, 0.4f, -1 };
-static const float k1_4[] = { 39, 0.55f, 38, 0.4f, -1 };
-static const float k1_5[] = { 39, 0.5f, 38, 0.4f, -1 };
-static const float k1_6[] = { 39, -0.5f, 38, 0.5f, -1 };
-static const float k1_7[] = { 39, -0.3f, 38, 0.6f, -1 };
-static const float g2[] = { 8, 0.4f, -1 };
-static const float m2[] = { -1 };
-static const float k2_0[] = { -1 };
-static const float k2_1[] = { 39, -0.2f, -1 };
-static const float k2_2[] = { 39, 0.2f, -1 };
-static const float k2_3[] = { 39, 0.1f, -1 };
-static const float k2_4[] = { 39, 0.5f, 38, 0.4f, -1 };
-static const float k2_5[] = { 39, -0.5f, 38, 0.5f, -1 };
-static const float k2_6[] = { 39, -0.3f, -1 };
-static const float k2_7[] = { 39, 0.4f, 38, 0.5f, -1 };
-static const float g3[] = { 8, 0.5f, 10, 0.8f, -1 };
-static const float m3[] = { -1 };
-static const float k3_0[] = { 39, -0.2f, -1 };
-static const float k3_1[] = { 39, 0.2f, -1 };
-static const float k3_2[] = { 39, 0.1f, -1 };
-static const float k3_3[] = { -1 };
-static const float k3_4[] = { 39, 0.4f, 38, 0.4f, -1 };
-static const float k3_5[] = { 39, -0.4f, 38, 0.35f, 44, 0.5f, -1 };
-static const float k3_6[] = { 39, -0.4f, 38, 0.4f, -1 };
-static const float k3_7[] = { 39, 0.4f, -1 };
-static const float g4[] = { 8, 0.2f, 10, 0.5f, -1 };
-static const float m4[] = { -1 };
-static const float k4_0[] = { -1 };
-static const float k4_1[] = { 39, 0.15f, -1 };
-static const float k4_2[] = { 39, 0.5f, 38, 0.5f, -1 };
-static const float k4_3[] = { 39, -0.4f, 38, 0.45f, -1 };
-static const float k4_4[] = { 39, 0.35f, 38, 0.5f, -1 };
-static const float k4_5[] = { 39, -0.5f, 38, 0.5f, -1 };
-static const float k4_6[] = { 39, 0.3f, 38, 0.3f, -1 };
-static const float k4_7[] = { 39, -0.1f, -1 };
-static const float g5[] = { 8, 0.3f, -1 };
-static const float m5[] = { -1 };
-static const float k5_0[] = { -1 };
-static const float k5_1[] = { 39, 0.1f, -1 };
-static const float k5_2[] = { 39, 0, 38, 0.5f, -1 };
-static const float k5_3[] = { 39, -0.2f, -1 };
-static const float k5_4[] = { 39, 0.4f, 38, 0.45f, -1 };
-static const float k5_5[] = { 39, -0.4f, 38, 0.5f, -1 };
-static const float k5_6[] = { 39, 0.3f, 38, 0.4f, -1 };
-static const float k5_7[] = { 39, 0, 38, 0.5f, -1 };
-static const float g6[] = { 10, 0.4f, -1 };
-static const float m6[] = { -1 };
-static const float k6_0[] = { 39, -0.3f, 40, 0.6f, 41, 4, -1 };
-static const float k6_1[] = { 39, 0.3f, 40, 0.5f, 41, 3, 42, 1, -1 };
-static const float k6_2[] = { 39, 0.5f, -1 };
-static const float k6_3[] = { 39, 0.1f, 38, 0.6f, -1 };
-static const float k6_4[] = { 39, -0.5f, -1 };
-static const float k6_5[] = { 39, 0, 38, 0.4f, 40, 0.8f, 41, 6, -1 };
-static const float k6_6[] = { 39, 0.2f, -1 };
-static const float k6_7[] = { 39, -0.2f, 38, 0.5f, -1 };
-static const float g7[] = { 10, 0.4f, -1 };
-static const float m7[] = { -1 };
-static const float k7_0[] = { 39, 0, 38, 0.6f, -1 };
-static const float k7_1[] = { 39, -0.3f, -1 };
-static const float k7_2[] = { 39, 0.4f, 38, 0.6f, 40, 0.5f, 41, 4, -1 };
-static const float k7_3[] = { 39, 0, 38, 0.5f, -1 };
-static const float k7_4[] = { 39, 0.5f, 38, 0.3f, -1 };
-static const float k7_5[] = { 39, 0, 38, 0.5f, -1 };
-static const float k7_6[] = { 39, -0.4f, 38, 0.5f, -1 };
-static const float k7_7[] = { 39, -0.5f, 38, 0.4f, -1 };
-static const float g8[] = { 10, 0.5f, -1 };
-static const float m8[] = { -1 };
-static const float k8_0[] = { 39, -0.4f, -1 };
-static const float k8_1[] = { 39, 0.4f, 38, 0.6f, -1 };
-static const float k8_2[] = { 39, 0.1f, -1 };
-static const float k8_3[] = { 39, -0.5f, 38, 0.5f, -1 };
-static const float k8_4[] = { 39, 0.5f, 38, 0.3f, -1 };
-static const float k8_5[] = { 39, 0.2f, 38, 0.35f, -1 };
-static const float k8_6[] = { 39, -0.2f, 38, 0.5f, -1 };
-static const float k8_7[] = { 39, 0, 38, 0.35f, 40, 0.9f, 41, 7, -1 };
-static const float g9[] = { 8, 0.6f, 10, 0.8f, 1, 0.5f, -1 };
-static const float m9[] = { 7, 0.4f, -1 };
-static const float k9_0[] = { 39, 0, 38, 0.6f, 40, 0.7f, 41, 1, -1 };
-static const float k9_1[] = { 39, 0.5f, 38, 0.5f, -1 };
-static const float k9_2[] = { 39, -0.5f, 38, 0.4f, 12, 81, -1 };
-static const float k9_3[] = { 39, 0.2f, 38, 0.5f, -1 };
-static const float k9_4[] = { 39, -0.3f, 38, 0.5f, -1 };
-static const float k9_5[] = { 39, 0.4f, 38, 0.35f, -1 };
-static const float k9_6[] = { 39, -0.1f, 38, 0.4f, -1 };
-static const float k9_7[] = { 39, 0.1f, 38, 0.5f, -1 };
-static const float g10[] = { 8, 0.3f, 0, 6, 1, 0.5f, 4, 4, -1 };
-static const float m10[] = { -1 };
-static const float k10_0[] = { 39, -0.2f, -1 };
-static const float k10_1[] = { 39, 0.25f, 38, 0.6f, -1 };
-static const float k10_2[] = { -1 };
-static const float k10_3[] = { 39, 0.3f, 38, 0.5f, -1 };
-static const float k10_4[] = { 39, -0.3f, 38, 0.6f, -1 };
-static const float k10_5[] = { 39, 0.5f, 38, 0.3f, 43, 0.5f, -1 };
-static const float k10_6[] = { 39, 0.1f, -1 };
-static const float k10_7[] = { 39, -0.5f, 38, 0.3f, 43, 0.6f, -1 };
-static const float g11[] = { 8, 0.25f, 0, 7, -1 };
-static const float m11[] = { -1 };
-static const float k11_0[] = { -1 };
-static const float k11_1[] = { 39, 0.3f, 38, 0.6f, -1 };
-static const float k11_2[] = { 39, -0.3f, 38, 0.5f, -1 };
-static const float k11_3[] = { 39, 0.2f, 38, 0.6f, -1 };
-static const float k11_4[] = { 39, -0.45f, 38, 0.5f, -1 };
-static const float k11_5[] = { 39, 0.5f, 38, 0.4f, 43, 0.4f, -1 };
-static const float k11_6[] = { 39, -0.1f, -1 };
-static const float k11_7[] = { 39, 0.1f, 38, 0.5f, -1 };
-static const float g12[] = { 8, 0.35f, -1 };
-static const float m12[] = { -1 };
-static const float k12_0[] = { 39, 0.3f, 38, 0.4f, -1 };
-static const float k12_1[] = { 39, -0.3f, 38, 0.6f, -1 };
-static const float k12_2[] = { 39, 0.2f, 38, 0.6f, -1 };
-static const float k12_3[] = { 39, -0.2f, 38, 0.7f, -1 };
-static const float k12_4[] = { 38, 0.6f, -1 };
-static const float k12_5[] = { 39, 0.5f, 38, 0.4f, -1 };
-static const float k12_6[] = { 39, 0, 38, 0.6f, -1 };
-static const float k12_7[] = { 39, -0.5f, 38, 0.2f, -1 };
-static const float g13[] = { 0, 5, 1, 0.65f, 2, 0.35f, 3, 0.5f, 4, 8, 5, 50, 8, 0.45f, -1 };
-static const float m13[] = { -1 };
-static const float k13_0[] = { 38, 0.6f, 43, 0.2f, -1 };
-static const float k13_1[] = { 39, -0.3f, 38, 0.6f, -1 };
-static const float k13_2[] = { 39, 0.3f, 38, 0.5f, -1 };
-static const float k13_3[] = { 39, 0.4f, 38, 0.5f, 43, 0.7f, -1 };
-static const float k13_4[] = { 39, 0.1f, 38, 0.6f, -1 };
-static const float k13_5[] = { 39, -0.1f, 38, 0.4f, -1 };
-static const float k13_6[] = { 39, -0.4f, 38, 0.35f, 43, 0.7f, -1 };
-static const float k13_7[] = { 39, 0.5f, 38, 0.35f, -1 };
-static const float g14[] = { 13, 0.9f, -1 };
-static const float m14[] = { -1 };
-static const float k14_0[] = { 40, 1, 41, 3, 42, 0, 38, 0.6f, -1 };
-static const float k14_1[] = { 40, 0.9f, 41, 6, 42, 2, 38, 0.5f, -1 };
-static const float k14_2[] = { 40, 1, 42, 3, 38, 0.35f, -1 };
-static const float k14_3[] = { 40, 1, 41, 2, 42, 4, 38, 0.35f, -1 };
-static const float k14_4[] = { 38, 0.6f, -1 };
-static const float k14_5[] = { 40, 0.7f, 41, 4, 42, 1, -1 };
-static const float k14_6[] = { 40, 1, 41, 5, 38, 0.5f, -1 };
-static const float k14_7[] = { 40, 1, 42, 3, 38, 0.5f, -1 };
-static const float g15[] = { 8, 0.3f, -1 };
-static const float m15[] = { -1 };
-static const float k15_0[] = { -1 };
-static const float k15_1[] = { 39, 0.25f, 38, 0.6f, -1 };
-static const float k15_2[] = { 39, -0.3f, 38, 0.6f, -1 };
-static const float k15_3[] = { 39, 0.45f, 38, 0.5f, -1 };
-static const float k15_4[] = { 39, -0.1f, 38, 0.6f, -1 };
-static const float k15_5[] = { 39, -0.45f, 38, 0.5f, -1 };
-static const float k15_6[] = { 38, 0.6f, -1 };
-static const float k15_7[] = { 39, 0.1f, 38, 0.25f, -1 };
-static const float g16[] = { 8, 0.5f, 0, 6, -1 };
-static const float m16[] = { -1 };
-static const float k16_0[] = { 39, 0.3f, 38, 0.6f, -1 };
-static const float k16_1[] = { 39, -0.3f, 38, 0.35f, -1 };
-static const float k16_2[] = { -1 };
-static const float k16_3[] = { 39, 0.5f, 38, 0.5f, -1 };
-static const float k16_4[] = { 39, -0.2f, 38, 0.7f, -1 };
-static const float k16_5[] = { 39, 0, 38, 0.5f, -1 };
-static const float k16_6[] = { 39, -0.5f, 38, 0.4f, -1 };
-static const float k16_7[] = { 39, 0.2f, 38, 0.5f, 43, 0.5f, -1 };
-static const float g17[] = { 8, 0.3f, -1 };
-static const float m17[] = { -1 };
-static const float k17_0[] = { -1 };
-static const float k17_1[] = { 38, 0.7f, -1 };
-static const float k17_2[] = { 39, 0.3f, 38, 0.35f, -1 };
-static const float k17_3[] = { 39, -0.4f, 38, 0.5f, -1 };
-static const float k17_4[] = { 39, 0.2f, 38, 0.6f, -1 };
-static const float k17_5[] = { 39, -0.5f, 38, 0.5f, -1 };
-static const float k17_6[] = { 39, 0.1f, 38, 0.5f, -1 };
-static const float k17_7[] = { 39, 0, 38, 0.6f, -1 };
-static const float g18[] = { 8, 0.55f, 10, 0.7f, -1 };
-static const float m18[] = { -1 };
-static const float k18_0[] = { -1 };
-static const float k18_1[] = { 38, 0.7f, -1 };
-static const float k18_2[] = { 39, 0.2f, -1 };
-static const float k18_3[] = { 39, -0.2f, 38, 0.5f, -1 };
-static const float k18_4[] = { 39, 0.4f, 38, 0.4f, -1 };
-static const float k18_5[] = { 39, -0.3f, 38, 0.4f, -1 };
-static const float k18_6[] = { 39, 0.5f, 38, 0.5f, -1 };
-static const float k18_7[] = { 39, -0.5f, 38, 0.35f, -1 };
-static const float g19[] = { 11, 0.5f, 12, 0.2f, -1 };
-static const float m19[] = { -1 };
-static const float k19_0[] = { -1 };
-static const float k19_1[] = { 39, 0.05f, -1 };
-static const float k19_2[] = { 39, 0.2f, 38, 0.7f, -1 };
-static const float k19_3[] = { 39, -0.1f, -1 };
-static const float k19_4[] = { 39, -0.2f, -1 };
-static const float k19_5[] = { 39, 0.4f, 38, 0.4f, -1 };
-static const float k19_6[] = { 39, -0.4f, 38, 0.4f, -1 };
-static const float k19_7[] = { 39, 0.5f, 38, 0.3f, -1 };
-static const float g20[] = { 11, 0.5f, 8, 0.3f, -1 };
-static const float m20[] = { -1 };
-static const float k20_0[] = { 39, -0.2f, -1 };
-static const float k20_1[] = { 39, 0.2f, -1 };
-static const float k20_2[] = { -1 };
-static const float k20_3[] = { -1 };
-static const float k20_4[] = { 39, 0.4f, 38, 0.5f, -1 };
-static const float k20_5[] = { 39, -0.4f, 38, 0.5f, -1 };
-static const float k20_6[] = { 39, 0.5f, 38, 0.3f, -1 };
-static const float k20_7[] = { 39, -0.5f, 38, 0.4f, -1 };
-static const float g21[] = { 11, 0.5f, 8, 0.2f, -1 };
-static const float m21[] = { -1 };
-static const float k21_0[] = { -1 };
-static const float k21_1[] = { 39, 0.25f, 38, 0.7f, -1 };
-static const float k21_2[] = { 38, 0.8f, -1 };
-static const float k21_3[] = { 39, -0.2f, 38, 0.4f, -1 };
-static const float k21_4[] = { 39, 0.4f, 38, 0.35f, -1 };
-static const float k21_5[] = { 39, -0.4f, 38, 0.35f, -1 };
-static const float k21_6[] = { 39, -0.1f, 38, 0.5f, -1 };
-static const float k21_7[] = { 39, 0.1f, 38, 0.5f, -1 };
-static const float g22[] = { 11, 0.45f, -1 };
-static const float m22[] = { -1 };
-static const float k22_0[] = { -1 };
-static const float k22_1[] = { 38, 0.8f, -1 };
-static const float k22_2[] = { 39, 0.4f, 38, 0.5f, -1 };
-static const float k22_3[] = { 39, -0.4f, 38, 0.6f, -1 };
-static const float k22_4[] = { 39, 0.1f, 38, 0.6f, -1 };
-static const float k22_5[] = { 39, -0.3f, 38, 0.4f, -1 };
-static const float k22_6[] = { 39, 0.5f, 38, 0.4f, -1 };
-static const float k22_7[] = { -1 };
-static const float g23[] = { 8, 0.35f, -1 };
-static const float m23[] = { -1 };
-static const float k23_0[] = { -1 };
-static const float k23_1[] = { 38, 0.9f, -1 };
-static const float k23_2[] = { 39, 0.3f, 38, 0.6f, -1 };
-static const float k23_3[] = { 39, -0.2f, 38, 0.5f, -1 };
-static const float k23_4[] = { 39, -0.4f, 38, 0.3f, -1 };
-static const float k23_5[] = { 39, 0.3f, 38, 0.6f, -1 };
-static const float k23_6[] = { 39, 0.1f, -1 };
-static const float k23_7[] = { 39, 0.5f, 38, 0.4f, -1 };
-static const float g24[] = { 8, 0.6f, 10, 0.7f, 12, 0.3f, 11, 0.5f, 4, 5, 5, 48, -1 };
-static const float m24[] = { -1 };
-static const float k24_0[] = { -1 };
-static const float k24_1[] = { 39, 0.2f, 38, 0.6f, -1 };
-static const float k24_2[] = { 39, -0.4f, 38, 0.5f, -1 };
-static const float k24_3[] = { 39, 0.3f, 38, 0.5f, -1 };
-static const float k24_4[] = { 39, -0.2f, 38, 0.35f, 43, 0.4f, -1 };
-static const float k24_5[] = { 39, 0.5f, 38, 0.5f, -1 };
-static const float k24_6[] = { 39, -0.5f, 38, 0.4f, -1 };
-static const float k24_7[] = { 38, 0.5f, -1 };
-static const float g25[] = { 12, 0.35f, 11, 0.5f, 8, 0.4f, -1 };
-static const float m25[] = { -1 };
-static const float k25_0[] = { 38, 0.6f, -1 };
-static const float k25_1[] = { 39, 0.35f, 38, 0.6f, -1 };
-static const float k25_2[] = { 39, -0.2f, 38, 0.6f, -1 };
-static const float k25_3[] = { 39, 0.5f, 38, 0.5f, -1 };
-static const float k25_4[] = { 39, -0.5f, 38, 0.5f, -1 };
-static const float k25_5[] = { 39, 0.1f, 38, 0.6f, -1 };
-static const float k25_6[] = { 39, -0.3f, 38, 0.5f, -1 };
-static const float k25_7[] = { -1 };
-static const float g26[] = { 4, 2, 5, 72, 3, 0.7f, 0, 8, 1, 0.6f, -1 };
-static const float m26[] = { -1 };
-static const float k26_0[] = { 39, -0.3f, -1 };
-static const float k26_1[] = { 39, 0.4f, 38, 0.5f, -1 };
-static const float k26_2[] = { 39, 0.1f, 38, 0.5f, 40, 0.9f, 41, 7, 42, 2, -1 };
-static const float k26_3[] = { 39, -0.1f, 38, 0.6f, -1 };
-static const float k26_4[] = { 38, 0.7f, -1 };
-static const float k26_5[] = { 39, 0.5f, 38, 0.25f, 43, 0.5f, -1 };
-static const float k26_6[] = { 38, 0.6f, -1 };
-static const float k26_7[] = { 39, -0.5f, 38, 0.5f, -1 };
-static const float g27[] = { 8, 0.3f, -1 };
-static const float m27[] = { -1 };
-static const float k27_0[] = { 39, -0.3f, -1 };
-static const float k27_1[] = { 39, 0.4f, 2, 88, 38, 0.5f, -1 };
-static const float k27_2[] = { 39, 0.6f, 38, 0.25f, -1 };
-static const float k27_3[] = { 39, -0.5f, 38, 0.4f, -1 };
-static const float k27_4[] = { 39, 0.2f, 38, 0.35f, -1 };
-static const float k27_5[] = { 39, 0.1f, 38, 0.5f, -1 };
-static const float k27_6[] = { 39, -0.1f, 38, 0.3f, -1 };
-static const float k27_7[] = { 38, 0.6f, -1 };
-static const float g28[] = { 8, 0.7f, 10, 0.8f, 9, 0.3f, -1 };
-static const float m28[] = { -1 };
-static const float k28_0[] = { 38, 0.9f, -1 };
-static const float k28_1[] = { 39, 0.2f, 38, 0.6f, -1 };
-static const float k28_2[] = { 39, -0.4f, 38, 0.5f, -1 };
-static const float k28_3[] = { 39, 0.3f, 38, 0.35f, -1 };
-static const float k28_4[] = { 39, -0.2f, 38, 0.5f, -1 };
-static const float k28_5[] = { 39, 0.5f, 38, 0.4f, -1 };
-static const float k28_6[] = { 39, -0.3f, 38, 0.5f, -1 };
-static const float k28_7[] = { 39, 0, 38, 0.4f, -1 };
-static const float g29[] = { 8, 0.95f, 10, 1, 9, 0.3f, 0, 4, 1, 0.6f, 4, 6, 5, 62, 3, 0.6f, -1 };
-static const float m29[] = { 6, 0.25f, -1 };
-static const float k29_0[] = { 39, 0.4f, 38, 0.5f, 43, 0.5f, -1 };
-static const float k29_1[] = { 38, 0.5f, -1 };
-static const float k29_2[] = { 39, -0.4f, 38, 0.35f, -1 };
-static const float k29_3[] = { 39, -0.2f, 38, 0.5f, -1 };
-static const float k29_4[] = { 38, 0.4f, -1 };
-static const float k29_5[] = { 39, 0.5f, 38, 0.35f, -1 };
-static const float k29_6[] = { 38, 0.7f, -1 };
-static const float k29_7[] = { 39, -0.5f, 38, 0.3f, -1 };
-static const float g30[] = { 8, 0.85f, 10, 0.9f, 9, 0.4f, 0, 3, 1, 0.5f, -1 };
-static const float m30[] = { -1 };
-static const float k30_0[] = { 40, 0.9f, 41, 0, 38, 0.5f, -1 };
-static const float k30_1[] = { 38, 0.8f, -1 };
-static const float k30_2[] = { 39, 0.3f, 38, 0.35f, 40, 0.5f, 41, 1, -1 };
-static const float k30_3[] = { 39, -0.4f, 38, 0.5f, -1 };
-static const float k30_4[] = { 39, 0.1f, 38, 0.35f, -1 };
-static const float k30_5[] = { 39, 0.4f, 38, 0.4f, -1 };
-static const float k30_6[] = { 39, -0.5f, 38, 0.4f, -1 };
-static const float k30_7[] = { 38, 0.6f, -1 };
-static const float g31[] = { 8, 0.5f, 9, 0.15f, -1 };
+    { "Tumba", "The biggest conga, palm in the middle", 10, 1.120f, s127 },
+    { "Conga", "The one the tune is played on", 10, 1.109f, s128 },
+    { "Quinto", "The small one that answers", 10, 1.066f, s129 },
+    { "Macho", "The high bongo, fingertips", 10, 1.332f, s130 },
+    { "Hembra", "The low bongo", 10, 1.173f, s131 },
+    { "Djembe", "Bass, tone and slap in one skin", 10, 1.059f, s132 },
+    { "Dunun", "A barrel hit with a stick", 10, 0.736f, s133 },
+    { "Darbuka dum", "Middle of the goblet", 10, 1.116f, s134 },
+    { "Darbuka tek", "Rim of the goblet, a crack", 10, 1.135f, s135 },
+    { "Bodhran", "Tipper and a hand behind it", 10, 0.912f, s136 },
+    { "Cajon", "Low, with the whole box", 10, 1.039f, s137 },
+    { "Cajon corner", "Fingers on the top edge", 10, 1.584f, s138 },
+    { "Udu", "A clay pot with a hole in it", 10, 1.605f, s139 },
+    { "Lap slap", "Hands on jeans", 10, 1.713f, s140 },
+    { "Surdo", "The heartbeat at the back of the parade", 10, 0.760f, s141 },
+    { "Repinique", "Tin shell, stick and a hand", 10, 1.017f, s142 },
+    { "Tamborim", "A tiny drum with a big mouth", 10, 0.695f, s143 },
+    { "Pandeiro", "Skin and jingles, thumb and heel", 10, 0.681f, s144 },
+    { "Timbale shell", "Stick on the side of it", 10, 1.647f, s145 },
+    { "Timbale head", "Stick in the middle of it", 10, 0.830f, s146 },
+    { "Cuica", "A drum that laughs", 10, 1.244f, s147 },
+    { "Shaker", "Forward and back, like a person", 11, 0.273f, s148 },
+    { "Caxixi", "Basket, seeds, a gourd floor", 11, 0.440f, s149 },
+    { "Shekere", "Beads slapping a gourd", 11, 0.207f, s150 },
+    { "Tambourine shake", "Arm moving, never stopping", 11, 1.108f, s151 },
+    { "Tambourine hit", "Off the heel of the hand", 11, 0.650f, s152 },
+    { "Guiro short", "One quick scrape", 11, 4.716f, s153 },
+    { "Guiro long", "The whole length of it", 11, 3.201f, s154 },
+    { "Stick click", "Count them in", 11, 2.645f, s155 },
+    { "Cross-stick", "Butt of the stick on the rim", 11, 1.836f, s156 },
+    { "Woodblock, real", "Dry as a biscuit", 11, 2.256f, s157 },
+    { "Spoons", "Two of them, on a knee", 11, 1.754f, s158 },
+    { "Castanets", "Two shells, one click", 11, 2.976f, s159 },
+    { "Hat with a foot", "Just the pedal closing", 11, 1.380f, s160 },
+    { "Hat with a stick", "Tight and papery", 11, 1.562f, s161 },
+    { "Ride cup", "The bell of the cymbal", 11, 0.651f, s162 },
+    { "Ride tip", "Tick, and a wash behind it", 11, 0.684f, s163 },
+    { "Brush tap", "Wires on a snare", 11, 1.989f, s164 },
+    { "Brush sweep", "Round and round the head", 11, 1.162f, s165 },
+    { "Snare ghost", "The left hand, barely", 11, 1.182f, s166 },
+    { "Snare rim", "Everything at once", 11, 0.360f, s167 },
+    { "Room clap", "Four people round one mic", 11, 2.670f, s168 },
+    { "Cowbell, open", "Stick on the mouth", 11, 1.576f, s169 },
+    { "Gankogui", "Two bells joined at the handle", 11, 1.001f, s170 },
+    { "Finger cymbals", "Brass, edge to edge", 11, 0.816f, s171 },
+    { "Vibraslap", "A jaw full of teeth", 11, 1.996f, s172 },
+}; constexpr int NumSounds = 173;
+static const float g0[] = { 8, 0.28f, 10, 0.55f, 9, 0.5f, 11, 0.45f, -1 };
+static const float m0[] = { 7, 0.25f, -1 };
+static const float k0_0[] = { 39, -0.2f, 38, 0.85f, -1 };
+static const float k0_1[] = { 39, 0.12f, 38, 0.8f, -1 };
+static const float k0_2[] = { 39, 0.3f, 38, 0.6f, -1 };
+static const float k0_3[] = { 39, -0.45f, 38, 0.5f, -1 };
+static const float k0_4[] = { 39, 0.5f, 38, 0.3f, -1 };
+static const float k0_5[] = { 39, 0, 38, 0.6f, -1 };
+static const float k0_6[] = { 39, 0.45f, 38, 0.25f, -1 };
+static const float k0_7[] = { 39, -0.3f, 38, 0.4f, -1 };
+static const float g1[] = { 8, 0.25f, 10, 0.5f, 9, 0.5f, 11, 0.45f, -1 };
+static const float m1[] = { 7, 0.2f, -1 };
+static const float k1_0[] = { 39, 0.3f, 38, 0.7f, -1 };
+static const float k1_1[] = { 39, 0.1f, 38, 0.75f, -1 };
+static const float k1_2[] = { 39, -0.2f, 38, 0.85f, -1 };
+static const float k1_3[] = { 39, -0.4f, 38, 0.55f, -1 };
+static const float k1_4[] = { 39, 0, 38, 0.6f, -1 };
+static const float k1_5[] = { 39, 0.5f, 38, 0.3f, -1 };
+static const float k1_6[] = { 39, -0.55f, 38, 0.45f, -1 };
+static const float k1_7[] = { 39, 0.55f, 38, 0.35f, -1 };
+static const float g2[] = { 8, 0.32f, 10, 0.6f, 9, 0.45f, 11, 0.55f, -1 };
+static const float m2[] = { 7, 0.3f, -1 };
+static const float k2_0[] = { 39, 0.4f, 38, 0.4f, -1 };
+static const float k2_1[] = { 39, 0, 38, 0.75f, -1 };
+static const float k2_2[] = { 39, 0.05f, 38, 0.65f, -1 };
+static const float k2_3[] = { 39, -0.1f, 38, 0.9f, -1 };
+static const float k2_4[] = { 39, 0.25f, 38, 0.65f, -1 };
+static const float k2_5[] = { 39, -0.4f, 38, 0.45f, -1 };
+static const float k2_6[] = { 39, -0.5f, 38, 0.4f, -1 };
+static const float k2_7[] = { 39, 0.45f, 38, 0.5f, -1 };
+static const float g3[] = { 8, 0.35f, 10, 0.6f, 9, 0.4f, 11, 0.5f, -1 };
+static const float m3[] = { 7, 0.2f, -1 };
+static const float k3_0[] = { 39, 0, 38, 0.9f, -1 };
+static const float k3_1[] = { 39, 0.2f, 38, 0.7f, -1 };
+static const float k3_2[] = { 39, -0.3f, 38, 0.5f, -1 };
+static const float k3_3[] = { 39, -0.1f, 38, 0.6f, -1 };
+static const float k3_4[] = { 39, 0.45f, 38, 0.5f, -1 };
+static const float k3_5[] = { 39, 0.5f, 38, 0.28f, -1 };
+static const float k3_6[] = { 39, 0, 38, 0.55f, -1 };
+static const float k3_7[] = { 39, -0.5f, 38, 0.3f, -1 };
+static const float g4[] = { 8, 0.4f, 10, 0.65f, 9, 0.5f, 11, 0.5f, -1 };
+static const float m4[] = { 7, 0.2f, -1 };
+static const float k4_0[] = { 39, 0, 38, 0.85f, -1 };
+static const float k4_1[] = { 39, 0.25f, 38, 0.55f, -1 };
+static const float k4_2[] = { 39, -0.35f, 38, 0.42f, -1 };
+static const float k4_3[] = { 39, 0.45f, 38, 0.5f, -1 };
+static const float k4_4[] = { 39, 0, 38, 0.6f, -1 };
+static const float k4_5[] = { 39, 0.1f, 38, 0.45f, -1 };
+static const float k4_6[] = { 39, -0.5f, 38, 0.28f, -1 };
+static const float k4_7[] = { 39, 0.5f, 38, 0.3f, -1 };
+static const float g5[] = { 8, 0.35f, 10, 0.55f, 9, 0.5f, 11, 0.45f, -1 };
+static const float m5[] = { 7, 0.25f, -1 };
+static const float k5_0[] = { 39, -0.3f, 38, 0.6f, -1 };
+static const float k5_1[] = { 39, -0.35f, 38, 0.35f, -1 };
+static const float k5_2[] = { 39, -0.1f, 38, 0.85f, -1 };
+static const float k5_3[] = { 39, 0.2f, 38, 0.7f, -1 };
+static const float k5_4[] = { 39, 0.45f, 38, 0.3f, -1 };
+static const float k5_5[] = { 39, 0, 38, 0.6f, -1 };
+static const float k5_6[] = { 39, 0.5f, 38, 0.45f, -1 };
+static const float k5_7[] = { 39, -0.5f, 38, 0.3f, -1 };
+static const float g6[] = { 8, 0.6f, 10, 0.85f, 9, 0.55f, 11, 0.4f, -1 };
+static const float m6[] = { 7, 0.35f, -1 };
+static const float k6_0[] = { 39, -0.2f, 38, 0.8f, -1 };
+static const float k6_1[] = { 39, 0.2f, 38, 0.65f, -1 };
+static const float k6_2[] = { 39, 0, 38, 0.6f, -1 };
+static const float k6_3[] = { 39, -0.45f, 38, 0.5f, -1 };
+static const float k6_4[] = { 39, 0, 38, 0.6f, -1 };
+static const float k6_5[] = { 39, 0.3f, 38, 0.35f, -1 };
+static const float k6_6[] = { 39, 0.5f, 38, 0.35f, -1 };
+static const float k6_7[] = { 39, -0.55f, 38, 0.25f, -1 };
+static const float g7[] = { 8, 0.22f, 10, 0.45f, 9, 0.5f, 11, 0.45f, -1 };
+static const float m7[] = { 7, 0.2f, -1 };
+static const float k7_0[] = { 39, -0.4f, 38, 0.6f, -1 };
+static const float k7_1[] = { 39, 0.4f, 38, 0.5f, -1 };
+static const float k7_2[] = { 39, 0.25f, 38, 0.6f, -1 };
+static const float k7_3[] = { 39, 0.1f, 38, 0.6f, -1 };
+static const float k7_4[] = { 39, -0.5f, 38, 0.3f, -1 };
+static const float k7_5[] = { 39, 0, 38, 0.45f, -1 };
+static const float k7_6[] = { 39, 0.55f, 38, 0.4f, -1 };
+static const float k7_7[] = { 39, -0.15f, 38, 0.45f, -1 };
+static const float g8[] = { 8, 0.35f, 10, 0.55f, 9, 0.5f, 11, 0.45f, -1 };
+static const float m8[] = { 7, 0.25f, -1 };
+static const float k8_0[] = { 39, 0.05f, 38, 0.8f, -1 };
+static const float k8_1[] = { 39, -0.25f, 38, 0.85f, -1 };
+static const float k8_2[] = { 39, 0.3f, 38, 0.5f, -1 };
+static const float k8_3[] = { 39, 0.45f, 38, 0.42f, -1 };
+static const float k8_4[] = { 39, -0.5f, 38, 0.4f, -1 };
+static const float k8_5[] = { 39, -0.5f, 38, 0.35f, -1 };
+static const float k8_6[] = { 39, 0.4f, 38, 0.3f, -1 };
+static const float k8_7[] = { 39, -0.3f, 38, 0.4f, -1 };
+static const float g9[] = { 8, 0.3f, 10, 0.5f, 9, 0.5f, 11, 0.45f, -1 };
+static const float m9[] = { 7, 0.25f, -1 };
+static const float k9_0[] = { 39, 0.3f, 38, 0.7f, -1 };
+static const float k9_1[] = { 39, 0.2f, 38, 0.75f, -1 };
+static const float k9_2[] = { 39, -0.2f, 38, 0.65f, -1 };
+static const float k9_3[] = { 39, 0.5f, 38, 0.4f, -1 };
+static const float k9_4[] = { 39, -0.45f, 38, 0.45f, -1 };
+static const float k9_5[] = { 39, 0.1f, 38, 0.25f, -1 };
+static const float k9_6[] = { 39, -0.5f, 38, 0.35f, -1 };
+static const float k9_7[] = { 39, -0.3f, 38, 0.75f, -1 };
+static const float g10[] = { 8, 0.35f, 10, 0.55f, 9, 0.5f, 11, 0.45f, -1 };
+static const float m10[] = { 7, 0.2f, -1 };
+static const float k10_0[] = { 39, -0.3f, 38, 0.5f, -1 };
+static const float k10_1[] = { 39, -0.2f, 38, 0.55f, -1 };
+static const float k10_2[] = { 39, 0.4f, 38, 0.4f, -1 };
+static const float k10_3[] = { 39, 0.1f, 38, 0.7f, -1 };
+static const float k10_4[] = { 39, -0.1f, 38, 0.75f, -1 };
+static const float k10_5[] = { 39, 0.5f, 38, 0.4f, -1 };
+static const float k10_6[] = { 39, -0.5f, 38, 0.4f, -1 };
+static const float k10_7[] = { 39, 0.15f, 38, 0.35f, -1 };
+static const float g11[] = { 8, 0.35f, 10, 0.6f, 9, 0.5f, 11, 0.45f, -1 };
+static const float m11[] = { 7, 0.35f, -1 };
+static const float k11_0[] = { 39, -0.3f, 38, 0.85f, -1 };
+static const float k11_1[] = { 39, 0.1f, 38, 0.75f, -1 };
+static const float k11_2[] = { 39, 0.35f, 38, 0.6f, -1 };
+static const float k11_3[] = { 39, 0.5f, 38, 0.42f, -1 };
+static const float k11_4[] = { 39, -0.5f, 38, 0.35f, -1 };
+static const float k11_5[] = { 39, -0.2f, 38, 0.45f, -1 };
+static const float k11_6[] = { 39, 0, 38, 0.6f, -1 };
+static const float k11_7[] = { 39, 0.3f, 38, 0.4f, -1 };
+static const float g12[] = { 8, 0.45f, 10, 0.6f, 9, 0.5f, 11, 0.45f, -1 };
+static const float m12[] = { 7, 0.25f, -1 };
+static const float k12_0[] = { 39, 0, 38, 0.9f, -1 };
+static const float k12_1[] = { 39, 0.35f, 38, 0.5f, -1 };
+static const float k12_2[] = { 39, -0.25f, 38, 0.5f, -1 };
+static const float k12_3[] = { 39, 0.2f, 38, 0.5f, -1 };
+static const float k12_4[] = { 39, -0.45f, 38, 0.32f, -1 };
+static const float k12_5[] = { 39, 0.5f, 38, 0.3f, -1 };
+static const float k12_6[] = { 39, -0.5f, 38, 0.5f, -1 };
+static const float k12_7[] = { 39, 0.1f, 38, 0.45f, -1 };
+static const float g13[] = { 8, 0.4f, 10, 0.6f, 9, 0.5f, 11, 0.35f, -1 };
+static const float m13[] = { 7, 0.3f, -1 };
+static const float k13_0[] = { 39, 0.1f, 38, 0.6f, -1 };
+static const float k13_1[] = { 39, 0, 38, 0.65f, -1 };
+static const float k13_2[] = { 39, -0.2f, 38, 0.4f, -1 };
+static const float k13_3[] = { 39, 0.4f, 38, 0.45f, -1 };
+static const float k13_4[] = { 39, -0.4f, 38, 0.4f, -1 };
+static const float k13_5[] = { 39, 0.5f, 38, 0.25f, -1 };
+static const float k13_6[] = { 39, 0.25f, 38, 0.5f, -1 };
+static const float k13_7[] = { 39, -0.3f, 38, 0.5f, -1 };
+static const float g14[] = { 8, 0.5f, 10, 0.7f, 9, 0.5f, 11, 0.45f, -1 };
+static const float m14[] = { 7, 0.3f, -1 };
+static const float k14_0[] = { 39, 0, 38, 0.85f, -1 };
+static const float k14_1[] = { 39, 0.15f, 38, 0.6f, -1 };
+static const float k14_2[] = { 39, -0.25f, 38, 0.5f, -1 };
+static const float k14_3[] = { 39, 0.35f, 38, 0.45f, -1 };
+static const float k14_4[] = { 39, 0.5f, 38, 0.4f, -1 };
+static const float k14_5[] = { 39, -0.1f, 38, 0.55f, -1 };
+static const float k14_6[] = { 39, -0.4f, 38, 0.4f, -1 };
+static const float k14_7[] = { 39, 0.4f, 38, 0.4f, -1 };
+static const float g15[] = { 8, 0.45f, 10, 0.65f, 9, 0.5f, 11, 0.45f, -1 };
+static const float m15[] = { 7, 0.35f, -1 };
+static const float k15_0[] = { 39, 0, 38, 0.9f, -1 };
+static const float k15_1[] = { 39, 0.2f, 38, 0.75f, -1 };
+static const float k15_2[] = { 39, -0.25f, 38, 0.6f, -1 };
+static const float k15_3[] = { 39, 0.5f, 38, 0.32f, -1 };
+static const float k15_4[] = { 39, -0.45f, 38, 0.5f, -1 };
+static const float k15_5[] = { 39, 0.45f, 38, 0.4f, -1 };
+static const float k15_6[] = { 39, -0.1f, 38, 0.35f, -1 };
+static const float k15_7[] = { 39, -0.5f, 38, 0.45f, -1 };
+static const float g16[] = { 8, 0.4f, 10, 0.6f, 9, 0.5f, 11, 0.45f, -1 };
+static const float m16[] = { 7, 0.3f, -1 };
+static const float k16_0[] = { 39, 0.4f, 38, 0.4f, -1 };
+static const float k16_1[] = { 39, 0.15f, 38, 0.75f, -1 };
+static const float k16_2[] = { 39, 0, 38, 0.9f, -1 };
+static const float k16_3[] = { 39, -0.25f, 38, 0.65f, -1 };
+static const float k16_4[] = { 39, -0.45f, 38, 0.5f, -1 };
+static const float k16_5[] = { 39, 0.5f, 38, 0.35f, -1 };
+static const float k16_6[] = { 39, -0.15f, 38, 0.35f, -1 };
+static const float k16_7[] = { 39, 0.3f, 38, 0.4f, -1 };
+static const float g17[] = { 8, 0.35f, 10, 0.5f, 9, 0.5f, 11, 0.45f, -1 };
+static const float m17[] = { 7, 0.3f, -1 };
+static const float k17_0[] = { 39, -0.2f, 38, 0.6f, -1 };
+static const float k17_1[] = { 39, 0.25f, 38, 0.7f, -1 };
+static const float k17_2[] = { 39, -0.3f, 38, 0.8f, -1 };
+static const float k17_3[] = { 39, 0.45f, 38, 0.4f, -1 };
+static const float k17_4[] = { 39, 0.5f, 38, 0.28f, -1 };
+static const float k17_5[] = { 39, -0.5f, 38, 0.3f, -1 };
+static const float k17_6[] = { 39, 0.1f, 38, 0.45f, -1 };
+static const float k17_7[] = { 39, 0, 38, 0.7f, -1 };
+static const float g18[] = { 8, 0.45f, 10, 0.6f, 1, 0.5f, 0, 5, 11, 0.4f, -1 };
+static const float m18[] = { 7, 0.3f, 5, 0.15f, -1 };
+static const float k18_0[] = { 39, 0, 38, 0.95f, -1 };
+static const float k18_1[] = { 39, 0.2f, 38, 0.65f, -1 };
+static const float k18_2[] = { 39, 0.35f, 38, 0.5f, -1 };
+static const float k18_3[] = { 39, -0.4f, 38, 0.45f, -1 };
+static const float k18_4[] = { 39, -0.3f, 38, 0.4f, -1 };
+static const float k18_5[] = { 39, 0.05f, 38, 0.5f, -1 };
+static const float k18_6[] = { 39, 0.5f, 38, 0.25f, -1 };
+static const float k18_7[] = { 39, -0.5f, 38, 0.45f, -1 };
+static const float g19[] = { 8, 0.3f, 10, 0.45f, 9, 0.5f, 11, 0.45f, -1 };
+static const float m19[] = { 7, 0.2f, -1 };
+static const float k19_0[] = { 39, 0.35f, 38, 0.38f, -1 };
+static const float k19_1[] = { 39, -0.4f, 38, 0.4f, -1 };
+static const float k19_2[] = { 39, 0.15f, 38, 0.7f, -1 };
+static const float k19_3[] = { 39, 0, 38, 0.8f, -1 };
+static const float k19_4[] = { 39, -0.5f, 38, 0.45f, -1 };
+static const float k19_5[] = { 39, 0.5f, 38, 0.3f, -1 };
+static const float k19_6[] = { 39, 0.1f, 38, 0.5f, -1 };
+static const float k19_7[] = { 39, -0.25f, 38, 0.4f, -1 };
+static const float g20[] = { 8, 0.4f, 10, 0.6f, 9, 0.5f, 11, 0.45f, -1 };
+static const float m20[] = { 7, 0.3f, -1 };
+static const float k20_0[] = { 39, 0, 38, 0.85f, -1 };
+static const float k20_1[] = { 39, 0.2f, 38, 0.6f, -1 };
+static const float k20_2[] = { 39, -0.35f, 38, 0.5f, -1 };
+static const float k20_3[] = { 39, 0.5f, 38, 0.25f, -1 };
+static const float k20_4[] = { 39, -0.2f, 38, 0.5f, -1 };
+static const float k20_5[] = { 39, -0.1f, 38, 0.35f, -1 };
+static const float k20_6[] = { 39, 0.4f, 38, 0.45f, -1 };
+static const float k20_7[] = { 39, -0.5f, 38, 0.35f, -1 };
+static const float g21[] = { 8, 0.25f, 10, 0.45f, 9, 0.5f, 11, 0.5f, -1 };
+static const float m21[] = { 7, 0.3f, -1 };
+static const float k21_0[] = { 39, 0.15f, 38, 0.75f, -1 };
+static const float k21_1[] = { 39, -0.2f, 38, 0.8f, -1 };
+static const float k21_2[] = { 39, -0.45f, 38, 0.5f, -1 };
+static const float k21_3[] = { 39, 0.4f, 38, 0.5f, -1 };
+static const float k21_4[] = { 39, 0.45f, 38, 0.3f, -1 };
+static const float k21_5[] = { 39, 0, 38, 0.5f, -1 };
+static const float k21_6[] = { 39, -0.1f, 38, 0.35f, -1 };
+static const float k21_7[] = { 39, 0.3f, 38, 0.4f, -1 };
+static const float g22[] = { 8, 0.3f, 10, 0.5f, 9, 0.5f, 11, 0.5f, -1 };
+static const float m22[] = { 7, 0.3f, -1 };
+static const float k22_0[] = { 39, 0.35f, 38, 0.55f, -1 };
+static const float k22_1[] = { 39, -0.15f, 38, 0.75f, -1 };
+static const float k22_2[] = { 39, 0.25f, 38, 0.5f, -1 };
+static const float k22_3[] = { 39, -0.25f, 38, 0.8f, -1 };
+static const float k22_4[] = { 39, 0.5f, 38, 0.28f, -1 };
+static const float k22_5[] = { 39, -0.5f, 38, 0.35f, -1 };
+static const float k22_6[] = { 39, 0, 38, 0.35f, -1 };
+static const float k22_7[] = { 39, -0.55f, 38, 0.35f, -1 };
+static const float g23[] = { 8, 0.2f, 10, 0.4f, 9, 0.4f, 11, 0.5f, -1 };
+static const float m23[] = { 7, 0.35f, -1 };
+static const float k23_0[] = { 39, 0, 38, 0.85f, -1 };
+static const float k23_1[] = { 39, 0.1f, 38, 0.65f, -1 };
+static const float k23_2[] = { 39, -0.4f, 38, 0.5f, -1 };
+static const float k23_3[] = { 39, 0.25f, 38, 0.55f, -1 };
+static const float k23_4[] = { 39, 0.5f, 38, 0.35f, -1 };
+static const float k23_5[] = { 39, -0.35f, 38, 0.4f, -1 };
+static const float k23_6[] = { 39, 0, 38, 0.35f, -1 };
+static const float k23_7[] = { 39, -0.55f, 38, 0.35f, -1 };
+static const float g24[] = { 8, 0.4f, 10, 0.6f, 9, 0.5f, 11, 0.45f, -1 };
+static const float m24[] = { 7, 0.4f, -1 };
+static const float k24_0[] = { 39, 0, 38, 0.8f, -1 };
+static const float k24_1[] = { 39, 0.05f, 38, 0.6f, -1 };
+static const float k24_2[] = { 39, 0.4f, 38, 0.45f, -1 };
+static const float k24_3[] = { 39, -0.4f, 38, 0.32f, -1 };
+static const float k24_4[] = { 39, -0.15f, 38, 0.35f, -1 };
+static const float k24_5[] = { 39, 0.5f, 38, 0.35f, -1 };
+static const float k24_6[] = { 39, 0.2f, 38, 0.45f, -1 };
+static const float k24_7[] = { 39, -0.55f, 38, 0.35f, -1 };
+static const float g25[] = { 8, 0.15f, 10, 0.35f, 9, 0.4f, 11, 0.45f, -1 };
+static const float m25[] = { 7, 0.45f, -1 };
+static const float k25_0[] = { 39, 0, 38, 0.85f, -1 };
+static const float k25_1[] = { 39, 0.05f, 38, 0.75f, -1 };
+static const float k25_2[] = { 39, 0.35f, 38, 0.42f, -1 };
+static const float k25_3[] = { 39, -0.2f, 38, 0.35f, -1 };
+static const float k25_4[] = { 39, 0.5f, 38, 0.35f, -1 };
+static const float k25_5[] = { 39, -0.5f, 38, 0.4f, -1 };
+static const float k25_6[] = { 39, -0.35f, 38, 0.35f, -1 };
+static const float k25_7[] = { 39, 0, 38, 0.35f, -1 };
+static const float g26[] = { 8, 0.3f, 10, 0.5f, 9, 0.5f, 11, 0.45f, -1 };
+static const float m26[] = { 7, 0.3f, -1 };
+static const float k26_0[] = { 39, 0.1f, 38, 0.75f, -1 };
+static const float k26_1[] = { 39, 0, 38, 0.8f, -1 };
+static const float k26_2[] = { 39, -0.35f, 38, 0.45f, -1 };
+static const float k26_3[] = { 39, 0.45f, 38, 0.42f, -1 };
+static const float k26_4[] = { 39, -0.5f, 38, 0.3f, -1 };
+static const float k26_5[] = { 39, 0, 38, 0.4f, -1 };
+static const float k26_6[] = { 39, 0.35f, 38, 0.5f, -1 };
+static const float k26_7[] = { 39, -0.4f, 38, 0.45f, -1 };
+static const float g27[] = { 8, 0.3f, 10, 0.5f, 9, 0.5f, 11, 0.45f, -1 };
+static const float m27[] = { 7, 0.2f, -1 };
+static const float k27_0[] = { 39, 0.15f, 38, 0.75f, -1 };
+static const float k27_1[] = { 39, -0.25f, 38, 0.75f, -1 };
+static const float k27_2[] = { 39, -0.4f, 38, 0.5f, -1 };
+static const float k27_3[] = { 39, 0.4f, 38, 0.45f, -1 };
+static const float k27_4[] = { 39, 0, 38, 0.45f, -1 };
+static const float k27_5[] = { 39, 0.5f, 38, 0.3f, -1 };
+static const float k27_6[] = { 39, -0.55f, 38, 0.35f, -1 };
+static const float k27_7[] = { 39, 0.45f, 38, 0.3f, -1 };
+static const float g28[] = { 8, 0.25f, 10, 0.5f, 9, 0.35f, 11, 0.5f, -1 };
+static const float m28[] = { 7, 0.2f, -1 };
+static const float k28_0[] = { 39, 0.3f, 38, 0.65f, -1 };
+static const float k28_1[] = { 39, 0.1f, 38, 0.7f, -1 };
+static const float k28_2[] = { 39, -0.35f, 38, 0.55f, -1 };
+static const float k28_3[] = { 39, 0.35f, 38, 0.4f, -1 };
+static const float k28_4[] = { 39, 0, 38, 0.7f, -1 };
+static const float k28_5[] = { 39, -0.1f, 38, 0.45f, -1 };
+static const float k28_6[] = { 39, 0.5f, 38, 0.35f, -1 };
+static const float k28_7[] = { 39, -0.5f, 38, 0.45f, -1 };
+static const float g29[] = { 8, 0.2f, 10, 0.4f, 9, 0.5f, 11, 0.5f, -1 };
+static const float m29[] = { 7, 0.15f, -1 };
+static const float k29_0[] = { 39, -0.4f, 38, 0.55f, -1 };
+static const float k29_1[] = { 39, 0, 38, 0.55f, -1 };
+static const float k29_2[] = { 39, 0.25f, 38, 0.6f, -1 };
+static const float k29_3[] = { 39, 0.5f, 38, 0.35f, -1 };
+static const float k29_4[] = { 39, -0.2f, 38, 0.75f, -1 };
+static const float k29_5[] = { 39, 0.3f, 38, 0.45f, -1 };
+static const float k29_6[] = { 39, -0.45f, 38, 0.4f, -1 };
+static const float k29_7[] = { 39, -0.55f, 38, 0.35f, -1 };
+static const float g30[] = { 8, 0.7f, 10, 0.7f, 0, 6, 1, 0.5f, 11, 0.45f, -1 };
+static const float m30[] = { 7, 0.2f, 5, 0.12f, -1 };
+static const float k30_0[] = { 39, 0, 38, 0.85f, -1 };
+static const float k30_1[] = { 39, 0.25f, 38, 0.5f, -1 };
+static const float k30_2[] = { 39, -0.2f, 38, 0.6f, -1 };
+static const float k30_3[] = { 39, 0.45f, 38, 0.42f, -1 };
+static const float k30_4[] = { 39, -0.5f, 38, 0.28f, -1 };
+static const float k30_5[] = { 39, 0.4f, 38, 0.45f, -1 };
+static const float k30_6[] = { 39, -0.35f, 38, 0.4f, -1 };
+static const float k30_7[] = { 39, 0.1f, 38, 0.45f, -1 };
+static const float g31[] = { 8, 0.35f, 10, 0.7f, -1 };
 static const float m31[] = { -1 };
-static const float k31_0[] = { 33, 0.45f, -1 };
-static const float k31_1[] = { 33, 0.5f, 38, 0.7f, -1 };
-static const float k31_2[] = { 39, -0.3f, 33, 0.5f, -1 };
-static const float k31_3[] = { 39, 0.3f, 38, 0.5f, 33, 0.5f, -1 };
-static const float k31_4[] = { 38, 0.7f, -1 };
-static const float k31_5[] = { 39, 0.5f, 38, 0.5f, -1 };
-static const float k31_6[] = { 39, -0.4f, 38, 0.6f, -1 };
-static const float k31_7[] = { 38, 0.5f, -1 };
-static const float g32[] = { 8, 0.45f, 4, 3, 5, 84, 3, 0.7f, -1 };
-static const float m32[] = { 7, 0.3f, -1 };
-static const float k32_0[] = { 39, -0.5f, 38, 0.5f, 2, 88, -1 };
-static const float k32_1[] = { 39, 0.5f, 38, 0.4f, -1 };
-static const float k32_2[] = { 39, 0.2f, 38, 0.4f, 40, 0.8f, 41, 3, 42, 4, -1 };
-static const float k32_3[] = { 39, -0.2f, 38, 0.6f, -1 };
-static const float k32_4[] = { 39, 0.4f, 38, 0.4f, -1 };
-static const float k32_5[] = { 39, -0.4f, 38, 0.5f, -1 };
-static const float k32_6[] = { 39, 0.1f, 38, 0.5f, -1 };
-static const float k32_7[] = { 39, 0, 38, 0.35f, 40, 1, 41, 8, 42, 5, -1 };
-static const float g33[] = { 8, 0.55f, 10, 0.7f, 4, 7, 5, 57, -1 };
+static const float k31_0[] = { 39, -0.2f, -1 };
+static const float k31_1[] = { 39, 0.15f, -1 };
+static const float k31_2[] = { 39, 0.1f, -1 };
+static const float k31_3[] = { 39, -0.1f, -1 };
+static const float k31_4[] = { 39, 0.5f, 38, 0.55f, -1 };
+static const float k31_5[] = { 39, -0.5f, 38, 0.5f, 40, 0.4f, 41, 3, -1 };
+static const float k31_6[] = { 39, 0.35f, 38, 0.5f, -1 };
+static const float k31_7[] = { 39, -0.35f, 38, 0.3f, -1 };
+static const float g32[] = { 8, 0.45f, -1 };
+static const float m32[] = { -1 };
+static const float k32_0[] = { -1 };
+static const float k32_1[] = { 39, 0.2f, -1 };
+static const float k32_2[] = { 39, -0.15f, 38, 0.6f, -1 };
+static const float k32_3[] = { 39, 0.4f, -1 };
+static const float k32_4[] = { 39, 0.55f, 38, 0.4f, -1 };
+static const float k32_5[] = { 39, 0.5f, 38, 0.4f, -1 };
+static const float k32_6[] = { 39, -0.5f, 38, 0.5f, -1 };
+static const float k32_7[] = { 39, -0.3f, 38, 0.6f, -1 };
+static const float g33[] = { 8, 0.4f, -1 };
 static const float m33[] = { -1 };
-static const float k33_0[] = { 38, 0.6f, -1 };
-static const float k33_1[] = { 39, 0.4f, 38, 0.4f, -1 };
-static const float k33_2[] = { 39, -0.3f, 38, 0.4f, -1 };
-static const float k33_3[] = { 38, 0.7f, -1 };
-static const float k33_4[] = { 39, 0.3f, 38, 0.5f, -1 };
+static const float k33_0[] = { -1 };
+static const float k33_1[] = { 39, -0.2f, -1 };
+static const float k33_2[] = { 39, 0.2f, -1 };
+static const float k33_3[] = { 39, 0.1f, -1 };
+static const float k33_4[] = { 39, 0.5f, 38, 0.4f, -1 };
 static const float k33_5[] = { 39, -0.5f, 38, 0.5f, -1 };
-static const float k33_6[] = { 38, 0.7f, -1 };
-static const float k33_7[] = { 39, 0.1f, 38, 0.5f, -1 };
-static const float g34[] = { 8, 0.55f, 10, 0.7f, -1 };
+static const float k33_6[] = { 39, -0.3f, -1 };
+static const float k33_7[] = { 39, 0.4f, 38, 0.5f, -1 };
+static const float g34[] = { 8, 0.5f, 10, 0.8f, -1 };
 static const float m34[] = { -1 };
-static const float k34_0[] = { 39, -0.3f, 38, 0.45f, -1 };
-static const float k34_1[] = { 39, 0.3f, 38, 0.4f, 2, 70, -1 };
-static const float k34_2[] = { 39, 0.1f, 38, 0.4f, 2, 74, -1 };
-static const float k34_3[] = { 38, 0.4f, -1 };
-static const float k34_4[] = { 39, 0.5f, 38, 0.3f, -1 };
-static const float k34_5[] = { 39, -0.1f, 38, 0.6f, -1 };
-static const float k34_6[] = { 39, 0.2f, 38, 0.5f, -1 };
-static const float k34_7[] = { 39, -0.5f, 38, 0.4f, -1 };
-static const float g35[] = { 8, 0.35f, 0, 7, 1, 0.4f, -1 };
+static const float k34_0[] = { 39, -0.2f, -1 };
+static const float k34_1[] = { 39, 0.2f, -1 };
+static const float k34_2[] = { 39, 0.1f, -1 };
+static const float k34_3[] = { -1 };
+static const float k34_4[] = { 39, 0.4f, 38, 0.4f, -1 };
+static const float k34_5[] = { 39, -0.4f, 38, 0.35f, 44, 0.5f, -1 };
+static const float k34_6[] = { 39, -0.4f, 38, 0.4f, -1 };
+static const float k34_7[] = { 39, 0.4f, -1 };
+static const float g35[] = { 8, 0.2f, 10, 0.5f, -1 };
 static const float m35[] = { -1 };
-static const float k35_0[] = { 39, -0.2f, 38, 0.55f, 2, 57, -1 };
-static const float k35_1[] = { 39, 0.2f, 38, 0.5f, 2, 64, -1 };
-static const float k35_2[] = { 39, 0.35f, 38, 0.45f, 2, 69, -1 };
-static const float k35_3[] = { 39, -0.35f, 38, 0.4f, 2, 72, -1 };
-static const float k35_4[] = { 39, 0.4f, 38, 0.4f, -1 };
-static const float k35_5[] = { 38, 0.7f, -1 };
-static const float k35_6[] = { 38, 0.5f, -1 };
-static const float k35_7[] = { 39, 0, 38, 0.4f, 2, 76, -1 };
-static const float g36[] = { 8, 0.4f, 0, 6, -1 };
+static const float k35_0[] = { -1 };
+static const float k35_1[] = { 39, 0.15f, -1 };
+static const float k35_2[] = { 39, 0.5f, 38, 0.5f, -1 };
+static const float k35_3[] = { 39, -0.4f, 38, 0.45f, -1 };
+static const float k35_4[] = { 39, 0.35f, 38, 0.5f, -1 };
+static const float k35_5[] = { 39, -0.5f, 38, 0.5f, -1 };
+static const float k35_6[] = { 39, 0.3f, 38, 0.3f, -1 };
+static const float k35_7[] = { 39, -0.1f, -1 };
+static const float g36[] = { 8, 0.3f, -1 };
 static const float m36[] = { -1 };
-static const float k36_0[] = { 39, -0.2f, 38, 0.5f, 2, 60, -1 };
-static const float k36_1[] = { 39, 0.25f, 38, 0.45f, 2, 67, -1 };
-static const float k36_2[] = { 39, 0.1f, 38, 0.45f, 2, 76, -1 };
-static const float k36_3[] = { 39, -0.15f, -1 };
-static const float k36_4[] = { 39, 0.15f, 38, 0.7f, -1 };
-static const float k36_5[] = { 39, -0.5f, 38, 0.4f, -1 };
-static const float k36_6[] = { 39, 0.5f, 38, 0.3f, -1 };
-static const float k36_7[] = { 39, 0.4f, 38, 0.15f, -1 };
-static const float g37[] = { 8, 0.7f, 10, 0.8f, 4, 3, 5, 69, 1, 0.5f, -1 };
+static const float k36_0[] = { -1 };
+static const float k36_1[] = { 39, 0.1f, -1 };
+static const float k36_2[] = { 39, 0, 38, 0.5f, -1 };
+static const float k36_3[] = { 39, -0.2f, -1 };
+static const float k36_4[] = { 39, 0.4f, 38, 0.45f, -1 };
+static const float k36_5[] = { 39, -0.4f, 38, 0.5f, -1 };
+static const float k36_6[] = { 39, 0.3f, 38, 0.4f, -1 };
+static const float k36_7[] = { 39, 0, 38, 0.5f, -1 };
+static const float g37[] = { 10, 0.4f, -1 };
 static const float m37[] = { -1 };
-static const float k37_0[] = { 39, -0.4f, 38, 0.35f, 2, 76, -1 };
-static const float k37_1[] = { 39, 0.4f, 38, 0.25f, 2, 88, -1 };
-static const float k37_2[] = { 39, 0.1f, 38, 0.35f, 2, 69, -1 };
-static const float k37_3[] = { 39, -0.2f, 38, 0.35f, 2, 81, -1 };
-static const float k37_4[] = { 39, 0.5f, 38, 0.4f, 12, 76, -1 };
-static const float k37_5[] = { 39, 0, 38, 0.4f, -1 };
-static const float k37_6[] = { 38, 0.35f, 2, 57, -1 };
-static const float k37_7[] = { 39, -0.5f, 38, 0.4f, 2, 64, -1 };
-static const float g38[] = { 8, 0.3f, -1 };
+static const float k37_0[] = { 39, -0.3f, 40, 0.6f, 41, 4, -1 };
+static const float k37_1[] = { 39, 0.3f, 40, 0.5f, 41, 3, 42, 1, -1 };
+static const float k37_2[] = { 39, 0.5f, -1 };
+static const float k37_3[] = { 39, 0.1f, 38, 0.6f, -1 };
+static const float k37_4[] = { 39, -0.5f, -1 };
+static const float k37_5[] = { 39, 0, 38, 0.4f, 40, 0.8f, 41, 6, -1 };
+static const float k37_6[] = { 39, 0.2f, -1 };
+static const float k37_7[] = { 39, -0.2f, 38, 0.5f, -1 };
+static const float g38[] = { 10, 0.4f, -1 };
 static const float m38[] = { -1 };
-static const float k38_0[] = { 2, 45, -1 };
-static const float k38_1[] = { 2, 48, -1 };
-static const float k38_2[] = { 39, 0.2f, 2, 52, 38, 0.7f, -1 };
-static const float k38_3[] = { 38, 0.6f, -1 };
-static const float k38_4[] = { 39, 0.4f, 38, 0.4f, -1 };
-static const float k38_5[] = { 39, -0.35f, 38, 0.5f, -1 };
-static const float k38_6[] = { 39, 0.5f, 38, 0.4f, -1 };
-static const float k38_7[] = { 38, 0.6f, -1 };
-static const float g39[] = { -1 };
+static const float k38_0[] = { 39, 0, 38, 0.6f, -1 };
+static const float k38_1[] = { 39, -0.3f, -1 };
+static const float k38_2[] = { 39, 0.4f, 38, 0.6f, 40, 0.5f, 41, 4, -1 };
+static const float k38_3[] = { 39, 0, 38, 0.5f, -1 };
+static const float k38_4[] = { 39, 0.5f, 38, 0.3f, -1 };
+static const float k38_5[] = { 39, 0, 38, 0.5f, -1 };
+static const float k38_6[] = { 39, -0.4f, 38, 0.5f, -1 };
+static const float k38_7[] = { 39, -0.5f, 38, 0.4f, -1 };
+static const float g39[] = { 10, 0.5f, -1 };
 static const float m39[] = { -1 };
-static const float k39_0[] = { -1 };
-static const float k39_1[] = { -1 };
-static const float k39_2[] = { -1 };
-static const float k39_3[] = { -1 };
-static const float k39_4[] = { -1 };
-static const float k39_5[] = { -1 };
-static const float k39_6[] = { -1 };
-static const float k39_7[] = { -1 };
+static const float k39_0[] = { 39, -0.4f, -1 };
+static const float k39_1[] = { 39, 0.4f, 38, 0.6f, -1 };
+static const float k39_2[] = { 39, 0.1f, -1 };
+static const float k39_3[] = { 39, -0.5f, 38, 0.5f, -1 };
+static const float k39_4[] = { 39, 0.5f, 38, 0.3f, -1 };
+static const float k39_5[] = { 39, 0.2f, 38, 0.35f, -1 };
+static const float k39_6[] = { 39, -0.2f, 38, 0.5f, -1 };
+static const float k39_7[] = { 39, 0, 38, 0.35f, 40, 0.9f, 41, 7, -1 };
+static const float g40[] = { 8, 0.6f, 10, 0.8f, 1, 0.5f, -1 };
+static const float m40[] = { 7, 0.4f, -1 };
+static const float k40_0[] = { 39, 0, 38, 0.6f, 40, 0.7f, 41, 1, -1 };
+static const float k40_1[] = { 39, 0.5f, 38, 0.5f, -1 };
+static const float k40_2[] = { 39, -0.5f, 38, 0.4f, 12, 81, -1 };
+static const float k40_3[] = { 39, 0.2f, 38, 0.5f, -1 };
+static const float k40_4[] = { 39, -0.3f, 38, 0.5f, -1 };
+static const float k40_5[] = { 39, 0.4f, 38, 0.35f, -1 };
+static const float k40_6[] = { 39, -0.1f, 38, 0.4f, -1 };
+static const float k40_7[] = { 39, 0.1f, 38, 0.5f, -1 };
+static const float g41[] = { 8, 0.3f, 0, 6, 1, 0.5f, 4, 4, -1 };
+static const float m41[] = { -1 };
+static const float k41_0[] = { 39, -0.2f, -1 };
+static const float k41_1[] = { 39, 0.25f, 38, 0.6f, -1 };
+static const float k41_2[] = { -1 };
+static const float k41_3[] = { 39, 0.3f, 38, 0.5f, -1 };
+static const float k41_4[] = { 39, -0.3f, 38, 0.6f, -1 };
+static const float k41_5[] = { 39, 0.5f, 38, 0.3f, 43, 0.5f, -1 };
+static const float k41_6[] = { 39, 0.1f, -1 };
+static const float k41_7[] = { 39, -0.5f, 38, 0.3f, 43, 0.6f, -1 };
+static const float g42[] = { 8, 0.25f, 0, 7, -1 };
+static const float m42[] = { -1 };
+static const float k42_0[] = { -1 };
+static const float k42_1[] = { 39, 0.3f, 38, 0.6f, -1 };
+static const float k42_2[] = { 39, -0.3f, 38, 0.5f, -1 };
+static const float k42_3[] = { 39, 0.2f, 38, 0.6f, -1 };
+static const float k42_4[] = { 39, -0.45f, 38, 0.5f, -1 };
+static const float k42_5[] = { 39, 0.5f, 38, 0.4f, 43, 0.4f, -1 };
+static const float k42_6[] = { 39, -0.1f, -1 };
+static const float k42_7[] = { 39, 0.1f, 38, 0.5f, -1 };
+static const float g43[] = { 8, 0.35f, -1 };
+static const float m43[] = { -1 };
+static const float k43_0[] = { 39, 0.3f, 38, 0.4f, -1 };
+static const float k43_1[] = { 39, -0.3f, 38, 0.6f, -1 };
+static const float k43_2[] = { 39, 0.2f, 38, 0.6f, -1 };
+static const float k43_3[] = { 39, -0.2f, 38, 0.7f, -1 };
+static const float k43_4[] = { 38, 0.6f, -1 };
+static const float k43_5[] = { 39, 0.5f, 38, 0.4f, -1 };
+static const float k43_6[] = { 39, 0, 38, 0.6f, -1 };
+static const float k43_7[] = { 39, -0.5f, 38, 0.2f, -1 };
+static const float g44[] = { 0, 5, 1, 0.65f, 2, 0.35f, 3, 0.5f, 4, 8, 5, 50, 8, 0.45f, -1 };
+static const float m44[] = { -1 };
+static const float k44_0[] = { 38, 0.6f, 43, 0.2f, -1 };
+static const float k44_1[] = { 39, -0.3f, 38, 0.6f, -1 };
+static const float k44_2[] = { 39, 0.3f, 38, 0.5f, -1 };
+static const float k44_3[] = { 39, 0.4f, 38, 0.5f, 43, 0.7f, -1 };
+static const float k44_4[] = { 39, 0.1f, 38, 0.6f, -1 };
+static const float k44_5[] = { 39, -0.1f, 38, 0.4f, -1 };
+static const float k44_6[] = { 39, -0.4f, 38, 0.35f, 43, 0.7f, -1 };
+static const float k44_7[] = { 39, 0.5f, 38, 0.35f, -1 };
+static const float g45[] = { 13, 0.9f, -1 };
+static const float m45[] = { -1 };
+static const float k45_0[] = { 40, 1, 41, 3, 42, 0, 38, 0.6f, -1 };
+static const float k45_1[] = { 40, 0.9f, 41, 6, 42, 2, 38, 0.5f, -1 };
+static const float k45_2[] = { 40, 1, 42, 3, 38, 0.35f, -1 };
+static const float k45_3[] = { 40, 1, 41, 2, 42, 4, 38, 0.35f, -1 };
+static const float k45_4[] = { 38, 0.6f, -1 };
+static const float k45_5[] = { 40, 0.7f, 41, 4, 42, 1, -1 };
+static const float k45_6[] = { 40, 1, 41, 5, 38, 0.5f, -1 };
+static const float k45_7[] = { 40, 1, 42, 3, 38, 0.5f, -1 };
+static const float g46[] = { 8, 0.3f, -1 };
+static const float m46[] = { -1 };
+static const float k46_0[] = { -1 };
+static const float k46_1[] = { 39, 0.25f, 38, 0.6f, -1 };
+static const float k46_2[] = { 39, -0.3f, 38, 0.6f, -1 };
+static const float k46_3[] = { 39, 0.45f, 38, 0.5f, -1 };
+static const float k46_4[] = { 39, -0.1f, 38, 0.6f, -1 };
+static const float k46_5[] = { 39, -0.45f, 38, 0.5f, -1 };
+static const float k46_6[] = { 38, 0.6f, -1 };
+static const float k46_7[] = { 39, 0.1f, 38, 0.25f, -1 };
+static const float g47[] = { 8, 0.5f, 0, 6, -1 };
+static const float m47[] = { -1 };
+static const float k47_0[] = { 39, 0.3f, 38, 0.6f, -1 };
+static const float k47_1[] = { 39, -0.3f, 38, 0.35f, -1 };
+static const float k47_2[] = { -1 };
+static const float k47_3[] = { 39, 0.5f, 38, 0.5f, -1 };
+static const float k47_4[] = { 39, -0.2f, 38, 0.7f, -1 };
+static const float k47_5[] = { 39, 0, 38, 0.5f, -1 };
+static const float k47_6[] = { 39, -0.5f, 38, 0.4f, -1 };
+static const float k47_7[] = { 39, 0.2f, 38, 0.5f, 43, 0.5f, -1 };
+static const float g48[] = { 8, 0.3f, -1 };
+static const float m48[] = { -1 };
+static const float k48_0[] = { -1 };
+static const float k48_1[] = { 38, 0.7f, -1 };
+static const float k48_2[] = { 39, 0.3f, 38, 0.35f, -1 };
+static const float k48_3[] = { 39, -0.4f, 38, 0.5f, -1 };
+static const float k48_4[] = { 39, 0.2f, 38, 0.6f, -1 };
+static const float k48_5[] = { 39, -0.5f, 38, 0.5f, -1 };
+static const float k48_6[] = { 39, 0.1f, 38, 0.5f, -1 };
+static const float k48_7[] = { 39, 0, 38, 0.6f, -1 };
+static const float g49[] = { 8, 0.55f, 10, 0.7f, -1 };
+static const float m49[] = { -1 };
+static const float k49_0[] = { -1 };
+static const float k49_1[] = { 38, 0.7f, -1 };
+static const float k49_2[] = { 39, 0.2f, -1 };
+static const float k49_3[] = { 39, -0.2f, 38, 0.5f, -1 };
+static const float k49_4[] = { 39, 0.4f, 38, 0.4f, -1 };
+static const float k49_5[] = { 39, -0.3f, 38, 0.4f, -1 };
+static const float k49_6[] = { 39, 0.5f, 38, 0.5f, -1 };
+static const float k49_7[] = { 39, -0.5f, 38, 0.35f, -1 };
+static const float g50[] = { 11, 0.5f, 12, 0.2f, -1 };
+static const float m50[] = { -1 };
+static const float k50_0[] = { -1 };
+static const float k50_1[] = { 39, 0.05f, -1 };
+static const float k50_2[] = { 39, 0.2f, 38, 0.7f, -1 };
+static const float k50_3[] = { 39, -0.1f, -1 };
+static const float k50_4[] = { 39, -0.2f, -1 };
+static const float k50_5[] = { 39, 0.4f, 38, 0.4f, -1 };
+static const float k50_6[] = { 39, -0.4f, 38, 0.4f, -1 };
+static const float k50_7[] = { 39, 0.5f, 38, 0.3f, -1 };
+static const float g51[] = { 11, 0.5f, 8, 0.3f, -1 };
+static const float m51[] = { -1 };
+static const float k51_0[] = { 39, -0.2f, -1 };
+static const float k51_1[] = { 39, 0.2f, -1 };
+static const float k51_2[] = { -1 };
+static const float k51_3[] = { -1 };
+static const float k51_4[] = { 39, 0.4f, 38, 0.5f, -1 };
+static const float k51_5[] = { 39, -0.4f, 38, 0.5f, -1 };
+static const float k51_6[] = { 39, 0.5f, 38, 0.3f, -1 };
+static const float k51_7[] = { 39, -0.5f, 38, 0.4f, -1 };
+static const float g52[] = { 11, 0.5f, 8, 0.2f, -1 };
+static const float m52[] = { -1 };
+static const float k52_0[] = { -1 };
+static const float k52_1[] = { 39, 0.25f, 38, 0.7f, -1 };
+static const float k52_2[] = { 38, 0.8f, -1 };
+static const float k52_3[] = { 39, -0.2f, 38, 0.4f, -1 };
+static const float k52_4[] = { 39, 0.4f, 38, 0.35f, -1 };
+static const float k52_5[] = { 39, -0.4f, 38, 0.35f, -1 };
+static const float k52_6[] = { 39, -0.1f, 38, 0.5f, -1 };
+static const float k52_7[] = { 39, 0.1f, 38, 0.5f, -1 };
+static const float g53[] = { 11, 0.45f, -1 };
+static const float m53[] = { -1 };
+static const float k53_0[] = { -1 };
+static const float k53_1[] = { 38, 0.8f, -1 };
+static const float k53_2[] = { 39, 0.4f, 38, 0.5f, -1 };
+static const float k53_3[] = { 39, -0.4f, 38, 0.6f, -1 };
+static const float k53_4[] = { 39, 0.1f, 38, 0.6f, -1 };
+static const float k53_5[] = { 39, -0.3f, 38, 0.4f, -1 };
+static const float k53_6[] = { 39, 0.5f, 38, 0.4f, -1 };
+static const float k53_7[] = { -1 };
+static const float g54[] = { 8, 0.35f, -1 };
+static const float m54[] = { -1 };
+static const float k54_0[] = { -1 };
+static const float k54_1[] = { 38, 0.9f, -1 };
+static const float k54_2[] = { 39, 0.3f, 38, 0.6f, -1 };
+static const float k54_3[] = { 39, -0.2f, 38, 0.5f, -1 };
+static const float k54_4[] = { 39, -0.4f, 38, 0.3f, -1 };
+static const float k54_5[] = { 39, 0.3f, 38, 0.6f, -1 };
+static const float k54_6[] = { 39, 0.1f, -1 };
+static const float k54_7[] = { 39, 0.5f, 38, 0.4f, -1 };
+static const float g55[] = { 8, 0.6f, 10, 0.7f, 12, 0.3f, 11, 0.5f, 4, 5, 5, 48, -1 };
+static const float m55[] = { -1 };
+static const float k55_0[] = { -1 };
+static const float k55_1[] = { 39, 0.2f, 38, 0.6f, -1 };
+static const float k55_2[] = { 39, -0.4f, 38, 0.5f, -1 };
+static const float k55_3[] = { 39, 0.3f, 38, 0.5f, -1 };
+static const float k55_4[] = { 39, -0.2f, 38, 0.35f, 43, 0.4f, -1 };
+static const float k55_5[] = { 39, 0.5f, 38, 0.5f, -1 };
+static const float k55_6[] = { 39, -0.5f, 38, 0.4f, -1 };
+static const float k55_7[] = { 38, 0.5f, -1 };
+static const float g56[] = { 12, 0.35f, 11, 0.5f, 8, 0.4f, -1 };
+static const float m56[] = { -1 };
+static const float k56_0[] = { 38, 0.6f, -1 };
+static const float k56_1[] = { 39, 0.35f, 38, 0.6f, -1 };
+static const float k56_2[] = { 39, -0.2f, 38, 0.6f, -1 };
+static const float k56_3[] = { 39, 0.5f, 38, 0.5f, -1 };
+static const float k56_4[] = { 39, -0.5f, 38, 0.5f, -1 };
+static const float k56_5[] = { 39, 0.1f, 38, 0.6f, -1 };
+static const float k56_6[] = { 39, -0.3f, 38, 0.5f, -1 };
+static const float k56_7[] = { -1 };
+static const float g57[] = { 4, 2, 5, 72, 3, 0.7f, 0, 8, 1, 0.6f, -1 };
+static const float m57[] = { -1 };
+static const float k57_0[] = { 39, -0.3f, -1 };
+static const float k57_1[] = { 39, 0.4f, 38, 0.5f, -1 };
+static const float k57_2[] = { 39, 0.1f, 38, 0.5f, 40, 0.9f, 41, 7, 42, 2, -1 };
+static const float k57_3[] = { 39, -0.1f, 38, 0.6f, -1 };
+static const float k57_4[] = { 38, 0.7f, -1 };
+static const float k57_5[] = { 39, 0.5f, 38, 0.25f, 43, 0.5f, -1 };
+static const float k57_6[] = { 38, 0.6f, -1 };
+static const float k57_7[] = { 39, -0.5f, 38, 0.5f, -1 };
+static const float g58[] = { 8, 0.3f, -1 };
+static const float m58[] = { -1 };
+static const float k58_0[] = { 39, -0.3f, -1 };
+static const float k58_1[] = { 39, 0.4f, 2, 88, 38, 0.5f, -1 };
+static const float k58_2[] = { 39, 0.6f, 38, 0.25f, -1 };
+static const float k58_3[] = { 39, -0.5f, 38, 0.4f, -1 };
+static const float k58_4[] = { 39, 0.2f, 38, 0.35f, -1 };
+static const float k58_5[] = { 39, 0.1f, 38, 0.5f, -1 };
+static const float k58_6[] = { 39, -0.1f, 38, 0.3f, -1 };
+static const float k58_7[] = { 38, 0.6f, -1 };
+static const float g59[] = { 8, 0.7f, 10, 0.8f, 9, 0.3f, -1 };
+static const float m59[] = { -1 };
+static const float k59_0[] = { 38, 0.9f, -1 };
+static const float k59_1[] = { 39, 0.2f, 38, 0.6f, -1 };
+static const float k59_2[] = { 39, -0.4f, 38, 0.5f, -1 };
+static const float k59_3[] = { 39, 0.3f, 38, 0.35f, -1 };
+static const float k59_4[] = { 39, -0.2f, 38, 0.5f, -1 };
+static const float k59_5[] = { 39, 0.5f, 38, 0.4f, -1 };
+static const float k59_6[] = { 39, -0.3f, 38, 0.5f, -1 };
+static const float k59_7[] = { 39, 0, 38, 0.4f, -1 };
+static const float g60[] = { 8, 0.95f, 10, 1, 9, 0.3f, 0, 4, 1, 0.6f, 4, 6, 5, 62, 3, 0.6f, -1 };
+static const float m60[] = { 6, 0.25f, -1 };
+static const float k60_0[] = { 39, 0.4f, 38, 0.5f, 43, 0.5f, -1 };
+static const float k60_1[] = { 38, 0.5f, -1 };
+static const float k60_2[] = { 39, -0.4f, 38, 0.35f, -1 };
+static const float k60_3[] = { 39, -0.2f, 38, 0.5f, -1 };
+static const float k60_4[] = { 38, 0.4f, -1 };
+static const float k60_5[] = { 39, 0.5f, 38, 0.35f, -1 };
+static const float k60_6[] = { 38, 0.7f, -1 };
+static const float k60_7[] = { 39, -0.5f, 38, 0.3f, -1 };
+static const float g61[] = { 8, 0.85f, 10, 0.9f, 9, 0.4f, 0, 3, 1, 0.5f, -1 };
+static const float m61[] = { -1 };
+static const float k61_0[] = { 40, 0.9f, 41, 0, 38, 0.5f, -1 };
+static const float k61_1[] = { 38, 0.8f, -1 };
+static const float k61_2[] = { 39, 0.3f, 38, 0.35f, 40, 0.5f, 41, 1, -1 };
+static const float k61_3[] = { 39, -0.4f, 38, 0.5f, -1 };
+static const float k61_4[] = { 39, 0.1f, 38, 0.35f, -1 };
+static const float k61_5[] = { 39, 0.4f, 38, 0.4f, -1 };
+static const float k61_6[] = { 39, -0.5f, 38, 0.4f, -1 };
+static const float k61_7[] = { 38, 0.6f, -1 };
+static const float g62[] = { 8, 0.5f, 9, 0.15f, -1 };
+static const float m62[] = { -1 };
+static const float k62_0[] = { 33, 0.45f, -1 };
+static const float k62_1[] = { 33, 0.5f, 38, 0.7f, -1 };
+static const float k62_2[] = { 39, -0.3f, 33, 0.5f, -1 };
+static const float k62_3[] = { 39, 0.3f, 38, 0.5f, 33, 0.5f, -1 };
+static const float k62_4[] = { 38, 0.7f, -1 };
+static const float k62_5[] = { 39, 0.5f, 38, 0.5f, -1 };
+static const float k62_6[] = { 39, -0.4f, 38, 0.6f, -1 };
+static const float k62_7[] = { 38, 0.5f, -1 };
+static const float g63[] = { 8, 0.45f, 4, 3, 5, 84, 3, 0.7f, -1 };
+static const float m63[] = { 7, 0.3f, -1 };
+static const float k63_0[] = { 39, -0.5f, 38, 0.5f, 2, 88, -1 };
+static const float k63_1[] = { 39, 0.5f, 38, 0.4f, -1 };
+static const float k63_2[] = { 39, 0.2f, 38, 0.4f, 40, 0.8f, 41, 3, 42, 4, -1 };
+static const float k63_3[] = { 39, -0.2f, 38, 0.6f, -1 };
+static const float k63_4[] = { 39, 0.4f, 38, 0.4f, -1 };
+static const float k63_5[] = { 39, -0.4f, 38, 0.5f, -1 };
+static const float k63_6[] = { 39, 0.1f, 38, 0.5f, -1 };
+static const float k63_7[] = { 39, 0, 38, 0.35f, 40, 1, 41, 8, 42, 5, -1 };
+static const float g64[] = { 8, 0.55f, 10, 0.7f, 4, 7, 5, 57, -1 };
+static const float m64[] = { -1 };
+static const float k64_0[] = { 38, 0.6f, -1 };
+static const float k64_1[] = { 39, 0.4f, 38, 0.4f, -1 };
+static const float k64_2[] = { 39, -0.3f, 38, 0.4f, -1 };
+static const float k64_3[] = { 38, 0.7f, -1 };
+static const float k64_4[] = { 39, 0.3f, 38, 0.5f, -1 };
+static const float k64_5[] = { 39, -0.5f, 38, 0.5f, -1 };
+static const float k64_6[] = { 38, 0.7f, -1 };
+static const float k64_7[] = { 39, 0.1f, 38, 0.5f, -1 };
+static const float g65[] = { 8, 0.55f, 10, 0.7f, -1 };
+static const float m65[] = { -1 };
+static const float k65_0[] = { 39, -0.3f, 38, 0.45f, -1 };
+static const float k65_1[] = { 39, 0.3f, 38, 0.4f, 2, 70, -1 };
+static const float k65_2[] = { 39, 0.1f, 38, 0.4f, 2, 74, -1 };
+static const float k65_3[] = { 38, 0.4f, -1 };
+static const float k65_4[] = { 39, 0.5f, 38, 0.3f, -1 };
+static const float k65_5[] = { 39, -0.1f, 38, 0.6f, -1 };
+static const float k65_6[] = { 39, 0.2f, 38, 0.5f, -1 };
+static const float k65_7[] = { 39, -0.5f, 38, 0.4f, -1 };
+static const float g66[] = { 8, 0.35f, 0, 7, 1, 0.4f, -1 };
+static const float m66[] = { -1 };
+static const float k66_0[] = { 39, -0.2f, 38, 0.55f, 2, 57, -1 };
+static const float k66_1[] = { 39, 0.2f, 38, 0.5f, 2, 64, -1 };
+static const float k66_2[] = { 39, 0.35f, 38, 0.45f, 2, 69, -1 };
+static const float k66_3[] = { 39, -0.35f, 38, 0.4f, 2, 72, -1 };
+static const float k66_4[] = { 39, 0.4f, 38, 0.4f, -1 };
+static const float k66_5[] = { 38, 0.7f, -1 };
+static const float k66_6[] = { 38, 0.5f, -1 };
+static const float k66_7[] = { 39, 0, 38, 0.4f, 2, 76, -1 };
+static const float g67[] = { 8, 0.4f, 0, 6, -1 };
+static const float m67[] = { -1 };
+static const float k67_0[] = { 39, -0.2f, 38, 0.5f, 2, 60, -1 };
+static const float k67_1[] = { 39, 0.25f, 38, 0.45f, 2, 67, -1 };
+static const float k67_2[] = { 39, 0.1f, 38, 0.45f, 2, 76, -1 };
+static const float k67_3[] = { 39, -0.15f, -1 };
+static const float k67_4[] = { 39, 0.15f, 38, 0.7f, -1 };
+static const float k67_5[] = { 39, -0.5f, 38, 0.4f, -1 };
+static const float k67_6[] = { 39, 0.5f, 38, 0.3f, -1 };
+static const float k67_7[] = { 39, 0.4f, 38, 0.15f, -1 };
+static const float g68[] = { 8, 0.7f, 10, 0.8f, 4, 3, 5, 69, 1, 0.5f, -1 };
+static const float m68[] = { -1 };
+static const float k68_0[] = { 39, -0.4f, 38, 0.35f, 2, 76, -1 };
+static const float k68_1[] = { 39, 0.4f, 38, 0.25f, 2, 88, -1 };
+static const float k68_2[] = { 39, 0.1f, 38, 0.35f, 2, 69, -1 };
+static const float k68_3[] = { 39, -0.2f, 38, 0.35f, 2, 81, -1 };
+static const float k68_4[] = { 39, 0.5f, 38, 0.4f, 12, 76, -1 };
+static const float k68_5[] = { 39, 0, 38, 0.4f, -1 };
+static const float k68_6[] = { 38, 0.35f, 2, 57, -1 };
+static const float k68_7[] = { 39, -0.5f, 38, 0.4f, 2, 64, -1 };
+static const float g69[] = { 8, 0.3f, -1 };
+static const float m69[] = { -1 };
+static const float k69_0[] = { 2, 45, -1 };
+static const float k69_1[] = { 2, 48, -1 };
+static const float k69_2[] = { 39, 0.2f, 2, 52, 38, 0.7f, -1 };
+static const float k69_3[] = { 38, 0.6f, -1 };
+static const float k69_4[] = { 39, 0.4f, 38, 0.4f, -1 };
+static const float k69_5[] = { 39, -0.35f, 38, 0.5f, -1 };
+static const float k69_6[] = { 39, 0.5f, 38, 0.4f, -1 };
+static const float k69_7[] = { 38, 0.6f, -1 };
+static const float g70[] = { -1 };
+static const float m70[] = { -1 };
+static const float k70_0[] = { -1 };
+static const float k70_1[] = { -1 };
+static const float k70_2[] = { -1 };
+static const float k70_3[] = { -1 };
+static const float k70_4[] = { -1 };
+static const float k70_5[] = { -1 };
+static const float k70_6[] = { -1 };
+static const float k70_7[] = { -1 };
 static const Kit kKit[] = {
-    { "Courtyard", "Congas, bongos and a shaker, all in one circle", 0, 1.727f, 1, 1e-09f, g0, m0, { { 0, "..............7.", k0_0 }, { 1, "....7.......7.7.", k0_1 }, { 2, "..6.......6..6..", k0_2 }, { 3, "4..4.4..4..4....", k0_3 }, { 4, "6.454.56.454.545", k0_4 }, { 54, "8364836483648365", k0_5 }, { 15, "8..8..8...8.8...", k0_6 }, { 29, "7...7...7...7...", k0_7 } } },
-    { "Night market", "Djembes and bells, leaning forward", 0, 1.565f, 1, 0.2f, g1, m1, { { 6, "8.....8...8.....", k1_0 }, { 7, "...7.7...7.7..7.", k1_1 }, { 71, "....7.......7..5", k1_2 }, { 8, "..........7.....", k1_3 }, { 30, "8.5.8.55", k1_4 }, { 31, "..7...7.", k1_5 }, { 55, "64646464", k1_6 }, { 68, "............6.6.", k1_7 } } },
-    { "Six by eight", "Rolls round in threes", 0, 0.889f, 2, 1e-09f, g2, m2, { { 6, "8.....5.....", k2_0 }, { 0, "..7..7..7.57", k2_1 }, { 1, "....6.6...6.", k2_2 }, { 2, "...8.....8..", k2_3 }, { 30, "8.8.88.8.8.8", k2_4 }, { 56, "844844844844", k2_5 }, { 14, "......6.....", k2_6 }, { 27, ".5?.5?.5?.5?", k2_7 } } },
-    { "Tabla circle", "Fast fingers, two drums", 0, 1.213f, 1, 1e-09f, g3, m3, { { 11, "8.....6.8...6...", k3_0 }, { 10, "..8.8..8..8.8t8.", k3_1 }, { 126, ".4.4.44..4.4..44", k3_2 }, { 9, "8...............", k3_3 }, { 69, "............6...", k3_4 }, { 82, "7...............................", k3_5 }, { 55, "..5...5...5...5.", k3_6 }, { 15, "................", k3_7 } } },
-    { "Kitchen table", "Whatever was in reach", 0, 2.268f, 1, 0.3f, g4, m4, { { 14, "8..5..8...5.....", k4_0 }, { 23, "....8.......8...", k4_1 }, { 45, "..6...6..6...6..", k4_2 }, { 28, "535353535353535r", k4_3 }, { 62, "6.4.6.4.6.4.6.4.", k4_4 }, { 47, ".......6.......6", k4_5 }, { 44, "8...............", k4_6 }, { 72, "........8.......", k4_7 } } },
-    { "Campfire", "Claps, a box and somebody humming", 0, 1.753f, 1, 0.15f, g5, m5, { { 24, "8.....8...8.....", k5_0 }, { 25, "....8.......8..4", k5_1 }, { 67, "....6.......6...", k5_2 }, { 126, "..4..4...4.4..4.", k5_3 }, { 54, "7474747474747474", k5_4 }, { 69, "..........6.....", k5_5 }, { 83, "6.......5..4....", k5_6 }, { 76, "8.......8.......", k5_7 } } },
-    { "Seed and bead", "Nothing but shakers, moving", 1, 1.659f, 1, 1e-09f, g6, m6, { { 54, "8364836483648364", k6_0 }, { 56, "..7...7...7...7.", k6_1 }, { 55, "4.4.4.4.4.4.4.4.", k6_2 }, { 58, "....7.......7...", k6_3 }, { 61, "6..6..6.6..6..6.", k6_4 }, { 92, "888888888888888t", k6_5 }, { 60, ".......6.......6", k6_6 }, { 59, "8...............", k6_7 } } },
-    { "Tops for anything", "Ticks and shakes that stay out of the way", 1, 2.464f, 1, 1e-09f, g7, m7, { { 92, "858585858585858r", k7_0 }, { 54, "..7...7...7...7.", k7_1 }, { 91, "8..8..8...8.8...", k7_2 }, { 70, "....8.......8...", k7_3 }, { 90, ".5.5.5.5.5.5.5.5", k7_4 }, { 96, "8...............", k7_5 }, { 63, "............7...", k7_6 }, { 97, "......5.......5.", k7_7 } } },
-    { "Five against four", "Every lane is its own length", 1, 1.798f, 1, 1e-09f, g8, m8, { { 55, "8.4.5", k8_0 }, { 54, "74547454", k8_1 }, { 92, "8..", k8_2 }, { 27, "7..5..4", k8_3 }, { 33, "8....5.", k8_4 }, { 15, "8.....8....", k8_5 }, { 125, "7.........7..", k8_6 }, { 92, "8585", k8_7 } } },
-    { "Rain on the roof", "Loose, light and everywhere", 1, 3.692f, 1, 1e-09f, g9, m9, { { 57, "8...............................", k9_0 }, { 52, "..5...4....6..", k9_1 }, { 52, "...5....3...6...", k9_2 }, { 96, "6...6...", k9_3 }, { 92, "??5??5??", k9_4 }, { 49, "..........6.....", k9_5 }, { 60, "....5.......5...", k9_6 }, { 51, "7.....6.........", k9_7 } } },
-    { "Warehouse one", "Rolling, with metal round the edges", 2, 1.555f, 1, 0.15f, g10, m10, { { 106, "..7..7....7..7..", k10_0 }, { 17, "......7.......7.", k10_1 }, { 66, "....8.......8...", k10_2 }, { 54, "8385838583858385", k10_3 }, { 56, "..8...8...8...8.", k10_4 }, { 36, "...........6....", k10_5 }, { 126, ".4..4..4.4..4..4", k10_6 }, { 103, ".......7........", k10_7 } } },
-    { "Two step", "Skips where you expect it to land", 2, 2.539f, 1, 0.55f, g11, m11, { { 69, "....8.......8...", k11_0 }, { 22, "...7..7....7..7.", k11_1 }, { 54, "8.48.48.48.48.4.", k11_2 }, { 92, "..8...8...8..r8.", k11_3 }, { 16, ".......6......6.", k11_4 }, { 45, "..........6.....", k11_5 }, { 126, "4..4.....4..4...", k11_6 }, { 99, "......7.........", k11_7 } } },
-    { "Sunday disco", "Cowbell, tambourine, congas", 2, 1.413f, 1, 1e-09f, g12, m12, { { 29, "8.5.8.55.5.58.5.", k12_0 }, { 58, "..8...8...8...8.", k12_1 }, { 1, "7..7..7.7.7..7.7", k12_2 }, { 0, "......7.......77", k12_3 }, { 67, "....8.......8...", k12_4 }, { 54, "8484848484848484", k12_5 }, { 105, "..............7r", k12_6 }, { 32, "8.......5.......", k12_7 } } },
-    { "Basement", "Low light, dub echo", 2, 2.499f, 1, 0.25f, g13, m13, { { 66, "....7.......7...", k13_0 }, { 18, "7..7..7...7.7...", k13_1 }, { 55, "..6...6...6...6.", k13_2 }, { 37, "..........7.....", k13_3 }, { 98, ".5...5...5.5...5", k13_4 }, { 92, "7474747474747474", k13_5 }, { 40, "7.....................5.........", k13_6 }, { 26, "............5...", k13_7 } } },
-    { "Sliding doors", "Auto pan doing the work", 2, 1.518f, 1, 1e-09f, g14, m14, { { 56, "8585858585858585", k14_0 }, { 16, "8..8..8...8.8...", k14_1 }, { 103, "..6...6...6...6.", k14_2 }, { 107, "8...............", k14_3 }, { 66, "....8.......8...", k14_4 }, { 106, "7....7....7..7..", k14_5 }, { 63, "......7.......7.", k14_6 }, { 104, "..........6...5.", k14_7 } } },
-    { "Corner store", "Snaps, blocks and bottle taps", 3, 1.988f, 1, 1e-09f, g15, m15, { { 70, "........8.......", k15_0 }, { 22, "......7....7..r.", k15_1 }, { 17, "7..7..7.....7...", k15_2 }, { 45, "....6.....6...6.", k15_3 }, { 92, "8.8.8.t.8.8.8.8q", k15_4 }, { 98, "...6.........6..", k15_5 }, { 76, "8.........8.....", k15_6 }, { 79, "8...............................", k15_7 } } },
-    { "Ice cold", "Glass percussion at half time", 3, 1.838f, 1, 1e-09f, g16, m16, { { 49, "8.5.8..58.5.8.r.", k16_0 }, { 44, "8.......5.......", k16_1 }, { 66, "........8.......", k16_2 }, { 50, "......7......7..", k16_3 }, { 51, "7..7..7...7.....", k16_4 }, { 91, "88888t8888888q88", k16_5 }, { 48, "............6...", k16_6 }, { 52, "..........6.....", k16_7 } } },
-    { "Block party", "Buckets, claps and a cowbell in triplets", 3, 1.608f, 1, 1e-09f, g17, m17, { { 124, "8..8..8.8...8.t.", k17_0 }, { 67, "....8.......8...", k17_1 }, { 29, "8..5..8..5..8.5.", k17_2 }, { 37, "...6.....6.....6", k17_3 }, { 3, "5.55.55.5.55.5t5", k17_4 }, { 64, "..7...7...7...7.", k17_5 }, { 73, ".......7........", k17_6 }, { 105, "............7.77", k17_7 } } },
-    { "Halftime ghosts", "Mostly space", 3, 1.964f, 1, 1e-09f, g18, m18, { { 23, "8.....5.........", k18_0 }, { 75, "........8.......", k18_1 }, { 126, "...4.4.....4.4r.", k18_2 }, { 97, "8.8.8.8t8.8.8.8q", k18_3 }, { 122, "....6.......6...", k18_4 }, { 88, "7.........5.....", k18_5 }, { 99, "..........7.....", k18_6 }, { 43, "..............7.", k18_7 } } },
-    { "Amen in the attic", "A break made of boxes and boards", 4, 1.410f, 1, 0.1f, g19, m19, { { 24, "8.8.......88....", k19_0 }, { 25, "....8..5.5..8..5", k19_1 }, { 92, "8.8.8.8.8.8.8.8.", k19_2 }, { 126, ".5.5.5..5.5..5.5", k19_3 }, { 72, "...........8....", k19_4 }, { 42, "..............7.", k19_5 }, { 16, "..6.....6.......", k19_6 }, { 26, "8...............................", k19_7 } } },
-    { "Jungle floor", "Congas chopped at speed", 4, 0.888f, 1, 1e-09f, g20, m20, { { 0, "8..7..7.8..7.7.7", k20_0 }, { 1, "..7.7..7..7.7r7.", k20_1 }, { 2, "....8.......8..r", k20_2 }, { 6, "8.........8.....", k20_3 }, { 55, "8484848484848484", k20_4 }, { 12, "..............7t", k20_5 }, { 31, "7..7..7.........", k20_6 }, { 27, ".5?.5?..5?.5?..5", k20_7 } } },
-    { "Battle feet", "Footwork: toms and claps tumbling in threes", 4, 0.985f, 1, 1e-09f, g21, m21, { { 105, "8..8..8..8..8.8.", k21_0 }, { 106, "..7..7..7..7..77", k21_1 }, { 66, "........8.......", k21_2 }, { 97, "8888888888888888", k21_3 }, { 101, "......6.......6.", k21_4 }, { 103, "...6..6..6......", k21_5 }, { 3, "8.88.88.8.88.88.", k21_6 }, { 70, "....6.......6..6", k21_7 } } },
-    { "Broken stairs", "Falls down them, lands on its feet", 4, 1.656f, 1, 0.35f, g22, m22, { { 14, "8...8.......8...", k22_0 }, { 71, "....8.......8...", k22_1 }, { 53, "8.............7.", k22_2 }, { 125, "..7..7....7..7..", k22_3 }, { 92, "8r8.8.8r8.8.8r8.", k22_4 }, { 26, "......6.........", k22_5 }, { 121, "..............7.", k22_6 }, { 76, "..........8.....", k22_7 } } },
-    { "Footprints", "Brushes, boots and breath, very fast", 4, 1.464f, 1, 1e-09f, g23, m23, { { 76, "8.....8...8.....", k23_0 }, { 65, "....8.......8...", k23_1 }, { 60, "..6...6...6...6.", k23_2 }, { 92, "8585858585858585", k23_3 }, { 122, "8.......8.......", k23_4 }, { 74, "..........7..7..", k23_5 }, { 126, ".4.4..4..4.4..44", k23_6 }, { 64, "..............6.", k23_7 } } },
-    { "Night shift", "A factory keeping time", 5, 1.196f, 1, 1e-09f, g24, m24, { { 114, "8.........8.....", k24_0 }, { 35, "....7.......7...", k24_1 }, { 95, "........7.......", k24_2 }, { 97, "8585858585858585", k24_3 }, { 34, "..............7.", k24_4 }, { 119, "..6..6....6..6..", k24_5 }, { 36, ".......6........", k24_6 }, { 115, "8...............", k24_7 } } },
-    { "Scrapyard", "Everything is a drum if you hit it", 5, 1.139f, 1, 1e-09f, g25, m25, { { 39, "8...............", k25_0 }, { 37, "..7..7....7.7...", k25_1 }, { 38, "....8.......8...", k25_2 }, { 42, "..............7.", k25_3 }, { 43, "8.......8.......", k25_4 }, { 35, "7..7......7..7..", k25_5 }, { 93, ".5.55.5..5.55.5r", k25_6 }, { 124, "8.....8.8.......", k25_7 } } },
-    { "Server room", "Relays, data and a hum", 5, 1.271f, 1, 1e-09f, g26, m26, { { 97, "8.88.8.88.88.8q.", k26_0 }, { 109, "......7.....7...", k26_1 }, { 91, "8888888888888t8q", k26_2 }, { 108, "8..7..7...8.....", k26_3 }, { 75, "....8.......8...", k26_4 }, { 112, "..........6.....", k26_5 }, { 115, "8.......8.......", k26_6 }, { 100, "....6...........", k26_7 } } },
-    { "Clockmaker", "A hundred clocks, one of them right", 5, 3.635f, 1, 1e-09f, g27, m27, { { 90, "8.5.8.5.8.5.8.5.", k27_0 }, { 90, "7..5..7..5..", k27_1 }, { 33, "8....", k27_2 }, { 95, "............7...", k27_3 }, { 84, "6..5..4...5.....", k27_4 }, { 28, ".4.4.4.4", k27_5 }, { 116, "8...............................", k27_6 }, { 23, "8.......6.......", k27_7 } } },
-    { "Steam", "Breath and pressure, slow pistons", 5, 1.236f, 1, 1e-09f, g28, m28, { { 115, "8.......8.......", k28_0 }, { 122, "....8.......8...", k28_1 }, { 63, "..6...6...6...6.", k28_2 }, { 34, "............8...", k28_3 }, { 99, "..........7..7..", k28_4 }, { 119, "7..7..7.........", k28_5 }, { 123, "........8.......", k28_6 }, { 97, "8.8.8.8.8.8.8.8r", k28_7 } } },
-    { "Cave", "Drops and bowls in a very large hole", 6, 0.650f, 1, 1e-09f, g29, m29, { { 52, "8.....5...4.....", k29_0 }, { 118, "8...............................", k29_1 }, { 82, "........6.......", k29_2 }, { 125, "....6.....5.....", k29_3 }, { 41, "................8...............", k29_4 }, { 122, "..........5.....", k29_5 }, { 6, "8......6........", k29_6 }, { 48, "..............5.", k29_7 } } },
-    { "Slow weather", "Long shapes that drift across", 6, 2.060f, 1, 1e-09f, g30, m30, { { 57, "8...............................", k30_0 }, { 9, "8.........5.....", k30_1 }, { 85, "8...................6...........", k30_2 }, { 46, "........7.......", k30_3 }, { 81, "8...............", k30_4 }, { 65, "....5.......5...", k30_5 }, { 120, "..............5.", k30_6 }, { 126, "..5..5....5..5..", k30_7 } } },
-    { "Through the wall", "Next door is having a better time", 6, 1.226f, 1, 1e-09f, g31, m31, { { 76, "8...8...8...8...", k31_0 }, { 66, "....8.......8...", k31_1 }, { 0, "..7..7....7.7...", k31_2 }, { 114, "..........7.....", k31_3 }, { 96, "8...............", k31_4 }, { 26, "......5.........", k31_5 }, { 23, "............5.5.", k31_6 }, { 115, "8.......8.......", k31_7 } } },
-    { "Insect choir", "Small, dry and everywhere at once", 6, 1.986f, 1, 1e-09f, g32, m32, { { 95, "8....5..", k32_0 }, { 100, "6.....", k32_1 }, { 63, "..7....", k32_2 }, { 98, "7..5.", k32_3 }, { 97, "8.5.5.5", k32_4 }, { 99, ".....6...", k32_5 }, { 104, "6..........", k32_6 }, { 92, "555", k32_7 } } },
-    { "Inside the piano", "Strings, bolts and the lid", 6, 1.737f, 1, 1e-09f, g33, m33, { { 88, "8.....6...5.....", k33_0 }, { 87, "..5..7....5.....", k33_1 }, { 116, "........7.......", k33_2 }, { 72, "....7.......7...", k33_3 }, { 117, "..............7.", k33_4 }, { 28, "7.5.7.55.7.5.7.5", k33_5 }, { 126, ".5.5..5..5.5..5.", k33_6 }, { 111, "......6.........", k33_7 } } },
-    { "Gamelan hour", "Bars that answer each other", 7, 1.729f, 1, 1e-09f, g34, m34, { { 86, "8...5...8...5...", k34_0 }, { 86, "..7...7...7.7...", k34_1 }, { 86, ".....6.......6..", k34_2 }, { 41, "8...............................", k34_3 }, { 82, "..........5.....", k34_4 }, { 19, "8..6..8...6.....", k34_5 }, { 18, "....7.......7...", k34_6 }, { 55, "..5...5...5...5.", k34_7 } } },
-    { "Thumb piano", "A little tune that never quite ends", 7, 2.263f, 1, 1e-09f, g35, m35, { { 83, "8.....6.....", k35_0 }, { 83, "..7.....6...", k35_1 }, { 83, "....7..6..", k35_2 }, { 83, ".....6......7...", k35_3 }, { 54, "84848484", k35_4 }, { 14, "8.....8...8.....", k35_5 }, { 69, "....7.......7...", k35_6 }, { 83, "........................7...5...", k35_7 } } },
-    { "Steel sunrise", "Pans and congas by the water", 7, 1.620f, 1, 0.1f, g36, m36, { { 40, "8..6..8...6..6..", k36_0 }, { 40, "..7..7....7.7...", k36_1 }, { 40, "......6.......6.", k36_2 }, { 0, "8.....7...7.....", k36_3 }, { 1, "...6.6.....6.6..", k36_4 }, { 56, "8485848584858485", k36_5 }, { 15, "8..8..8...8.8...", k36_6 }, { 32, "..8...8...8...8.", k36_7 } } },
-    { "Glass garden", "Bells, bowls and glass in one key", 7, 3.264f, 1, 1e-09f, g37, m37, { { 44, "8.......6.......", k37_0 }, { 78, "..6..5....6.....", k37_1 }, { 82, "....7.......5...", k37_2 }, { 84, "......5..4.5....", k37_3 }, { 52, "..........6.....", k37_4 }, { 92, "75757575", k37_5 }, { 81, "8...............................", k37_6 }, { 45, "....5.......5..5", k37_7 } } },
-    { "Log line", "Log drums with a walking bass", 7, 1.274f, 1, 0.2f, g38, m38, { { 19, "8..7..8.........", k38_0 }, { 19, "..........8..7..", k38_1 }, { 19, "......7.......7.", k38_2 }, { 22, "....8.......8...", k38_3 }, { 55, "8484848484848484", k38_4 }, { 18, "..6..6....6.....", k38_5 }, { 27, ".......6.......6", k38_6 }, { 126, ".4..4..4.4..4..4", k38_7 } } },
-    { "Blank table", "Eight plain sounds and no loop, to start from", 0, 1.000f, 1, 1e-09f, g39, m39, { { 0, "........", k39_0 }, { 4, "........", k39_1 }, { 16, "........", k39_2 }, { 29, "........", k39_3 }, { 54, "........", k39_4 }, { 66, "........", k39_5 }, { 32, "........", k39_6 }, { 101, "........", k39_7 } } },
-}; constexpr int NumKits = 40;
+    { "Conga break", "A conga player who has heard every break there is", 0, 0.817f, 1, 1e-09f, { 4, 0.45f, 0.3f }, g0, m0, { { 127, "8......i..8..i..8.....i...8.8...", k0_0 }, { 128, "..mi8.m.i.8.m.8...mi8.m.i.8.m8.8", k0_1 }, { 129, "....S..s....S..s....S..s..s.S.Ss", k0_2 }, { 148, "8m6m8m6m8m6m8m6m8m6m8m6m8m6m8mSm", k0_3 }, { 169, "7.......5.......7.......5..5....", k0_4 }, { 166, "....7..3.3..7..3....7..3.3..7.33", k0_5 }, { 162, "6...6...6...6...6...6...6...6...", k0_6 }, { 160, "....5.......5.......5.......5...", k0_7 } } },
+    { "Bongo roller", "Fingertips at a hundred and seventy", 0, 0.928f, 1, 1e-09f, { 3, 0.4f, 0.25f }, g1, m1, { { 130, "8i6i8i66.i6i8i6S8i6i8i66.i6i8F6S", k1_0 }, { 131, "..........8.......8.....8.8.....", k1_1 }, { 127, "8.........8.....8......8..8.....", k1_2 }, { 148, "7i8i7i8i7i8i7i8i7i8i7i8i7i8i7iSi", k1_3 }, { 156, "....7.......7.......7.......7..5", k1_4 }, { 163, "7..57..57..57..57..57..57..57..5", k1_5 }, { 151, "....8.......8.......8.......8...", k1_6 }, { 157, "......6.......6.......6...6.....", k1_7 } } },
+    { "Amen corner", "Ride, ghosts and a hand drum leaning in", 0, 0.838f, 1, 1e-09f, { 5, 0.55f, 0.4f }, g2, m2, { { 163, "8.8.8.8.8.8.8.8.8.8.8.8.8.8.8.8.", k2_0 }, { 167, "....8.......8.......8.........8.", k2_1 }, { 166, ".......4.4.....4.......4.4.4....", k2_2 }, { 127, "8.8.......88....8.8.......8.....", k2_3 }, { 128, "......m8..i...m8......m8..i.8...", k2_4 }, { 152, "............7...............7...", k2_5 }, { 148, "m6m6m6m6m6m6m6m6m6m6m6m6m6m6m6m6", k2_6 }, { 162, "..............................8.", k2_7 } } },
+    { "Dubplate hands", "Djembe and darbuka through an old sampler", 0, 1.019f, 1, 1e-09f, { 5, 0.4f, 0.55f }, g3, m3, { { 133, "8.........8...........8...8.....", k3_0 }, { 132, "..8.m.8S.8m.8.m...8.m.8S.8m.8S.F", k3_1 }, { 135, "8..8..8.8..8..8.8..8..8.8.8.8.t.", k3_2 }, { 134, "....8.......8.......8.......8...", k3_3 }, { 149, "8m8m8m8m8m8m8m8m8m8m8m8m8m8m8mSm", k3_4 }, { 170, "7..7..7...7..7..7..7..7...7..7..", k3_5 }, { 166, "....6..3.3..6..3....6..3.3..6.3.", k3_6 }, { 171, "8...............................", k3_7 } } },
+    { "Warehouse parade", "A samba school that took a wrong turn", 0, 0.830f, 1, 1e-09f, { 3, 0.5f, 0.35f }, g4, m4, { { 141, "8.......8..8....8.......8.8.....", k4_0 }, { 142, "8iS8iS8i8iS8iS8i8iS8iS8i8iS8SStS", k4_1 }, { 143, "8.8.88.8.8.88.8.8.8.88.8.8.88.8.", k4_2 }, { 148, "8m6m8m6m8m6m8m6m8m6m8m6m8m6m8m6m", k4_3 }, { 167, "....8.......8.......8.......8...", k4_4 }, { 166, "33.3.33.33.3.33.33.3.33.33.3.33.", k4_5 }, { 170, "7..5..7.7..5..7.7..5..7.7..5..7.", k4_6 }, { 162, "8...............8...............", k4_7 } } },
+    { "Late sway", "Timbales falling down the stairs at the end of the bar", 0, 0.878f, 1, 1e-09f, { 4, 0.4f, 0.3f }, g5, m5, { { 146, "..............................Ft", k5_0 }, { 145, "8.8.88.8.88.8.8.8.8.88.8.88.8.8.", k5_1 }, { 127, "8.....8...8.....8.....8...8..8..", k5_2 }, { 128, "..m.8.mi.8m.8.mi..m.8.mi.8m.8.88", k5_3 }, { 169, "8...6...8...6...8...6...8...6...", k5_4 }, { 166, "....8..3.3..8..3....8..3.3..8..3", k5_5 }, { 148, "6m8m6m8m6m8m6m8m6m8m6m8m6m8m6mSm", k5_6 }, { 172, "8...............................", k5_7 } } },
+    { "Rainy pressure", "Soft hands under a big cold break", 0, 1.343f, 1, 1e-09f, { 2, 0.35f, 0.15f }, g6, m6, { { 127, "7.........7.....7.......7.......", k6_0 }, { 128, "....m..m8...m.......m..m8...m.8.", k6_1 }, { 136, "8..i..8...i.8...8..i..8...i.8.i.", k6_2 }, { 148, "5m5m5m5m5m5m5m5m5m5m5m5m5m5m5m5m", k6_3 }, { 164, "....8.......8.......8.......8..4", k6_4 }, { 165, "8.......8.......8.......8.......", k6_5 }, { 163, "6...6.6.6...6.6.6...6.6.6...6.6.", k6_6 }, { 171, "............6...................", k6_7 } } },
+    { "Tear-out tops", "Only the top half: put your own drums under it", 0, 1.490f, 1, 1e-09f, { 3, 0.35f, 0.3f }, g7, m7, { { 148, "8m6m8m6m8m6m8m6m8m6m8m6m8m6mSmSm", k7_0 }, { 151, "8.6.8.6.8.6.8.6.8.6.8.6.8.6.8.6.", k7_1 }, { 130, "..8i..8i8...8i....8i..8i8...8i.t", k7_2 }, { 131, "........8...............8.8.....", k7_3 }, { 162, "8.....8.....8...8.....8.....8...", k7_4 }, { 156, ".......7.........7.....7........", k7_5 }, { 153, "..............8...............8.", k7_6 }, { 161, "8686868686868686868686868686868t", k7_7 } } },
+    { "Tumbao", "The conga part every other conga part comes from", 1, 1.521f, 1, 1e-09f, { 0, 0, 0 }, g8, m8, { { 128, "m.i.S.i.m.i.8.8.m.i.S.i.m.i.8.8.", k8_0 }, { 127, "........................8.......", k8_1 }, { 129, "................................", k8_2 }, { 15, "8.....8.....8.......8...8.......", k8_3 }, { 154, "8.......8.......8.......8.......", k8_4 }, { 153, "....8.8.....8.8.....8.8.....8.8.", k8_5 }, { 169, "8...8...8...8...8...8...8...8...", k8_6 }, { 148, "8.m.8.m.8.m.8.m.8.m.8.m.8.m.8.m.", k8_7 } } },
+    { "Martillo", "Bongos, bell and a tres player waiting outside", 1, 1.493f, 1, 1e-09f, { 0, 0, 0 }, g9, m9, { { 130, "8.i.S.i.8.i.S.i.8.i.S.i.8.i.S.i.", k9_0 }, { 131, "............8...............8...", k9_1 }, { 128, "m.i.S.i.m.i.8.8.m.i.S.i.m.i.8.8.", k9_2 }, { 15, "....8...8.......8.....8.....8...", k9_3 }, { 149, "8.m.8.m.8.m.8.m.8.m.8.m.8.m.8.m.", k9_4 }, { 169, "8.5.8.5.8.5.8.5.8.5.8.5.8.5.8.5.", k9_5 }, { 154, "8...............8...............", k9_6 }, { 127, "............8...............8...", k9_7 } } },
+    { "Cascara", "Sticks on the shell, bell on the chorus", 1, 1.514f, 1, 1e-09f, { 0, 0, 0 }, g10, m10, { { 145, "8.8.88.8.88.8.8.8.8.88.8.88.8.8.", k10_0 }, { 146, "..............................Ft", k10_1 }, { 169, "8.......8.......8.......8.......", k10_2 }, { 128, "m.i.S.i.m.i.8.8.m.i.S.i.m.i.8.8.", k10_3 }, { 127, "............8...........8.......", k10_4 }, { 15, "8.....8.....8.......8...8.......", k10_5 }, { 148, "8.6.8.6.8.6.8.6.8.6.8.6.8.6.8.6.", k10_6 }, { 156, "......6.......6.......6.......6.", k10_7 } } },
+    { "Guaguanco", "Three drums talking over each other, politely", 1, 1.288f, 1, 1e-09f, { 0, 0, 0 }, g11, m11, { { 127, "8.......8.......8.......8.......", k11_0 }, { 128, "......8.......8.......8.......8.", k11_1 }, { 129, "..S..i8.S.i.8.S...Si.8.S.i8.SS.F", k11_2 }, { 15, "8.....8.......8.....8...8.......", k11_3 }, { 157, "8.88.8.88.8.88.88.88.8.88.8.88.8", k11_4 }, { 149, "8...8...8...8...8...8...8...8...", k11_5 }, { 137, "8...............8...............", k11_6 }, { 158, "................................", k11_7 } } },
+    { "Batucada", "The street, in February", 1, 1.308f, 1, 0.12f, { 0, 0, 0 }, g12, m12, { { 141, "m.......8.......m.......8.......", k12_0 }, { 143, "8.8.8.88.8.88.8.8.8.8.88.8.88.8.", k12_1 }, { 142, "8iiS8iiS8iiS8iiS8iiS8iiS8iiS8StS", k12_2 }, { 144, "8iiS8iiS8iiS8iiS8iiS8iiS8iiS8iiS", k12_3 }, { 147, "..7...5...7..5....7...5...7.5...", k12_4 }, { 170, "8.6.8.66.8.66.8.8.6.8.66.8.66.8.", k12_5 }, { 148, "8m6m8m6m8m6m8m6m8m6m8m6m8m6m8m6m", k12_6 }, { 166, "5335533553355335533553355335533t", k12_7 } } },
+    { "Bossa afternoon", "Brushes, a shaker and somebody else doing the washing up", 1, 1.822f, 1, 1e-09f, { 0, 0, 0 }, g13, m13, { { 156, "8.....8.....8.......8.....8.....", k13_0 }, { 141, "6.....566.....566.....566.....56", k13_1 }, { 165, "8...8...8...8...8...8...8...8...", k13_2 }, { 148, "5m7m5m7m5m7m5m7m5m7m5m7m5m7m5m7m", k13_3 }, { 144, "..i...i...i...i...i...i...i...i.", k13_4 }, { 171, "............................5...", k13_5 }, { 128, "..............m8..............m8", k13_6 }, { 140, "................................", k13_7 } } },
+    { "Flamenco floor", "Palms, heels and a box", 1, 1.411f, 1, 1e-09f, { 0, 0, 0 }, g14, m14, { { 137, "8.....8..8..8.....8..8..", k14_0 }, { 138, "..i8i..i..i..i8i..i..iSS", k14_1 }, { 168, "8..8..8.8.8.8..8..8.8.8.", k14_2 }, { 68, "..6..6.6.6.6..6..6.6.6.6", k14_3 }, { 159, "................t.....F.", k14_4 }, { 76, "8...........8.....8.....", k14_5 }, { 140, "...i.i.....i...i.i.....i", k14_6 }, { 158, "........................", k14_7 } } },
+    { "Djembe circle", "Two djembes, a dunun and no clock in the room", 2, 0.959f, 1, 0.1f, { 0, 0, 0 }, g15, m15, { { 133, "8.......8..8....8.......8..8....", k15_0 }, { 132, "8.S.88S.8.S.88SS8.S.88S.8.S.88SF", k15_1 }, { 134, "....8.i....i8.i.....8.i....i8.i.", k15_2 }, { 170, "8.8.88.8.8.88.8.8.8.88.8.8.88.8.", k15_3 }, { 150, "8...6...8...6...8...6...8...6...", k15_4 }, { 149, "..m...m...m...m...m...m...m...m.", k15_5 }, { 168, "............8...............8...", k15_6 }, { 139, "..........7...............7..7..", k15_7 } } },
+    { "Six-eight bell", "The bell pattern half the world is built on", 2, 0.737f, 2, 1e-09f, { 0, 0, 0 }, g16, m16, { { 170, "8.8.88.8.8.88.8.88.8.8.8", k16_0 }, { 132, "8..S.88..S.88..S.88..S.F", k16_1 }, { 133, "8.....8.....8.....8..8..", k16_2 }, { 128, "..m8..m.8...m8..m.8...m8", k16_3 }, { 150, "8..6..8..6..8..6..8..6..", k16_4 }, { 149, "8m88m88m88m88m88m88m88m8", k16_5 }, { 168, "......8...........8.....", k16_6 }, { 140, "...i.....i.....i.....i..", k16_7 } } },
+    { "Lagos traffic", "Shekere in front, everyone else in between", 2, 1.003f, 1, 1e-09f, { 0, 0, 0 }, g17, m17, { { 150, "8.668.668.668.668.668.668.668.6S", k17_0 }, { 128, "..m8..m.8.m8..m...m8..m.8.m8.88.", k17_1 }, { 127, "8.......8..8....8.......8..8..8.", k17_2 }, { 15, "8..8..8...8.8...8..8..8...8.8...", k17_3 }, { 155, "8.8.88.8.88.8.8.8.8.88.8.88.8.8.", k17_4 }, { 170, "8..5..8...5.8...8..5..8...5.8...", k17_5 }, { 156, "....6..6.6..6.......6..6.6..6...", k17_6 }, { 133, "8.....8.......8.8.....8.......8.", k17_7 } } },
+    { "Kingston yard", "Nyabinghi heartbeat with the sun going down", 2, 1.119f, 1, 0.2f, { 0, 0, 0 }, g18, m18, { { 133, "88......88......88......88......", k18_0 }, { 128, "..8.i8....8.i8....8.i8..8.8.i8.S", k18_1 }, { 129, "......Si......Si......Si..S...SS", k18_2 }, { 148, "8.m.8.m.8.m.8.m.8.m.8.m.8.m.8.m.", k18_3 }, { 152, "........8...............8.......", k18_4 }, { 156, "........8...............8.......", k18_5 }, { 169, "......5.......5.......5.......5.", k18_6 }, { 139, "............7...............7.7.", k18_7 } } },
+    { "Soca wagon", "Iron, bells and a whistle somewhere", 2, 1.089f, 1, 1e-09f, { 0, 0, 0 }, g19, m19, { { 170, "8.668.668.668.668.668.668.668.66", k19_0 }, { 35, "..8..8....8..8....8..8....8..8..", k19_1 }, { 132, "8..S..8...S.8S..8..S..8...S.8SS.", k19_2 }, { 133, "8...8...8...8...8...8...8...8...", k19_3 }, { 148, "8m6m8m6m8m6m8m6m8m6m8m6m8m6m8m6m", k19_4 }, { 169, "8...8...8...8...8...8...8...8...", k19_5 }, { 166, "...7..7....7..7....7..7....7..7.", k19_6 }, { 151, "..8...8...8...8...8...8...8...8.", k19_7 } } },
+    { "Goblet", "Darbuka, riq and a lot of fingers", 2, 1.702f, 1, 1e-09f, { 0, 0, 0 }, g20, m20, { { 134, "8.......8.......8.......8.......", k20_0 }, { 135, "..8iii8i..8ii.8i..8iii8i..8i8i8t", k20_1 }, { 144, "8.i.8.i.8.i.8.i.8.i.8.i.8.i.8.iS", k20_2 }, { 171, "8..8..8.8..8..8.8..8..8.8..8..8.", k20_3 }, { 136, "8..i..8.....8...8..i..8.....8...", k20_4 }, { 168, "....8.......8.......8.......8...", k20_5 }, { 139, "......7...............7.........", k20_6 }, { 148, "m6m6m6m6m6m6m6m6m6m6m6m6m6m6m6m6", k20_7 } } },
+    { "Funk congas", "Wah guitar not included", 3, 0.885f, 1, 0.1f, { 0, 0.35f, 0.1f }, g21, m21, { { 128, "m.8.S.i8.im.S.88m.8.S.i8.im.S8.8", k21_0 }, { 127, "8.......8.......8.........8.....", k21_1 }, { 148, "8m6m8m6m8m6m8m6m8m6m8m6m8m6m8m6m", k21_2 }, { 152, "....8.......8.......8.......8...", k21_3 }, { 169, "8...5...8...5...8...5...8...5...", k21_4 }, { 166, ".......3.3.....3.......3.3.3...3", k21_5 }, { 156, "..........6...............6.....", k21_6 }, { 161, "8.5.8.5.8.5.8.5.8.5.8.5.8.5.8.5.", k21_7 } } },
+    { "Blaxploitation", "A car chase with a tambourine", 3, 0.637f, 1, 1e-09f, { 0, 0.5f, 0.15f }, g22, m22, { { 151, "8i6i8i6i8i6i8i6i8i6i8i6i8i6i8i6i", k22_0 }, { 128, "8.im8.Si.8im8.S.8.im8.Si.8im8.SF", k22_1 }, { 130, "....i8....i8....i.8...i8....8i8t", k22_2 }, { 127, "8.........8.....8.........8..8..", k22_3 }, { 162, "8...8...8...8...8...8...8...8...", k22_4 }, { 172, "8...............................", k22_5 }, { 168, "....7.......7.......7.......7...", k22_6 }, { 153, "..........8...............8.....", k22_7 } } },
+    { "Dusty crate", "A percussion break off the end of side two", 3, 0.991f, 1, 0.22f, { -2, 0.65f, 0.4f }, g23, m23, { { 137, "8.........8.....8......8..8.....", k23_0 }, { 138, "....8..i.i..8..i....8..i.i..8.i.", k23_1 }, { 148, "8m6m8m6m8m6m8m6m8m6m8m6m8m6m8m6m", k23_2 }, { 128, "..m...m8......m...m...m8....8.m.", k23_3 }, { 157, "......7.......7.......7.......7.", k23_4 }, { 152, "............7...............7...", k23_5 }, { 96, "8...............8...............", k23_6 }, { 158, "..6...6...6...6...6...6...6...6.", k23_7 } } },
+    { "Second line", "Following a brass band that has already turned the corner", 3, 1.175f, 1, 0.3f, { 0, 0, 0 }, g24, m24, { { 141, "8..8..8...8.8...8..8..8...8.8...", k24_0 }, { 166, "5.3553.5.35.5.355.3553.5.35.5.3t", k24_1 }, { 151, "8.6.8.6.8.6.8.6.8.6.8.6.8.6.8.6.", k24_2 }, { 169, "8..8..8...8.8...8..8..8...8.8...", k24_3 }, { 168, "....6.......6.......6.......6...", k24_4 }, { 155, "........................8.8.8...", k24_5 }, { 136, "..i..i..i..i..i...i..i..i..i..i.", k24_6 }, { 158, "..8..8..8..8..8...8..8..8..8..8.", k24_7 } } },
+    { "Hip-hop kitchen", "Lap, table, spoons, tape recorder", 3, 1.340f, 1, 0.34f, { -1, 0.7f, 0.45f }, g25, m25, { { 14, "8.....8...8.....8......8..8.....", k25_0 }, { 140, "....8.......8..i....8.......8.i.", k25_1 }, { 158, "8.5.8.5.8.5.8.5.8.5.8.5.8.5.8.58", k25_2 }, { 168, "....6.......6.......6.......6...", k25_3 }, { 45, "..........7...............7.....", k25_4 }, { 149, "m5m5m5m5m5m5m5m5m5m5m5m5m5m5m5m5", k25_5 }, { 28, "..3...3...3...33..3...3...3...33", k25_6 }, { 96, "8...............8...............", k25_7 } } },
+    { "Breakbeat hands", "What a hand drummer plays over somebody else’s break", 3, 1.094f, 1, 0.08f, { 2, 0.4f, 0.2f }, g26, m26, { { 132, "8.i.S.i.8.8.S.i.8.i.S.i88.8.S.iS", k26_0 }, { 133, "8.........8.....8.........8.....", k26_1 }, { 150, "8...8...8...8...8...8...8...8...", k26_2 }, { 148, "m6m6m6m6m6m6m6m6m6m6m6m6m6m6m6m6", k26_3 }, { 169, "......7.......7.......7.......7.", k26_4 }, { 156, "....6.......6.......6.......6...", k26_5 }, { 129, "..........S.i8............S.i88F", k26_6 }, { 152, "............................8...", k26_7 } } },
+    { "Terrace congas", "Open air, four to the floor, no hurry", 4, 1.118f, 1, 0.12f, { 0, 0, 0 }, g27, m27, { { 128, "..m8..m.8.m8..8...m8..m.8.m8.S8.", k27_0 }, { 127, "8......8....8...8......8....8...", k27_1 }, { 148, "6m8m6m8m6m8m6m8m6m8m6m8m6m8m6m8m", k27_2 }, { 151, "..8...8...8...8...8...8...8...8.", k27_3 }, { 168, "....8.......8.......8.......8...", k27_4 }, { 169, "..............6...............6.", k27_5 }, { 153, "..........8...............8.....", k27_6 }, { 162, "................................", k27_7 } } },
+    { "Basement bongos", "Low ceiling, one bulb, two bongos", 4, 1.331f, 1, 0.18f, { 0, 0, 0 }, g28, m28, { { 130, "8.i8.i8.8.i8.i8.8.i8.i8.8.i8.S8.", k28_0 }, { 131, "......8.......8.......8......8..", k28_1 }, { 148, "..8...8...8...8...8...8...8...8.", k28_2 }, { 161, "8.6.8.6.8.6.8.6.8.6.8.6.8.6.8.6.", k28_3 }, { 137, "8...8...8...8...8...8...8...8...", k28_4 }, { 156, "....7..5....7.......7..5....7.5.", k28_5 }, { 15, "......7.....7.........7.....7...", k28_6 }, { 139, "..............8...............8.", k28_7 } } },
+    { "Skippy hands", "Garage shuffle, played rather than programmed", 4, 1.455f, 1, 0.42f, { 0, 0, 0 }, g29, m29, { { 148, "8m.68m.68m.68m.68m.68m.68m.68m.S", k29_0 }, { 156, "....8.......8..5....8.......8...", k29_1 }, { 128, ".......8..m8.......m...8..m8..8.", k29_2 }, { 157, "...6..6....6.......6..6....6..6.", k29_3 }, { 127, "8.........8.....8.........8.....", k29_4 }, { 161, "..8...8...8...8...8...8...8...8t", k29_5 }, { 152, "............7...............7...", k29_6 }, { 158, ".......5.......5.......5.......5", k29_7 } } },
+    { "Desert techno", "Frame drums and a long way to the next light", 4, 1.385f, 1, 1e-09f, { 0, 0, 0 }, g30, m30, { { 9, "8...8...8...8...8...8...8...8...", k30_0 }, { 135, "..8..i8...8.i.8...8..i8...8.i8i8", k30_1 }, { 134, "......8.......8.......8......8..", k30_2 }, { 149, "m8m8m8m8m8m8m8m8m8m8m8m8m8m8m8m8", k30_3 }, { 171, "........8...............8.......", k30_4 }, { 139, "............7...............7...", k30_5 }, { 150, "....8.......8.......8.......8...", k30_6 }, { 136, "i.i.i.i.i.i.i.i.i.i.i.i.i.i.i.i.", k30_7 } } },
+    { "Courtyard", "Congas, bongos and a shaker, all in one circle", 5, 1.755f, 1, 1e-09f, { 0, 0, 0 }, g31, m31, { { 0, "..............7.", k31_0 }, { 1, "....7.......7.7.", k31_1 }, { 2, "..6.......6..6..", k31_2 }, { 3, "4..4.4..4..4....", k31_3 }, { 4, "6.454.56.454.545", k31_4 }, { 54, "8364836483648365", k31_5 }, { 15, "8..8..8...8.8...", k31_6 }, { 29, "7...7...7...7...", k31_7 } } },
+    { "Night market", "Djembes and bells, leaning forward", 5, 1.561f, 1, 0.2f, { 0, 0, 0 }, g32, m32, { { 6, "8.....8...8.....", k32_0 }, { 7, "...7.7...7.7..7.", k32_1 }, { 71, "....7.......7..5", k32_2 }, { 8, "..........7.....", k32_3 }, { 30, "8.5.8.55", k32_4 }, { 31, "..7...7.", k32_5 }, { 55, "64646464", k32_6 }, { 68, "............6.6.", k32_7 } } },
+    { "Six by eight", "Rolls round in threes", 5, 0.889f, 2, 1e-09f, { 0, 0, 0 }, g33, m33, { { 6, "8.....5.....", k33_0 }, { 0, "..7..7..7.57", k33_1 }, { 1, "....6.6...6.", k33_2 }, { 2, "...8.....8..", k33_3 }, { 30, "8.8.88.8.8.8", k33_4 }, { 56, "844844844844", k33_5 }, { 14, "......6.....", k33_6 }, { 27, ".5?.5?.5?.5?", k33_7 } } },
+    { "Tabla circle", "Fast fingers, two drums", 5, 1.214f, 1, 1e-09f, { 0, 0, 0 }, g34, m34, { { 11, "8.....6.8...6...", k34_0 }, { 10, "..8.8..8..8.8t8.", k34_1 }, { 126, ".4.4.44..4.4..44", k34_2 }, { 9, "8...............", k34_3 }, { 69, "............6...", k34_4 }, { 82, "7...............................", k34_5 }, { 55, "..5...5...5...5.", k34_6 }, { 15, "................", k34_7 } } },
+    { "Kitchen table", "Whatever was in reach", 5, 2.323f, 1, 0.3f, { 0, 0, 0 }, g35, m35, { { 14, "8..5..8...5.....", k35_0 }, { 23, "....8.......8...", k35_1 }, { 45, "..6...6..6...6..", k35_2 }, { 28, "535353535353535r", k35_3 }, { 62, "6.4.6.4.6.4.6.4.", k35_4 }, { 47, ".......6.......6", k35_5 }, { 44, "8...............", k35_6 }, { 72, "........8.......", k35_7 } } },
+    { "Campfire", "Claps, a box and somebody humming", 5, 1.760f, 1, 0.15f, { 0, 0, 0 }, g36, m36, { { 24, "8.....8...8.....", k36_0 }, { 25, "....8.......8..4", k36_1 }, { 67, "....6.......6...", k36_2 }, { 126, "..4..4...4.4..4.", k36_3 }, { 54, "7474747474747474", k36_4 }, { 69, "..........6.....", k36_5 }, { 83, "6.......5..4....", k36_6 }, { 76, "8.......8.......", k36_7 } } },
+    { "Seed and bead", "Nothing but shakers, moving", 6, 1.643f, 1, 1e-09f, { 0, 0, 0 }, g37, m37, { { 54, "8364836483648364", k37_0 }, { 56, "..7...7...7...7.", k37_1 }, { 55, "4.4.4.4.4.4.4.4.", k37_2 }, { 58, "....7.......7...", k37_3 }, { 61, "6..6..6.6..6..6.", k37_4 }, { 92, "888888888888888t", k37_5 }, { 60, ".......6.......6", k37_6 }, { 59, "8...............", k37_7 } } },
+    { "Tops for anything", "Ticks and shakes that stay out of the way", 6, 2.438f, 1, 1e-09f, { 0, 0, 0 }, g38, m38, { { 92, "858585858585858r", k38_0 }, { 54, "..7...7...7...7.", k38_1 }, { 91, "8..8..8...8.8...", k38_2 }, { 70, "....8.......8...", k38_3 }, { 90, ".5.5.5.5.5.5.5.5", k38_4 }, { 96, "8...............", k38_5 }, { 63, "............7...", k38_6 }, { 97, "......5.......5.", k38_7 } } },
+    { "Five against four", "Every lane is its own length", 6, 1.818f, 1, 1e-09f, { 0, 0, 0 }, g39, m39, { { 55, "8.4.5", k39_0 }, { 54, "74547454", k39_1 }, { 92, "8..", k39_2 }, { 27, "7..5..4", k39_3 }, { 33, "8....5.", k39_4 }, { 15, "8.....8....", k39_5 }, { 125, "7.........7..", k39_6 }, { 92, "8585", k39_7 } } },
+    { "Rain on the roof", "Loose, light and everywhere", 6, 3.604f, 1, 1e-09f, { 0, 0, 0 }, g40, m40, { { 57, "8...............................", k40_0 }, { 52, "..5...4....6..", k40_1 }, { 52, "...5....3...6...", k40_2 }, { 96, "6...6...", k40_3 }, { 92, "??5??5??", k40_4 }, { 49, "..........6.....", k40_5 }, { 60, "....5.......5...", k40_6 }, { 51, "7.....6.........", k40_7 } } },
+    { "Warehouse one", "Rolling, with metal round the edges", 7, 1.532f, 1, 0.15f, { 0, 0, 0 }, g41, m41, { { 106, "..7..7....7..7..", k41_0 }, { 17, "......7.......7.", k41_1 }, { 66, "....8.......8...", k41_2 }, { 54, "8385838583858385", k41_3 }, { 56, "..8...8...8...8.", k41_4 }, { 36, "...........6....", k41_5 }, { 126, ".4..4..4.4..4..4", k41_6 }, { 103, ".......7........", k41_7 } } },
+    { "Two step", "Skips where you expect it to land", 7, 2.500f, 1, 0.55f, { 0, 0, 0 }, g42, m42, { { 69, "....8.......8...", k42_0 }, { 22, "...7..7....7..7.", k42_1 }, { 54, "8.48.48.48.48.4.", k42_2 }, { 92, "..8...8...8..r8.", k42_3 }, { 16, ".......6......6.", k42_4 }, { 45, "..........6.....", k42_5 }, { 126, "4..4.....4..4...", k42_6 }, { 99, "......7.........", k42_7 } } },
+    { "Sunday disco", "Cowbell, tambourine, congas", 7, 1.428f, 1, 1e-09f, { 0, 0, 0 }, g43, m43, { { 29, "8.5.8.55.5.58.5.", k43_0 }, { 58, "..8...8...8...8.", k43_1 }, { 1, "7..7..7.7.7..7.7", k43_2 }, { 0, "......7.......77", k43_3 }, { 67, "....8.......8...", k43_4 }, { 54, "8484848484848484", k43_5 }, { 105, "..............7r", k43_6 }, { 32, "8.......5.......", k43_7 } } },
+    { "Basement", "Low light, dub echo", 7, 2.523f, 1, 0.25f, { 0, 0, 0 }, g44, m44, { { 66, "....7.......7...", k44_0 }, { 18, "7..7..7...7.7...", k44_1 }, { 55, "..6...6...6...6.", k44_2 }, { 37, "..........7.....", k44_3 }, { 98, ".5...5...5.5...5", k44_4 }, { 92, "7474747474747474", k44_5 }, { 40, "7.....................5.........", k44_6 }, { 26, "............5...", k44_7 } } },
+    { "Sliding doors", "Auto pan doing the work", 7, 1.519f, 1, 1e-09f, { 0, 0, 0 }, g45, m45, { { 56, "8585858585858585", k45_0 }, { 16, "8..8..8...8.8...", k45_1 }, { 103, "..6...6...6...6.", k45_2 }, { 107, "8...............", k45_3 }, { 66, "....8.......8...", k45_4 }, { 106, "7....7....7..7..", k45_5 }, { 63, "......7.......7.", k45_6 }, { 104, "..........6...5.", k45_7 } } },
+    { "Corner store", "Snaps, blocks and bottle taps", 8, 2.006f, 1, 1e-09f, { 0, 0, 0 }, g46, m46, { { 70, "........8.......", k46_0 }, { 22, "......7....7..r.", k46_1 }, { 17, "7..7..7.....7...", k46_2 }, { 45, "....6.....6...6.", k46_3 }, { 92, "8.8.8.t.8.8.8.8q", k46_4 }, { 98, "...6.........6..", k46_5 }, { 76, "8.........8.....", k46_6 }, { 79, "8...............................", k46_7 } } },
+    { "Ice cold", "Glass percussion at half time", 8, 1.791f, 1, 1e-09f, { 0, 0, 0 }, g47, m47, { { 49, "8.5.8..58.5.8.r.", k47_0 }, { 44, "8.......5.......", k47_1 }, { 66, "........8.......", k47_2 }, { 50, "......7......7..", k47_3 }, { 51, "7..7..7...7.....", k47_4 }, { 91, "88888t8888888q88", k47_5 }, { 48, "............6...", k47_6 }, { 52, "..........6.....", k47_7 } } },
+    { "Block party", "Buckets, claps and a cowbell in triplets", 8, 1.598f, 1, 1e-09f, { 0, 0, 0 }, g48, m48, { { 124, "8..8..8.8...8.t.", k48_0 }, { 67, "....8.......8...", k48_1 }, { 29, "8..5..8..5..8.5.", k48_2 }, { 37, "...6.....6.....6", k48_3 }, { 3, "5.55.55.5.55.5t5", k48_4 }, { 64, "..7...7...7...7.", k48_5 }, { 73, ".......7........", k48_6 }, { 105, "............7.77", k48_7 } } },
+    { "Halftime ghosts", "Mostly space", 8, 1.976f, 1, 1e-09f, { 0, 0, 0 }, g49, m49, { { 23, "8.....5.........", k49_0 }, { 75, "........8.......", k49_1 }, { 126, "...4.4.....4.4r.", k49_2 }, { 97, "8.8.8.8t8.8.8.8q", k49_3 }, { 122, "....6.......6...", k49_4 }, { 88, "7.........5.....", k49_5 }, { 99, "..........7.....", k49_6 }, { 43, "..............7.", k49_7 } } },
+    { "Amen in the attic", "A break made of boxes and boards", 9, 1.368f, 1, 0.1f, { 0, 0, 0 }, g50, m50, { { 24, "8.8.......88....", k50_0 }, { 25, "....8..5.5..8..5", k50_1 }, { 92, "8.8.8.8.8.8.8.8.", k50_2 }, { 126, ".5.5.5..5.5..5.5", k50_3 }, { 72, "...........8....", k50_4 }, { 42, "..............7.", k50_5 }, { 16, "..6.....6.......", k50_6 }, { 26, "8...............................", k50_7 } } },
+    { "Jungle floor", "Congas chopped at speed", 9, 0.881f, 1, 1e-09f, { 0, 0, 0 }, g51, m51, { { 0, "8..7..7.8..7.7.7", k51_0 }, { 1, "..7.7..7..7.7r7.", k51_1 }, { 2, "....8.......8..r", k51_2 }, { 6, "8.........8.....", k51_3 }, { 55, "8484848484848484", k51_4 }, { 12, "..............7t", k51_5 }, { 31, "7..7..7.........", k51_6 }, { 27, ".5?.5?..5?.5?..5", k51_7 } } },
+    { "Battle feet", "Footwork: toms and claps tumbling in threes", 9, 0.970f, 1, 1e-09f, { 0, 0, 0 }, g52, m52, { { 105, "8..8..8..8..8.8.", k52_0 }, { 106, "..7..7..7..7..77", k52_1 }, { 66, "........8.......", k52_2 }, { 97, "8888888888888888", k52_3 }, { 101, "......6.......6.", k52_4 }, { 103, "...6..6..6......", k52_5 }, { 3, "8.88.88.8.88.88.", k52_6 }, { 70, "....6.......6..6", k52_7 } } },
+    { "Broken stairs", "Falls down them, lands on its feet", 9, 1.675f, 1, 0.35f, { 0, 0, 0 }, g53, m53, { { 14, "8...8.......8...", k53_0 }, { 71, "....8.......8...", k53_1 }, { 53, "8.............7.", k53_2 }, { 125, "..7..7....7..7..", k53_3 }, { 92, "8r8.8.8r8.8.8r8.", k53_4 }, { 26, "......6.........", k53_5 }, { 121, "..............7.", k53_6 }, { 76, "..........8.....", k53_7 } } },
+    { "Footprints", "Brushes, boots and breath, very fast", 9, 1.483f, 1, 1e-09f, { 0, 0, 0 }, g54, m54, { { 76, "8.....8...8.....", k54_0 }, { 65, "....8.......8...", k54_1 }, { 60, "..6...6...6...6.", k54_2 }, { 92, "8585858585858585", k54_3 }, { 122, "8.......8.......", k54_4 }, { 74, "..........7..7..", k54_5 }, { 126, ".4.4..4..4.4..44", k54_6 }, { 64, "..............6.", k54_7 } } },
+    { "Night shift", "A factory keeping time", 10, 1.195f, 1, 1e-09f, { 0, 0, 0 }, g55, m55, { { 114, "8.........8.....", k55_0 }, { 35, "....7.......7...", k55_1 }, { 95, "........7.......", k55_2 }, { 97, "8585858585858585", k55_3 }, { 34, "..............7.", k55_4 }, { 119, "..6..6....6..6..", k55_5 }, { 36, ".......6........", k55_6 }, { 115, "8...............", k55_7 } } },
+    { "Scrapyard", "Everything is a drum if you hit it", 10, 1.116f, 1, 1e-09f, { 0, 0, 0 }, g56, m56, { { 39, "8...............", k56_0 }, { 37, "..7..7....7.7...", k56_1 }, { 38, "....8.......8...", k56_2 }, { 42, "..............7.", k56_3 }, { 43, "8.......8.......", k56_4 }, { 35, "7..7......7..7..", k56_5 }, { 93, ".5.55.5..5.55.5r", k56_6 }, { 124, "8.....8.8.......", k56_7 } } },
+    { "Server room", "Relays, data and a hum", 10, 1.263f, 1, 1e-09f, { 0, 0, 0 }, g57, m57, { { 97, "8.88.8.88.88.8q.", k57_0 }, { 109, "......7.....7...", k57_1 }, { 91, "8888888888888t8q", k57_2 }, { 108, "8..7..7...8.....", k57_3 }, { 75, "....8.......8...", k57_4 }, { 112, "..........6.....", k57_5 }, { 115, "8.......8.......", k57_6 }, { 100, "....6...........", k57_7 } } },
+    { "Clockmaker", "A hundred clocks, one of them right", 10, 3.582f, 1, 1e-09f, { 0, 0, 0 }, g58, m58, { { 90, "8.5.8.5.8.5.8.5.", k58_0 }, { 90, "7..5..7..5..", k58_1 }, { 33, "8....", k58_2 }, { 95, "............7...", k58_3 }, { 84, "6..5..4...5.....", k58_4 }, { 28, ".4.4.4.4", k58_5 }, { 116, "8...............................", k58_6 }, { 23, "8.......6.......", k58_7 } } },
+    { "Steam", "Breath and pressure, slow pistons", 10, 1.245f, 1, 1e-09f, { 0, 0, 0 }, g59, m59, { { 115, "8.......8.......", k59_0 }, { 122, "....8.......8...", k59_1 }, { 63, "..6...6...6...6.", k59_2 }, { 34, "............8...", k59_3 }, { 99, "..........7..7..", k59_4 }, { 119, "7..7..7.........", k59_5 }, { 123, "........8.......", k59_6 }, { 97, "8.8.8.8.8.8.8.8r", k59_7 } } },
+    { "Cave", "Drops and bowls in a very large hole", 11, 0.658f, 1, 1e-09f, { 0, 0, 0 }, g60, m60, { { 52, "8.....5...4.....", k60_0 }, { 118, "8...............................", k60_1 }, { 82, "........6.......", k60_2 }, { 125, "....6.....5.....", k60_3 }, { 41, "................8...............", k60_4 }, { 122, "..........5.....", k60_5 }, { 6, "8......6........", k60_6 }, { 48, "..............5.", k60_7 } } },
+    { "Slow weather", "Long shapes that drift across", 11, 2.054f, 1, 1e-09f, { 0, 0, 0 }, g61, m61, { { 57, "8...............................", k61_0 }, { 9, "8.........5.....", k61_1 }, { 85, "8...................6...........", k61_2 }, { 46, "........7.......", k61_3 }, { 81, "8...............", k61_4 }, { 65, "....5.......5...", k61_5 }, { 120, "..............5.", k61_6 }, { 126, "..5..5....5..5..", k61_7 } } },
+    { "Through the wall", "Next door is having a better time", 11, 1.227f, 1, 1e-09f, { 0, 0, 0 }, g62, m62, { { 76, "8...8...8...8...", k62_0 }, { 66, "....8.......8...", k62_1 }, { 0, "..7..7....7.7...", k62_2 }, { 114, "..........7.....", k62_3 }, { 96, "8...............", k62_4 }, { 26, "......5.........", k62_5 }, { 23, "............5.5.", k62_6 }, { 115, "8.......8.......", k62_7 } } },
+    { "Insect choir", "Small, dry and everywhere at once", 11, 1.939f, 1, 1e-09f, { 0, 0, 0 }, g63, m63, { { 95, "8....5..", k63_0 }, { 100, "6.....", k63_1 }, { 63, "..7....", k63_2 }, { 98, "7..5.", k63_3 }, { 97, "8.5.5.5", k63_4 }, { 99, ".....6...", k63_5 }, { 104, "6..........", k63_6 }, { 92, "555", k63_7 } } },
+    { "Inside the piano", "Strings, bolts and the lid", 11, 1.753f, 1, 1e-09f, { 0, 0, 0 }, g64, m64, { { 88, "8.....6...5.....", k64_0 }, { 87, "..5..7....5.....", k64_1 }, { 116, "........7.......", k64_2 }, { 72, "....7.......7...", k64_3 }, { 117, "..............7.", k64_4 }, { 28, "7.5.7.55.7.5.7.5", k64_5 }, { 126, ".5.5..5..5.5..5.", k64_6 }, { 111, "......6.........", k64_7 } } },
+    { "Gamelan hour", "Bars that answer each other", 12, 1.758f, 1, 1e-09f, { 0, 0, 0 }, g65, m65, { { 86, "8...5...8...5...", k65_0 }, { 86, "..7...7...7.7...", k65_1 }, { 86, ".....6.......6..", k65_2 }, { 41, "8...............................", k65_3 }, { 82, "..........5.....", k65_4 }, { 19, "8..6..8...6.....", k65_5 }, { 18, "....7.......7...", k65_6 }, { 55, "..5...5...5...5.", k65_7 } } },
+    { "Thumb piano", "A little tune that never quite ends", 12, 2.266f, 1, 1e-09f, { 0, 0, 0 }, g66, m66, { { 83, "8.....6.....", k66_0 }, { 83, "..7.....6...", k66_1 }, { 83, "....7..6..", k66_2 }, { 83, ".....6......7...", k66_3 }, { 54, "84848484", k66_4 }, { 14, "8.....8...8.....", k66_5 }, { 69, "....7.......7...", k66_6 }, { 83, "........................7...5...", k66_7 } } },
+    { "Steel sunrise", "Pans and congas by the water", 12, 1.615f, 1, 0.1f, { 0, 0, 0 }, g67, m67, { { 40, "8..6..8...6..6..", k67_0 }, { 40, "..7..7....7.7...", k67_1 }, { 40, "......6.......6.", k67_2 }, { 0, "8.....7...7.....", k67_3 }, { 1, "...6.6.....6.6..", k67_4 }, { 56, "8485848584858485", k67_5 }, { 15, "8..8..8...8.8...", k67_6 }, { 32, "..8...8...8...8.", k67_7 } } },
+    { "Glass garden", "Bells, bowls and glass in one key", 12, 3.267f, 1, 1e-09f, { 0, 0, 0 }, g68, m68, { { 44, "8.......6.......", k68_0 }, { 78, "..6..5....6.....", k68_1 }, { 82, "....7.......5...", k68_2 }, { 84, "......5..4.5....", k68_3 }, { 52, "..........6.....", k68_4 }, { 92, "75757575", k68_5 }, { 81, "8...............................", k68_6 }, { 45, "....5.......5..5", k68_7 } } },
+    { "Log line", "Log drums with a walking bass", 12, 1.275f, 1, 0.2f, { 0, 0, 0 }, g69, m69, { { 19, "8..7..8.........", k69_0 }, { 19, "..........8..7..", k69_1 }, { 19, "......7.......7.", k69_2 }, { 22, "....8.......8...", k69_3 }, { 55, "8484848484848484", k69_4 }, { 18, "..6..6....6.....", k69_5 }, { 27, ".......6.......6", k69_6 }, { 126, ".4..4..4.4..4..4", k69_7 } } },
+    { "Blank table", "Eight plain sounds and no loop, to start from", 5, 1.000f, 1, 1e-09f, { 0, 0, 0 }, g70, m70, { { 0, "........", k70_0 }, { 4, "........", k70_1 }, { 16, "........", k70_2 }, { 29, "........", k70_3 }, { 54, "........", k70_4 }, { 66, "........", k70_5 }, { 32, "........", k70_6 }, { 101, "........", k70_7 } } },
+}; constexpr int NumKits = 71;
 
 inline void setName (char* to, const char* n) { int i = 0; for (; n[i] && i < 23; ++i) to[i] = n[i]; for (; i < 24; ++i) to[i] = 0; }
-inline void useSound (State& s, int pad, int i) { const Sound& q = kSound[clampi (i, 0, NumSounds - 1)]; const float lv = s.v[pad][Level], pn = s.v[pad][Pan]; for (int k = 0; k < NP; ++k) s.v[pad][k] = kPar[k].def; s.v[pad][Level] = lv; s.v[pad][Pan] = pn; for (const float* f = q.set; f[0] >= 0; f += 2) s.v[pad][(int) f[0]] = f[1]; s.trim[pad] = q.trim; setName (s.name[pad], q.name); }
-inline Step stepOf (char c) { Step q; if (c >= '1' && c <= '9') q.vel = (unsigned char) ((c - '0') * 14); else if (c == 'r' || c == 't' || c == 'q') { q.vel = 96; q.roll = c == 'r' ? 2 : c == 't' ? 3 : 4; } else if (c == '?') { q.vel = 62; q.chance = 50; } return q; }
-inline void useKit (State& s, int i) { const Kit& q = kKit[clampi (i, 0, NumKits - 1)]; s = State(); for (int p = 0; p < Pads; ++p) { const Lane& l = q.l[p]; useSound (s, p, l.sound); for (const float* f = l.set; f[0] >= 0; f += 2) s.v[p][(int) f[0]] = f[1]; int n = 0; for (; l.steps[n] && n < Steps; ++n) s.p.s[p][n] = stepOf (l.steps[n]); s.p.len[p] = (unsigned char) (n ? n : 16); } for (const float* f = q.glo; f[0] >= 0; f += 2) s.g[(int) f[0]] = f[1]; for (const float* f = q.mac; f[0] >= 0; f += 2) s.m[(int) f[0]] = f[1]; for (int p = 0; p < Pads; ++p) s.trim[p] *= q.trim; s.p.rate = q.rate; s.p.swing = q.swing; s.p.seed = (unsigned) i + 1; }
+inline void useSound (State& s, int pad, int i) { const Sound& q = kSound[clampi (i, 0, NumSounds - 1)]; const float lv = s.v[pad][Level], pn = s.v[pad][Pan]; for (int k = 0; k < NP; ++k) s.v[pad][k] = kPar[k].def; s.v[pad][Level] = lv; s.v[pad][Pan] = pn; s.body[pad] = 0; for (const float* f = q.set; f[0] >= 0; f += 2) { if ((int) f[0] == NP) s.body[pad] = f[1]; else s.v[pad][(int) f[0]] = f[1]; } s.trim[pad] = q.trim; setName (s.name[pad], q.name); }
+inline Step stepOf (char c) { Step q; if (c >= '1' && c <= '9') q.vel = (unsigned char) ((c - '0') * 14); else if (c == 'r' || c == 't' || c == 'q') { q.vel = 96; q.roll = c == 'r' ? 2 : c == 't' ? 3 : 4; } else if (c == '?') { q.vel = 62; q.chance = 50; } else if (c == 'S' || c == 's') { q.vel = c == 'S' ? 112 : 74; q.art = StSlap; } else if (c == 'M' || c == 'm') { q.vel = c == 'M' ? 104 : 78; q.art = StMuted; } else if (c == 'i') { q.vel = 84; q.art = StTip; } else if (c == 'F' || c == 'f') { q.vel = c == 'F' ? 112 : 80; q.roll = 2; q.art = StSlap; } return q; }
+inline void useKit (State& s, int i) { const Kit& q = kKit[clampi (i, 0, NumKits - 1)]; s = State(); for (int p = 0; p < Pads; ++p) { const Lane& l = q.l[p]; useSound (s, p, l.sound); for (const float* f = l.set; f[0] >= 0; f += 2) { if ((int) f[0] == NP) s.body[p] = f[1]; else s.v[p][(int) f[0]] = f[1]; } int n = 0; for (; l.steps[n] && n < Steps; ++n) s.p.s[p][n] = stepOf (l.steps[n]); s.p.len[p] = (unsigned char) (n ? n : 16); } for (const float* f = q.glo; f[0] >= 0; f += 2) s.g[(int) f[0]] = f[1]; for (const float* f = q.mac; f[0] >= 0; f += 2) s.m[(int) f[0]] = f[1]; for (int p = 0; p < Pads; ++p) s.trim[p] *= q.trim; s.p.rate = q.rate; s.p.swing = q.swing; for (int k = 0; k < 3; ++k) s.rec[k] = q.rec[k]; s.p.seed = (unsigned) i + 1; }
 } // namespace cl

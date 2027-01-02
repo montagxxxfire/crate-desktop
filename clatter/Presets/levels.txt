@@ -125,43 +125,120 @@ Drain	0.857
 Plastic bucket	0.907
 Bones	2.806
 Ghost note	5.960
-kit Courtyard	1.727
-kit Night market	1.565
+Tumba	1.120
+Conga	1.109
+Quinto	1.066
+Macho	1.332
+Hembra	1.173
+Djembe	1.059
+Dunun	0.736
+Darbuka dum	1.116
+Darbuka tek	1.135
+Bodhran	0.912
+Cajon	1.039
+Cajon corner	1.584
+Udu	1.605
+Lap slap	1.713
+Surdo	0.760
+Repinique	1.017
+Tamborim	0.695
+Pandeiro	0.681
+Timbale shell	1.647
+Timbale head	0.830
+Cuica	1.244
+Shaker	0.273
+Caxixi	0.440
+Shekere	0.207
+Tambourine shake	1.108
+Tambourine hit	0.650
+Guiro short	4.716
+Guiro long	3.201
+Stick click	2.645
+Cross-stick	1.836
+Woodblock, real	2.256
+Spoons	1.754
+Castanets	2.976
+Hat with a foot	1.380
+Hat with a stick	1.562
+Ride cup	0.651
+Ride tip	0.684
+Brush tap	1.989
+Brush sweep	1.162
+Snare ghost	1.182
+Snare rim	0.360
+Room clap	2.670
+Cowbell, open	1.576
+Gankogui	1.001
+Finger cymbals	0.816
+Vibraslap	1.996
+kit Conga break	0.817
+kit Bongo roller	0.928
+kit Amen corner	0.838
+kit Dubplate hands	1.019
+kit Warehouse parade	0.830
+kit Late sway	0.878
+kit Rainy pressure	1.343
+kit Tear-out tops	1.490
+kit Tumbao	1.521
+kit Martillo	1.493
+kit Cascara	1.514
+kit Guaguanco	1.288
+kit Batucada	1.308
+kit Bossa afternoon	1.822
+kit Flamenco floor	1.411
+kit Djembe circle	0.959
+kit Six-eight bell	0.737
+kit Lagos traffic	1.003
+kit Kingston yard	1.119
+kit Soca wagon	1.089
+kit Goblet	1.702
+kit Funk congas	0.885
+kit Blaxploitation	0.637
+kit Dusty crate	0.991
+kit Second line	1.175
+kit Hip-hop kitchen	1.340
+kit Breakbeat hands	1.094
+kit Terrace congas	1.118
+kit Basement bongos	1.331
+kit Skippy hands	1.455
+kit Desert techno	1.385
+kit Courtyard	1.755
+kit Night market	1.561
 kit Six by eight	0.889
-kit Tabla circle	1.213
-kit Kitchen table	2.268
-kit Campfire	1.753
-kit Seed and bead	1.659
-kit Tops for anything	2.464
-kit Five against four	1.798
-kit Rain on the roof	3.692
-kit Warehouse one	1.555
-kit Two step	2.539
-kit Sunday disco	1.413
-kit Basement	2.499
-kit Sliding doors	1.518
-kit Corner store	1.988
-kit Ice cold	1.838
-kit Block party	1.608
-kit Halftime ghosts	1.964
-kit Amen in the attic	1.410
-kit Jungle floor	0.888
-kit Battle feet	0.985
-kit Broken stairs	1.656
-kit Footprints	1.464
-kit Night shift	1.196
-kit Scrapyard	1.139
-kit Server room	1.271
-kit Clockmaker	3.635
-kit Steam	1.236
-kit Cave	0.650
-kit Slow weather	2.060
-kit Through the wall	1.226
-kit Insect choir	1.986
-kit Inside the piano	1.737
-kit Gamelan hour	1.729
-kit Thumb piano	2.263
-kit Steel sunrise	1.620
-kit Glass garden	3.264
-kit Log line	1.274
+kit Tabla circle	1.214
+kit Kitchen table	2.323
+kit Campfire	1.760
+kit Seed and bead	1.643
+kit Tops for anything	2.438
+kit Five against four	1.818
+kit Rain on the roof	3.604
+kit Warehouse one	1.532
+kit Two step	2.500
+kit Sunday disco	1.428
+kit Basement	2.523
+kit Sliding doors	1.519
+kit Corner store	2.006
+kit Ice cold	1.791
+kit Block party	1.598
+kit Halftime ghosts	1.976
+kit Amen in the attic	1.368
+kit Jungle floor	0.881
+kit Battle feet	0.970
+kit Broken stairs	1.675
+kit Footprints	1.483
+kit Night shift	1.195
+kit Scrapyard	1.116
+kit Server room	1.263
+kit Clockmaker	3.582
+kit Steam	1.245
+kit Cave	0.658
+kit Slow weather	2.054
+kit Through the wall	1.227
+kit Insect choir	1.939
+kit Inside the piano	1.753
+kit Gamelan hour	1.758
+kit Thumb piano	2.266
+kit Steel sunrise	1.615
+kit Glass garden	3.267
+kit Log line	1.275
 kit Blank table	1.000

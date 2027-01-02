@@ -18,18 +18,18 @@ constexpr int kDSteps = 64;
 struct DrumSpec
 {
     float v[kNumLanes][kDSteps] {}; juce::uint8 art[kNumLanes][kDSteps] {}; float p[kNumDP] {};
-    int bars = 4, family = 0, kit = 0, tape = 0, fill = -1; juce::uint32 seed = 1, kitSeed = 1; double bpm = 165;
+    int bars = 4, family = 0, kit = 0, tape = 0, fill = -1, keep = 0; juce::String groove; juce::uint32 seed = 1, kitSeed = 1; double bpm = 165;
     DrumSpec() { for (int i = 0; i < kNumDP; ++i) p[i] = drummerParams()[i].def; }
     juce::ValueTree toTree() const
     {
-        juce::ValueTree t ("DRUMMER"); t.setProperty ("bars", bars, nullptr); t.setProperty ("family", family, nullptr); t.setProperty ("kit", kit, nullptr); t.setProperty ("tape", tape, nullptr); t.setProperty ("fillStyle", fill, nullptr); t.setProperty ("seed", (juce::int64) seed, nullptr); t.setProperty ("kitSeed", (juce::int64) kitSeed, nullptr); t.setProperty ("bpm", bpm, nullptr);
+        juce::ValueTree t ("DRUMMER"); t.setProperty ("bars", bars, nullptr); t.setProperty ("family", family, nullptr); t.setProperty ("kit", kit, nullptr); t.setProperty ("tape", tape, nullptr); t.setProperty ("fillStyle", fill, nullptr); if (keep) t.setProperty ("keep", keep, nullptr); if (groove.isNotEmpty()) t.setProperty ("groove", groove, nullptr); t.setProperty ("seed", (juce::int64) seed, nullptr); t.setProperty ("kitSeed", (juce::int64) kitSeed, nullptr); t.setProperty ("bpm", bpm, nullptr);
         for (int i = 0; i < kNumDP; ++i) t.setProperty (drummerParams()[i].id, p[i], nullptr);
         for (int l = 0; l < kNumLanes; ++l) { juce::String a; bool any = false; for (int s = 0; s < kDSteps; ++s) { any = any || v[l][s] > 0; a << juce::roundToInt (v[l][s] * 1000) << (art[l][s] ? "/" + juce::String ((int) art[l][s]) : juce::String()) << (s + 1 < kDSteps ? "," : ""); } if (any) t.setProperty ("lane" + juce::String (l), a, nullptr); }
         return t;
     }
     static DrumSpec fromTree (const juce::ValueTree& t)
     {
-        DrumSpec d; if (! t.isValid()) return d; d.bars = juce::jlimit (1, 4, (int) t.getProperty ("bars", 4)); d.family = juce::jlimit (0, 63, (int) t.getProperty ("family")); d.kit = juce::jlimit (0, 63, (int) t.getProperty ("kit")); d.tape = juce::jlimit (0, 63, (int) t.getProperty ("tape")); d.fill = juce::jlimit (-1, kNumFills - 1, (int) t.getProperty ("fillStyle", -1)); d.seed = (juce::uint32) (juce::int64) t.getProperty ("seed", 1); d.kitSeed = (juce::uint32) (juce::int64) t.getProperty ("kitSeed", 1); d.bpm = juce::jlimit (40.0, 300.0, (double) t.getProperty ("bpm", 165.0));
+        DrumSpec d; if (! t.isValid()) return d; d.bars = juce::jlimit (1, 4, (int) t.getProperty ("bars", 4)); d.family = juce::jlimit (0, 255, (int) t.getProperty ("family")); d.keep = (int) t.getProperty ("keep", 0) & 15; d.groove = t.getProperty ("groove", "").toString(); d.kit = juce::jlimit (0, 63, (int) t.getProperty ("kit")); d.tape = juce::jlimit (0, 63, (int) t.getProperty ("tape")); d.fill = juce::jlimit (-1, kNumFills - 1, (int) t.getProperty ("fillStyle", -1)); d.seed = (juce::uint32) (juce::int64) t.getProperty ("seed", 1); d.kitSeed = (juce::uint32) (juce::int64) t.getProperty ("kitSeed", 1); d.bpm = juce::jlimit (40.0, 300.0, (double) t.getProperty ("bpm", 165.0));
         for (int i = 0; i < kNumDP; ++i) { const auto& q = drummerParams()[i]; const float x = (float) t.getProperty (q.id, q.def); d.p[i] = std::isfinite (x) ? juce::jlimit (q.lo, q.hi, x) : q.def; }
         for (int l = 0; l < kNumLanes; ++l) { const auto a = juce::StringArray::fromTokens (t.getProperty ("lane" + juce::String (l)).toString(), ",", ""); for (int s = 0; s < std::min (kDSteps, a.size()); ++s) { d.v[l][s] = juce::jlimit (0.0f, 1.0f, (float) a[s].getIntValue() / 1000.0f); d.art[l][s] = (juce::uint8) juce::jlimit (0, kNumArts - 1, a[s].fromFirstOccurrenceOf ("/", false, false).getIntValue()); } }
         return d;
@@ -38,10 +38,14 @@ struct DrumSpec
 
 // ---- ways of playing --------------------------------------------------------------------------------------
 // each bar is "kick|snare": X hard, x medium, o ghost, f flam, d drag, 2 a fast double, . nothing
-struct Family { const char* name; const char* about; int keeper; float rec[2], swing, busy, ghosts, loose; int kit, tape; const char* main[3]; const char* alt[3]; const char* turn[3]; };      // keeper: 0 closed hats, 1 ride, 2 loose hats, 3 sixteenths, 4 side stick
+struct Family { const char* name; const char* about; int keeper; float rec[2], swing, busy, ghosts, loose; int kit, tape; const char* main[3]; const char* alt[3]; const char* turn[3]; int group = 0; const char* hats = nullptr; int hand = -1; const char* foot = nullptr; bool stick = false; };      // keeper: 0 closed hats, 1 ride, 2 loose hats, 3 sixteenths, 4 side stick
+} // namespace pkit
+#include "Grooves.h"
+namespace pkit
+{
 inline const std::vector<Family>& families()
 {
-    static const std::vector<Family> v = {
+    static const std::vector<Family> v = [] { std::vector<Family> v = {
         { "Jungle tumble", "Ride-led funk played loose, with late snares that trip over the bar line", 1, { 130, 140 }, 0.05f, 0.5f, 0.7f, 0.5f, 0, 0, { "X.X.......XX....|....X..o.o..X..o", "X.X.......x.X...|....X..o.o.o...X", "X.X......x.X....|....X..x.o..X..o" }, { "X.X.......X.....|....X..o.o....X.", "X..x......XX....|.o..X..o.o..X.o.", "X.X...x...X.....|....X..o.o.oX..x" }, { "..XX......X.....|.o..X..o.o....X.", "X.X.......X.x...|....X.o..x..X.xx", "x.X......X......|....X..X.o.X..X." } },
         { "Old-school hardcore", "Two hard backbeats, open hats and a kick that doubles back", 2, { 118, 130 }, 0.04f, 0.5f, 0.45f, 0.35f, 1, 1, { "X.x.......X.X...|....X.......X...", "X..X......X.....|....X..o....X...", "X.X...X...x.....|....X.......X..o" }, { "X.x.....x.X.....|....X..o....X.o.", "X..X..X...X.x...|....X.......X...", "X.......X.X.....|....X..x....X..x" }, { "X..X..X.........|....X...x.x.X.xx", "X.x.......X.X...|....X..o.x..f.x.", "X.X...X...X.....|....X.......2.2." } },
         { "Two-step", "Kick on one and just before four: the straight drum & bass engine", 3, { 150, 172 }, 0.02f, 0.4f, 0.5f, 0.2f, 2, 5, { "X.........X.....|....X.......X...", "X.........X.....|....X..o.o..X..o", "X.x.......X.....|....X.......X.o." }, { "X.........X..x..|....X..o....X...", "X.......x.X.....|....X....o..X..o", "X.........X.....|.o..X..o.o..X.o." }, { "X.........X.....|....X..o.x..X.xx", "X......X..X.....|....X.....x.X.2.", "X.........X..X..|....X..o.o..f..x" } },
@@ -54,7 +58,7 @@ inline const std::vector<Family>& families()
         { "Jazz funk", "Light sticks, busy ride, the snare chattering underneath", 1, { 104, 126 }, 0.12f, 0.6f, 0.95f, 0.55f, 6, 4, { "X.....x...x.....|.o..X.oo.o.oX..o", "X..x......x..x..|.oo.X..o.o..X.oo", "x.....x..x......|.o.oX.o..oo.X.o." }, { "X..x..x.....x...|.o..X.o.oo..X..o", "X.....x...x.....|oo..X..oo.o.X.oo", "x..x.....x......|.o.oX..o.o.oX.o." }, { "X.....x.........|.o..X.oo.xoxX.xx", "x..x......x.....|.oo.X..d.o..X.2o", "X.....x..x......|.o.oX.o.X.o.X.oo" } },
         { "Rush", "Fast, violent edits played by hand: doubles, buzzes, no rest", 2, { 160, 176 }, 0, 0.9f, 0.6f, 0.2f, 3, 3, { "X.X..x..X.x...x.|...xX..2..x.X..2", "X..X..X...X..X..|..x.X..x.2..X.x.", "X.x.x...X..x....|....X.2...x.X.2." }, { "X..x..X..x..X...|..x.X.x..2.xX.x.", "X.X...x.X.......|....X..2..2.X222", "..X..X..X..X..x.|X.x.x..2..x.X..." }, { "X.x.X.x.X.......|.x.x.x.x.2222222", "X..X..X..X..X.X.|..x..x..x..x.x.2", "X...X...X.......|.2...2..222.2222" } },
         { "Rimshot liquid", "Side stick and brushed hats, with the snare saved for the turn", 4, { 158, 174 }, 0.05f, 0.4f, 0.4f, 0.3f, 6, 4, { "X.........x.....|....x.......x...", "X..x......x.....|....x..o....x...", "X.........x..x..|....x.......x..o" }, { "X......x..x.....|....x..o....x..o", "X.........x.....|....x..o.o..x...", "X..x......x..x..|....x.......x..o" }, { "X.........x.....|....x..o.o..X.xx", "X..x......x.....|....x.....x.X..x", "X......x..x.....|....x..o.d..X.2." } },
-    };
+    }; morePlayers (v); return v; }();
     return v;
 }
 
@@ -88,15 +92,23 @@ inline const std::vector<Preset>& tapePresets()
 }
 inline void usePreset (DrumSpec& d, bool kit, int i) { const auto& v = kit ? kitPresets() : tapePresets(); i = juce::jlimit (0, (int) v.size() - 1, i); for (auto& q : v[(size_t) i].set) d.p[q.first] = q.second; (kit ? d.kit : d.tape) = i; }
 
+// the parts of a take you can keep while the rest changes: 0 kick, 1 snare, 2 hats and ride, 3 toms and crash
+enum { kpKick = 1, kpSnare = 2, kpHats = 4, kpToms = 8 };
+inline int partOf (int lane) { switch (lane) { case lnKick: return 0; case lnSnare: case lnStick: return 1; case lnHat: case lnOpen: case lnPedal: case lnRide: return 2; default: return 3; } }
+inline const char* partName (int p) { static const char* n[4] = { "Kick", "Snare", "Hats and ride", "Toms and crash" }; return n[p & 3]; }
+inline void takePart (DrumSpec& d, const DrumSpec& from, int part) { for (int l = 0; l < kNumLanes; ++l) if (partOf (l) == part) for (int s = 0; s < kDSteps; ++s) { const int q = s % std::max (16, from.bars * 16); d.v[l][s] = s < d.bars * 16 ? from.v[l][q] : 0; d.art[l][s] = s < d.bars * 16 ? from.art[l][q] : (juce::uint8) 0; } }
+
 // ---- playing ----------------------------------------------------------------------------------------------
-inline void compose (DrumSpec& d)
+inline void composeAll (DrumSpec& d);
+inline void compose (DrumSpec& d) { if (d.keep == 0) { composeAll (d); return; } const DrumSpec was = d; composeAll (d); for (int p = 0; p < 4; ++p) if ((d.keep >> p) & 1) for (int l = 0; l < kNumLanes; ++l) if (partOf (l) == p) { std::copy (was.v[l], was.v[l] + kDSteps, d.v[l]); std::copy (was.art[l], was.art[l] + kDSteps, d.art[l]); } }
+inline void composeAll (DrumSpec& d)
 {
     const auto& F = families()[(size_t) juce::jlimit (0, (int) families().size() - 1, d.family)]; pk::Rng r ((juce::uint64) d.seed * 0x9E3779B97F4A7C15ull + 99); std::memset (d.v, 0, sizeof (d.v)); std::memset (d.art, 0, sizeof (d.art)); const float busy = d.p[dBusy], gh = d.p[dGhosts], vary = d.p[dVary], fill = d.p[dFills];
     const int m0 = r.below (3), a0 = r.below (3); auto hit = [&] (int l, int s, float x, int a = 0) { d.v[l][s] = juce::jlimit (0.0f, 1.0f, x); d.art[l][s] = (juce::uint8) a; };
     for (int bar = 0; bar < d.bars; ++bar)
     {
         const bool last = bar == d.bars - 1 && d.bars > 1; const char* src = last && r.next01() < 0.35f + 0.65f * fill ? F.turn[r.below (3)] : bar % 2 == 0 ? F.main[r.next01() < vary * 0.5f ? r.below (3) : m0] : r.next01() < 0.25f + 0.75f * vary ? F.alt[r.next01() < vary ? r.below (3) : a0] : F.main[m0];
-        const int o = bar * 16; for (int s = 0; s < 16; ++s) { const char k = src[s], q = src[17 + s]; if (k != '.') hit (lnKick, o + s, k == 'X' ? 0.95f : 0.72f); const int sn = F.keeper == 4 && q == 'x' ? lnStick : lnSnare; if (q == 'X') hit (sn, o + s, 0.96f, r.next01() < d.p[dSRim] * 0.5f ? aRim : 0); else if (q == 'x') hit (sn, o + s, sn == lnStick ? 0.85f : 0.68f); else if (q == 'o') { if (r.next01() < 0.25f + gh) hit (lnSnare, o + s, 0.2f + 0.12f * r.next01()); } else if (q == 'f') hit (sn, o + s, 0.92f, aFlam); else if (q == 'd') hit (sn, o + s, 0.6f, aDrag); else if (q == '2') hit (sn, o + s, 0.62f, aDouble); }
+        const int o = bar * 16; for (int s = 0; s < 16; ++s) { const char k = src[s], q = src[17 + s]; if (k != '.') hit (lnKick, o + s, k == 'X' ? 0.95f : 0.72f); const int sn = F.stick || (F.keeper == 4 && q == 'x') ? lnStick : lnSnare; if (q == 'X') hit (sn, o + s, 0.96f, r.next01() < d.p[dSRim] * 0.5f ? aRim : 0); else if (q == 'x') hit (sn, o + s, sn == lnStick ? 0.85f : 0.68f); else if (q == 'o') { if (r.next01() < 0.25f + gh) hit (lnSnare, o + s, 0.2f + 0.12f * r.next01()); } else if (q == 'f') hit (sn, o + s, 0.92f, aFlam); else if (q == 'd') hit (sn, o + s, 0.6f, aDrag); else if (q == '2') hit (sn, o + s, 0.62f, aDouble); }
         // more ghosts where the left hand is free, thicker around the backbeats
         static const float where[16] = { 0, 0.15f, 0.12f, 0.4f, 0, 0.2f, 0.28f, 0.6f, 0.08f, 0.6f, 0.25f, 0.45f, 0, 0.22f, 0.3f, 0.55f };
         for (int s = 0; s < 16; ++s) if (d.v[lnSnare][o + s] <= 0 && d.v[lnStick][o + s] <= 0 && r.next01() < where[s] * std::max (0.0f, gh - 0.35f) * (d.v[lnKick][o + s] > 0 ? 0.3f : 0.8f)) hit (lnSnare, o + s, 0.16f + 0.13f * r.next01(), r.next01() < 0.08f * gh ? aDrag : 0);
@@ -104,10 +116,13 @@ inline void compose (DrumSpec& d)
         for (int s = 1; s < 16; ++s) if (d.v[lnKick][o + s] <= 0 && d.v[lnSnare][o + s] < 0.5f && s % 4 != 0 && r.next01() < 0.16f * std::max (0.0f, busy - 0.4f)) hit (lnKick, o + s, 0.6f + 0.15f * r.next01());
         if (busy < 0.35f) for (int s = 1; s < 16; ++s) if (d.v[lnKick][o + s] > 0 && d.v[lnKick][o + s] < 0.8f && r.next01() < 0.7f - 2 * busy) hit (lnKick, o + s, 0);
         // the right hand keeps time
-        const int hand = F.keeper == 1 ? lnRide : lnHat; for (int s = 0; s < 16; ++s) { const bool eighth = s % 2 == 0; const bool six = F.keeper == 3 ? r.next01() < 0.55f + 0.45f * busy : r.next01() < 0.35f * std::max (0.0f, busy - 0.45f); if (! eighth && ! six) continue; const float acc = s % 4 == 0 ? 0.8f : eighth ? 0.68f : 0.38f; hit (hand, o + s, acc * (0.9f + 0.2f * r.next01())); }
-        if (F.keeper == 1) { for (int s : { 4, 12 }) if (r.next01() < 0.7f) hit (lnPedal, o + s, 0.45f); if (r.next01() < 0.3f * busy) for (int s = 0; s < 16; s += 4) hit (lnPedal, o + s, 0.4f); }
-        if (F.keeper == 2) for (int s = 2; s < 16; s += 4) if (r.next01() < 0.3f + 0.3f * busy) { hit (lnOpen, o + s, 0.75f); hit (lnHat, o + s, 0); }
-        if (F.keeper != 1 && r.next01() < 0.2f + 0.4f * vary) { const int s = r.next01() < 0.7f ? 14 : 6 + 4 * r.below (2); hit (lnOpen, o + s, 0.72f); hit (lnHat, o + s, 0); }
+        const int hand = F.hand >= 0 ? F.hand : F.keeper == 1 ? lnRide : lnHat;
+        if (F.hats != nullptr) for (int s = 0; s < 16; ++s) { const char k = F.hats[s]; if (k == '.') { if (busy > 0.6f && r.next01() < (busy - 0.6f) * 0.6f) hit (hand, o + s, 0.3f); continue; } if (k == 'o' && busy < 0.25f && r.next01() < 0.6f) continue; if (k == 'O') { hit (lnOpen, o + s, 0.72f); hit (hand, o + s, 0); continue; } hit (hand, o + s, (k == 'X' ? 0.85f : k == 'x' ? 0.66f : 0.4f) * (0.9f + 0.2f * r.next01())); }
+        if (F.foot != nullptr) for (int s = 0; s < 16; ++s) if (F.foot[s] != '.') hit (lnPedal, o + s, 0.5f);
+        if (F.hats == nullptr) for (int s = 0; s < 16; ++s) { const bool eighth = s % 2 == 0; const bool six = F.keeper == 3 ? r.next01() < 0.55f + 0.45f * busy : r.next01() < 0.35f * std::max (0.0f, busy - 0.45f); if (! eighth && ! six) continue; const float acc = s % 4 == 0 ? 0.8f : eighth ? 0.68f : 0.38f; hit (hand, o + s, acc * (0.9f + 0.2f * r.next01())); }
+        if (F.keeper == 1 && F.foot == nullptr) { for (int s : { 4, 12 }) if (r.next01() < 0.7f) hit (lnPedal, o + s, 0.45f); if (r.next01() < 0.3f * busy) for (int s = 0; s < 16; s += 4) hit (lnPedal, o + s, 0.4f); }
+        if (F.keeper == 2 && F.hats == nullptr) for (int s = 2; s < 16; s += 4) if (r.next01() < 0.3f + 0.3f * busy) { hit (lnOpen, o + s, 0.75f); hit (lnHat, o + s, 0); }
+        if (F.keeper != 1 && F.hats == nullptr && r.next01() < 0.2f + 0.4f * vary) { const int s = r.next01() < 0.7f ? 14 : 6 + 4 * r.below (2); hit (lnOpen, o + s, 0.72f); hit (lnHat, o + s, 0); }
         // the fill (Fills.h)
         bool filled = false;
         if (last && r.next01() < fill)
@@ -130,11 +145,28 @@ inline void compose (DrumSpec& d)
         for (int s = o; s < o + 16; ++s) { int hands = 0; for (int l = 0; l < kNumLanes; ++l) hands += isHand (l) && d.v[l][s] > 0; for (int l : { (int) lnHat, (int) lnOpen, (int) lnRide, (int) lnStick, (int) lnTomLo, (int) lnTomMid, (int) lnTomHi }) if (hands > 2 && d.v[l][s] > 0) { d.v[l][s] = 0; d.art[l][s] = 0; --hands; } if (d.v[lnHat][s] > 0 && d.v[lnOpen][s] > 0) d.v[lnHat][s] = 0; if (d.v[lnPedal][s] > 0 && (d.v[lnHat][s] > 0 || d.v[lnOpen][s] > 0)) d.v[lnPedal][s] = 0; }
     }
 }
+// it's played near enough to the song's tempo: sped up a little sounds like a record, sped up a lot sounds like a toy
 inline DrumSpec makeDrummer (int family, int bars, double bpm, juce::uint32 seed)
 {
     DrumSpec d; d.family = juce::jlimit (0, (int) families().size() - 1, family); const auto& F = families()[(size_t) d.family]; pk::Rng r ((juce::uint64) seed * 7 + 3); d.bars = bars; d.bpm = bpm; d.seed = seed; d.kitSeed = r.nextU32() | 1u; usePreset (d, true, F.kit); static const int tape[] = { 2, 2, 6, 6, 6, 6, 6, 6, 1, 4, 6, 4 }; usePreset (d, false, d.family < 12 ? tape[d.family] : F.tape);
-    d.p[dBusy] = F.busy; d.p[dGhosts] = F.ghosts; d.p[dLoose] = F.loose; d.p[dSwing] = F.swing; d.p[dRTempo] = std::round (r.in ({ F.rec[0], F.rec[1] })); compose (d); return d;
+    d.p[dBusy] = F.busy; d.p[dGhosts] = F.ghosts; d.p[dLoose] = F.loose; d.p[dSwing] = F.swing; { float rec = r.in ({ F.rec[0], F.rec[1] }); const float k = (float) bpm / rec; if (k > 1.35f) rec = (float) bpm / 1.2f; else if (k < 0.8f) rec = (float) bpm / 0.92f; const auto& q = drummerParams()[dRTempo]; d.p[dRTempo] = std::round (juce::jlimit (q.lo, q.hi, rec)); } compose (d); return d;
 }
+// ---- grooves: a player, a take of theirs, and what was asked for --------------------------------------------
+inline DrumSpec grooveSpec (const Groove& q, double bpm) { auto d = makeDrummer (q.family, q.bars, bpm, q.seed); if (q.kit >= 0) usePreset (d, true, q.kit); if (q.tape >= 0) usePreset (d, false, q.tape); for (auto& x : q.set) { const auto& w = drummerParams()[x.first]; d.p[x.first] = juce::jlimit (w.lo, w.hi, x.second); } d.groove = juce::String::fromUTF8 (q.name); compose (d); return d; }
+// changing one part by hand, a bar or the lot at a time
+enum LaneTool { ltClear, ltEighths, ltSixteenths, ltOffbeats, ltBeats, ltEarlier, ltLater, ltSofter, ltLouder, ltHuman, ltThin, ltMore, ltMirror };
+inline void laneTool (DrumSpec& d, int l, int bar, int tool, juce::uint32 seed)      // bar -1: every bar
+{
+    pk::Rng r ((juce::uint64) seed * 77 + 9); const int a = bar < 0 ? 0 : bar * 16, z = bar < 0 ? d.bars * 16 : a + 16, n = z - a; auto* v = d.v[l]; auto* t = d.art[l]; auto fill = [&] (int step, int from, float x) { for (int s = a; s < z; ++s) { v[s] = (s - a) % step == from ? x * ((s % 4) == 0 ? 1.0f : 0.84f) : 0; t[s] = 0; } };
+    switch (tool)
+    {
+        case ltClear: fill (1, 2, 0); break; case ltEighths: fill (2, 0, 0.85f); break; case ltSixteenths: fill (1, 0, 0.8f); for (int s = a + 1; s < z; s += 2) v[s] *= 0.6f; break; case ltOffbeats: fill (4, 2, 0.8f); break; case ltBeats: fill (4, 0, 0.92f); break;
+        case ltEarlier: case ltLater: { const int by = tool == ltLater ? n - 1 : 1; std::rotate (v + a, v + a + by, v + z); std::rotate (t + a, t + a + by, t + z); break; } case ltSofter: for (int s = a; s < z; ++s) if (v[s] > 0) v[s] = std::max (0.08f, v[s] * 0.8f); break; case ltLouder: for (int s = a; s < z; ++s) if (v[s] > 0) v[s] = std::min (1.0f, v[s] * 1.22f); break;
+        case ltHuman: for (int s = a; s < z; ++s) if (v[s] > 0) v[s] = juce::jlimit (0.08f, 1.0f, v[s] * (0.8f + 0.4f * r.next01())); break; case ltThin: for (int s = a; s < z; ++s) if (v[s] > 0 && s % 4 != 0 && r.next01() < 0.4f) v[s] = 0; break; case ltMore: for (int s = a; s < z; ++s) if (v[s] <= 0 && r.next01() < (s % 2 ? 0.3f : 0.18f)) v[s] = 0.25f + 0.35f * r.next01(); break;
+        case ltMirror: std::reverse (v + a, v + z); std::reverse (t + a, t + z); break; default: break;
+    }
+}
+inline void copyBar (DrumSpec& d, int from, int to) { for (int l = 0; l < kNumLanes; ++l) for (int s = 0; s < 16; ++s) { d.v[l][to * 16 + s] = d.v[l][from * 16 + s]; d.art[l][to * 16 + s] = d.art[l][from * 16 + s]; } }
 // which family suits a style of the kit's genres
 inline int familyFor (int genre, const char* style) { const juce::String s (style); switch (genre) { case 5: return s == "Jungle" ? 0 : s == "Rollers" ? 3 : 2; case 0: return 7; case 1: return 8; case 2: return 9; case 3: return 6; case 4: return 6; case 8: return 5; case 9: return s == "Hip-hop break" ? 8 : s == "Big beat" ? 1 : 0; case 10: return 11; case 11: return 5; case 12: return 1; case 13: return 9; case 14: return 9; case 15: return 2; case 16: return 10; case 17: return 2; case 18: return 2; case 19: return s == "Tearout" ? 1 : 7; default: return 8; } }
 
